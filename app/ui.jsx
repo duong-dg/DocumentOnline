@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { branding } from "../lib/branding.mjs";
+import MobileMenu from "./mobile-menu";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 const nav = [["library","Thư viện","▤"],["upload","Tải tài liệu lên","+"],["folders","Thư mục","▱"],
@@ -21,16 +22,20 @@ function Brand() {
 export function Shell({ user, title, active, children, cta }) {
   if (!user) return <div className="guest"><header className="guest-head"><Brand /></header><main>
     <header className="page-heading"><h1>{title}</h1></header>{children}</main></div>;
-  return <div className="app"><aside className="sidebar"><Brand />
-    <nav aria-label="Điều hướng">{nav.map(([view,label,glyph], index) => {
+  const navigation = <nav aria-label="Điều hướng">{nav.map(([view,label,glyph], index) => {
       if ((index === 1 && user.role === "employee") || (index > 1 && user.role !== "admin")) return null;
       return <Link key={view} href={view === "library" ? "/" : "/?view=" + view}
         aria-current={active === view ? "page" : undefined} prefetch={false}><span aria-hidden="true">{glyph}</span>{label}</Link>;
-    })}</nav>
-    <div className="account"><div className="avatar" aria-hidden="true">{user.display_name.slice(0,1).toUpperCase()}</div>
+    })}</nav>;
+  const account = <div className="account"><div className="avatar" aria-hidden="true">{user.display_name.slice(0,1).toUpperCase()}</div>
       <div className="account-name"><strong>{user.display_name}</strong><small>{roleLabel(user.role)}</small></div>
       <form action={action("logout")} method="post"><button className="signout">Đăng xuất</button></form>
-    </div></aside><main><header className="page-heading"><h1>{title}</h1>{cta}</header>{children}</main></div>;
+    </div>;
+  return <div className="app">
+    <aside className="sidebar"><Brand />{navigation}{account}</aside>
+    <header className="mobile-header"><Brand /><MobileMenu>{navigation}{account}</MobileMenu></header>
+    <main><header className="page-heading"><h1>{title}</h1>{cta}</header>{children}</main>
+  </div>;
 }
 
 export function Login({ error }) {

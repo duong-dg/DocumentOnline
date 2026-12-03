@@ -104,17 +104,29 @@ td.date { white-space: nowrap; }
 .guest .page-heading { margin-bottom: 10px; }
 .login-form { margin-top: 22px; }
 .login-form .primary { width: 100%; }
+.mobile-header { display: none; }
 @media (max-width: 1000px) {
   th.metadata:nth-child(3), td.metadata:nth-child(3) { display: none; }
 }
 @media (max-width: 760px) {
   .app { display: block; }
-  .sidebar { position: static; height: auto; gap: 13px; padding: 14px 12px; }
-  .sidebar nav { display: flex; flex-wrap: wrap; }
-  .sidebar nav a { padding: 6px 8px; gap: 4px; }
-  .account { grid-template-columns: auto minmax(0, 1fr) auto; padding: 8px 4px 0; }
-  .account form { grid-column: 3; }
-  .app main { padding-top: 22px; }
+  .sidebar { display: none; }
+  .mobile-header { display: flex; position: relative; z-index: 2; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; padding: 9px 14px; background: #142a35; color: white; }
+  .mobile-header .brand { min-width: 0; font-size: .975rem; }
+  .mobile-menu { flex: none; }
+  .mobile-menu summary { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 11px; border: 1px solid #58747d; border-radius: 8px; color: white; font-size: .875rem; font-weight: 650; list-style: none; }
+  .mobile-menu summary::-webkit-details-marker { display: none; }
+  .mobile-menu[open] summary { background: #234751; }
+  .mobile-panel { position: absolute; top: calc(100% + 6px); right: 12px; width: min(300px, calc(100% - 24px)); max-height: calc(100dvh - 80px); overflow: auto; padding: 8px; border: 1px solid #36505b; border-radius: 12px; background: #142a35; box-shadow: 0 12px 24px #142a3544; }
+  .mobile-panel nav { display: grid; }
+  .mobile-panel nav a { display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 8px 10px; border-radius: 8px; color: #e9f3f5; text-decoration: none; }
+  .mobile-panel nav a[aria-current], .mobile-panel nav a:hover { background: #234751; color: white; }
+  .mobile-panel nav a > span { width: 19px; text-align: center; }
+  .mobile-panel .account { margin: 7px 0 0; padding: 9px 5px 0; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .mobile-panel .account form { grid-column: 3; }
+  .mobile-panel .signout { min-height: 44px; white-space: nowrap; }
+  .app main { padding-top: 21px; }
+  .page-heading { margin-bottom: 16px; }
 }
 @media (max-width: 540px) {
   .guest main { margin-left: 14px; margin-right: 14px; }
