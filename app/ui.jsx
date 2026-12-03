@@ -40,7 +40,7 @@ export async function Shell({ user, title, active, children, cta, centeredBrand=
   const account = <Link className="profile-link" href="/?view=account" prefetch={false}>
     <Avatar user={user} /><strong>{user.display_name}</strong></Link>;
   return <div className="app">
-    <aside className="sidebar"><Brand />{account}
+    <aside className="sidebar"><Brand />
       <nav aria-label="Điều hướng">
         {link(["library","Thư viện","▤"])}{link(["notifications",unread.count ? `Thông báo (${unread.count})` : "Thông báo","♧"])}
         {user.role !== "employee" && link(["upload","Tải tài liệu lên","+"])}
