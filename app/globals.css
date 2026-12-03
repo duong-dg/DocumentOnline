@@ -146,6 +146,23 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .admin-action > summary { padding: 9px 0; font-weight: 650; }
 .admin-action.form-card { padding-block: 8px; }
 .admin-action-body { margin-block: 8px; }
+.admin-tools { padding: clamp(16px, 3vw, 24px); margin-bottom: 18px; }
+.admin-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
+.admin-table > .admin-toolbar { padding: 16px 18px; }
+.admin-table td { overflow-wrap: anywhere; }
+.admin-table td:last-child:has(> button[aria-haspopup], > .admin-row-actions) { width: 1%; white-space: nowrap; }
+.admin-row-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.admin-person { display: flex; align-items: center; gap: 10px; }
+.admin-person .avatar { flex: 0 0 auto; }
+.admin-person .brand-image { width: 104px; height: 68px; }
+.admin-excel { max-width: 580px; margin-top: 14px; }
+.admin-excel-help { margin-block: 8px 14px; }
+.admin-dialog { width: min(640px, calc(100% - 28px)); max-height: calc(100dvh - 32px); padding: 0; color: var(--ink); text-align: left; white-space: normal; }
+.admin-dialog::backdrop { background: #25131e99; }
+.admin-dialog-header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 16px 20px; background: white; border-bottom: 1px solid var(--line); }
+.admin-dialog-header p { margin-top: 4px; overflow-wrap: anywhere; }
+.admin-dialog-content { padding: 20px; }
+.admin-dialog-content > :not(:first-child) { margin-top: 14px; }
 .danger { color: #8c2633; border-color: #ddadb5; }
 .page-info { margin: 0 0 16px; }
 .guest { min-height: 100vh; }
@@ -259,10 +276,9 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 .department-tree .department-tree { padding-inline-start: clamp(7px,2vw,16px); border-inline-start: 1px solid var(--line); }
 .department-tree li { padding: 6px 0; }
 .department-edit > summary { padding: 8px 0; font-weight: 650; }
-.department-edit > .admin-action { margin-inline-start: 16px; }
+.department-edit > button { margin-inline-start: 16px; }
 .department-edit .danger { padding: 5px 10px; }
 .department-edit .muted { font-size: .8125rem; }
-.department-edit .admin-action-body > form { margin-bottom: 10px; }
 .catalog-delete summary::-webkit-details-marker { display: none; }
 .member-filters.settings { grid-template-columns: repeat(auto-fit,minmax(min(100%,145px),1fr)); gap: 8px; }
 .member-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-block: 10px; }

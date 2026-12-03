@@ -8,6 +8,7 @@ import { smtpEnabled, smtpSettings } from "../lib/smtp.mjs";
 import { secure } from "../lib/auth.mjs";
 import { departmentPaths } from "../lib/departments.mjs";
 import MemberPicker from "./member-picker";
+import AdminDialog from "./admin-dialog";
 
 const employeeOptions = () => rows("SELECT id, display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name");
 const groupsOptions = () => rows("SELECT id,name FROM access_groups ORDER BY name");
@@ -16,10 +17,26 @@ const field = (name, label) => <label>{label}<input name={name} required maxLeng
 const smallForm = (route, name, label, button) => <form method="post" action={action(route)} className="stack">
   {field(name, label)}<button className="primary">{button}</button></form>;
 
-function AdminAction({title, children, open, card=false}) {
-  return <details className={card ? "card form-card admin-action" : "admin-action"} open={open || undefined}>
+function AdminAction({title, children}) {
+  return <details className="admin-action">
     <summary>{title}</summary><div className="admin-action-body">{children}</div>
   </details>;
+}
+
+function AdminTable({title, columns, children, empty, toolbar}) {
+  return <section className="card admin-table">
+    <header className="admin-toolbar"><h2>{title}</h2>{toolbar}</header>
+    {empty ? <p className="empty muted">{empty}</p> : <div className="table-scroll"><table aria-label={title}>
+      <thead><tr>{columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
+      <tbody>{children}</tbody>
+    </table></div>}
+  </section>;
+}
+
+function RoleSelect({initial="employee", allowAdmin=false}) {
+  return <label>Vai trò<select name="role" defaultValue={initial}>
+    {["employee","uploader",...(allowAdmin ? ["admin"] : [])].map(role => <option key={role} value={role}>{roleLabel(role)}</option>)}
+  </select></label>;
 }
 
 function DeleteCatalog({kind,record,label,blocked,visible=false}) {
@@ -33,60 +50,86 @@ function DeleteCatalog({kind,record,label,blocked,visible=false}) {
 }
 
 async function people(user, params) {
-  const [employees, departments] = await Promise.all([
-    rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, e.can_edit_profile, md5(e.avatar) AS avatar_version, d.path AS department
+  const [employees, departments, groups] = await Promise.all([
+    rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, e.can_edit_profile,
+      md5(e.avatar) AS avatar_version, d.path AS department, ARRAY(SELECT group_id FROM group_members WHERE employee_id=e.id) AS groups
       FROM employees e LEFT JOIN department_paths d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`),
-    rows(`${departmentPaths} SELECT id,path AS name FROM department_paths ORDER BY path`)
+    departmentOptions(), groupsOptions()
   ]);
   const token = typeof params.batch === "string" ? params.batch : "";
   const batch = await readBatch(user,token);
-  return <>{(params.removed === "1" || params.avatar === "saved") && <p className="message success" role="status">{params.removed === "1" ? "Đã xóa tài khoản." : "Đã lưu ảnh đại diện."}</p>}
-    <div className="settings"><AdminAction card title="Nhập và xuất Excel" open={Boolean(batch)}>
-    <div className="actions"><a className="button secondary" href="/api/employees/template">Tải mẫu Excel</a>
-    <a className="button secondary" href="/api/employees/list">Xuất danh sách</a></div>
-    <form className="stack inline-form" action={action("employee-preview")} method="post" encType="multipart/form-data">
-      <label>Tệp Excel<input name="file" type="file" accept=".xlsx" required /></label><button>Xem trước</button>
-    </form><p className="muted">Tối đa 100 nhân viên mỗi tệp. Email có thể để trống.</p>
-    {batch && <><ul>{batch.rows.map(row => <li key={row.index}>Dòng {row.index} · {row.username || "—"} · {row.error || (batch.completed ? "Đã tạo" : "Hợp lệ")}</li>)}</ul>
-      {batch.completed ? <a className="button secondary" href={"/api/employees/result?batch=" + token}>Xuất kết quả</a> :
-        batch.rows.some(row => !row.error) && <form method="post" action={action("employee-import")} className="stack">
-          <input type="hidden" name="batch" value={token} /><p className="muted">Mật khẩu tạm hiển thị một lần sau khi tạo.</p><button className="primary">Tạo các tài khoản hợp lệ</button>
-        </form>}</>}
-    </AdminAction><AdminAction card title="Tạo tài khoản">
-    <form action={action("employee")} method="post" className="stack">
-      <label>Tên đăng nhập<input name="username" required maxLength={40} autoComplete="off" /></label>{field("display", "Họ tên")}
-      <label>Email<input name="email" type="email" maxLength={254} /></label>
-      <label>Mật khẩu ban đầu<input type="password" name="password" minLength={12} maxLength={128} required autoComplete="new-password" /></label>
-      <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} />
-      <label>Vai trò<select name="role"><option value="employee">Nhân viên</option><option value="uploader">Người tải lên</option><option value="admin">Quản trị viên</option></select></label>
-      <button className="primary">Tạo tài khoản</button>
-    </form></AdminAction></div>
-    <section className="card form-card"><h2>Nhân viên</h2><div className="admin-list">{employees.map(employee => <details key={employee.id}>
-      <summary>{employee.display_name} · {employee.username}</summary><div><p>{roleLabel(employee.role)} · {employee.department || "Chưa gán phòng ban"} · {employee.active ? "Hoạt động" : "Đã khóa"}</p>{employee.email && <p>{employee.email}</p>}</div>
-      <AdminAction title="Sửa thông tin và quyền"><form action={action("employee-update")} method="post" className="stack">
-        <input type="hidden" name="employee" value={employee.id} />
-        <input type="hidden" name="profile_policy" value="1" />
-        <label>Họ tên hiển thị<input name="display_name" defaultValue={employee.display_name} required maxLength={120} /></label>
-        <label className="permission"><input type="checkbox" name="can_edit_profile" defaultChecked={employee.can_edit_profile} /> Cho phép tự đổi tên hiển thị</label>
-        <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} initial={employee.department_id} />
-        <label>Email<input name="email" type="email" defaultValue={employee.email || ""} maxLength={254} /></label>
-        {employee.role !== "admin" && <><label>Mật khẩu mới<input name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" /></label>
-        <label className="permission"><input type="checkbox" name="active" defaultChecked={employee.active} />Cho phép đăng nhập</label></>}
-        <button>Lưu tài khoản</button>
-      </form></AdminAction>
-      <AdminAction title="Thay ảnh đại diện"><form className="stack" method="post" action={action("avatar")} encType="multipart/form-data">
-        <input type="hidden" name="employee" value={employee.id} /><Avatar user={employee} />
-        <LogoInput name="avatar" label="Ảnh đại diện" />
-        {employee.avatar_version && <label className="permission"><input type="checkbox" name="remove" /> Gỡ ảnh</label>}
-        <button>Lưu ảnh</button>
-      </form></AdminAction>
-      {employee.role !== "admin" && <details className="danger-box"><summary>Xóa tài khoản</summary>
-        <form className="stack notice-form" method="post" action={action("employee-delete")}>
-          <input type="hidden" name="employee" value={employee.id} />
-          <label><input type="checkbox" name="confirmed" required /> Xác nhận xóa tài khoản này</label>
-          <button className="danger">Xóa tài khoản</button>
-        </form></details>}
-    </details>)}</div></section></>;
+  const notice = params.removed === "1" ? "Đã xóa tài khoản." : params.avatar === "saved" ? "Đã lưu ảnh đại diện." :
+    params.saved === "permissions" ? "Đã lưu phân quyền." : null;
+  return <>{notice && <p className="message success" role="status">{notice}</p>}
+    <section className="card admin-tools">
+      <div className="admin-toolbar">
+        <h2>Nhập và xuất Excel</h2>
+        <AdminDialog label="Tạo tài khoản" primary>
+          <form action={action("employee")} method="post" className="stack">
+            <label>Tên đăng nhập<input name="username" required maxLength={40} autoComplete="off" /></label>{field("display", "Họ tên")}
+            <label>Email<input name="email" type="email" maxLength={254} /></label>
+            <label>Mật khẩu ban đầu<input type="password" name="password" minLength={12} maxLength={128} required autoComplete="new-password" /></label>
+            <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} />
+            <RoleSelect allowAdmin />
+            <button className="primary">Tạo tài khoản</button>
+          </form>
+        </AdminDialog>
+      </div>
+      <form className="inline-form admin-excel" action={action("employee-preview")} method="post" encType="multipart/form-data">
+        <label>Tệp Excel<input name="file" type="file" accept=".xlsx" required /></label><button>Xem trước</button>
+      </form>
+      <p className="muted admin-excel-help">Tối đa 100 nhân viên mỗi tệp. Email có thể để trống.</p>
+      <div className="actions"><a className="button secondary" href="/api/employees/template">Tải mẫu Excel</a>
+        <a className="button secondary" href="/api/employees/list">Xuất danh sách</a></div>
+      {batch && <><ul>{batch.rows.map(row => <li key={row.index}>Dòng {row.index} · {row.username || "—"} · {row.error || (batch.completed ? "Đã tạo" : "Hợp lệ")}</li>)}</ul>
+        {batch.completed ? <a className="button secondary" href={"/api/employees/result?batch=" + token}>Xuất kết quả</a> :
+          batch.rows.some(row => !row.error) && <form method="post" action={action("employee-import")} className="stack">
+            <input type="hidden" name="batch" value={token} /><p className="muted">Mật khẩu tạm hiển thị một lần sau khi tạo.</p><button className="primary">Tạo các tài khoản hợp lệ</button>
+          </form>}</>}
+    </section>
+    <AdminTable title="Nhân viên" columns={["Họ tên","Tên đăng nhập","Email","Phòng ban","Vai trò","Trạng thái","Thao tác"]}
+      empty={employees.length ? null : "Chưa có nhân viên."}>
+      {employees.map(employee => <tr key={employee.id}>
+        <td><div className="admin-person"><Avatar user={employee} /><strong>{employee.display_name}</strong></div></td>
+        <td>{employee.username}</td><td>{employee.email || "—"}</td><td>{employee.department || "—"}</td>
+        <td>{roleLabel(employee.role)}</td><td>{employee.active ? "Hoạt động" : "Đã khóa"}</td>
+        <td><div className="admin-row-actions">
+          <AdminDialog label="Phân quyền" context={employee.display_name}>
+            <form action={action("employee-permissions")} method="post" className="stack">
+              <input type="hidden" name="employee" value={employee.id} />
+              {employee.role === "admin" ? <p>Vai trò · {roleLabel(employee.role)}</p> : <RoleSelect initial={employee.role} />}
+              <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} initial={employee.department_id} />
+              <Checks label="Nhóm quyền" name="group" values={groups} enabled={employee.groups} />
+              <label className="permission"><input type="checkbox" name="can_edit_profile" defaultChecked={employee.can_edit_profile} /> Cho phép tự đổi tên hiển thị</label>
+              <button className="primary">Lưu phân quyền</button>
+            </form>
+          </AdminDialog>
+          <AdminDialog label="Sửa" title="Sửa tài khoản" context={employee.display_name}>
+            <form action={action("employee-update")} method="post" className="stack">
+              <input type="hidden" name="employee" value={employee.id} />
+              <label>Họ tên hiển thị<input name="display_name" defaultValue={employee.display_name} required maxLength={120} /></label>
+              <label>Email<input name="email" type="email" defaultValue={employee.email || ""} maxLength={254} /></label>
+              {employee.role !== "admin" && <><label>Mật khẩu mới<input name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" /></label>
+                <label className="permission"><input type="checkbox" name="active" defaultChecked={employee.active} />Cho phép đăng nhập</label></>}
+              <button>Lưu tài khoản</button>
+            </form>
+            <AdminAction title="Thay ảnh đại diện"><form className="stack" method="post" action={action("avatar")} encType="multipart/form-data">
+              <input type="hidden" name="employee" value={employee.id} /><Avatar user={employee} />
+              <LogoInput name="avatar" label="Ảnh đại diện" />
+              {employee.avatar_version && <label className="permission"><input type="checkbox" name="remove" /> Gỡ ảnh</label>}
+              <button>Lưu ảnh</button>
+            </form></AdminAction>
+            {employee.role !== "admin" && <details className="danger-box"><summary>Xóa tài khoản</summary>
+              <form className="stack notice-form" method="post" action={action("employee-delete")}>
+                <input type="hidden" name="employee" value={employee.id} />
+                <label><input type="checkbox" name="confirmed" required /> Xác nhận xóa tài khoản này</label>
+                <button className="danger">Xóa tài khoản</button>
+              </form></details>}
+          </AdminDialog>
+        </div></td>
+      </tr>)}
+    </AdminTable>
+  </>;
 }
 
 async function departments() {
@@ -106,8 +149,8 @@ async function departments() {
     if (!nodes) return null;
     return <ul className="department-tree">{nodes.map(department => <li key={department.id}><details className="department-edit">
       <summary>{department.name}</summary>
-      <AdminAction title="Sửa">
-        <form className="stack inline-form" action={action("department")} method="post">
+      <AdminDialog label="Sửa" title="Sửa phòng ban" context={department.name}>
+        <form className="stack" action={action("department")} method="post">
           <input type="hidden" name="department" value={department.id} />
           <label>Tên phòng ban<input name="name" required maxLength={120} defaultValue={department.name} /></label>
           <Options name="parent" label="Cấp trên" blank="Cấp ngoài cùng" initial={department.parent_id}
@@ -116,16 +159,20 @@ async function departments() {
         </form>
         <DeleteCatalog kind="departments" record={department.id} label="phòng ban" visible blocked={children.has(department.id) ? "Chuyển hoặc xóa các cấp dưới trước." :
           department.used ? "Gỡ hoặc chuyển nhân viên trước khi xóa." : department.granted && "Gỡ quyền đã cấp cho phòng ban trước khi xóa."} />
-      </AdminAction>
+      </AdminDialog>
     </details>{branch(department.id)}</li>)}</ul>;
   }
-  return <><AdminAction card title="Tạo phòng ban">
-    <form className="stack" action={action("department")} method="post">{field("name","Tên phòng ban")}
-      <Options name="parent" label="Cấp trên" blank="Cấp ngoài cùng" data={options} />
-      <button className="primary">Tạo phòng ban</button>
-    </form></AdminAction><section className="card form-card"><h2>Cơ cấu tổ chức</h2>
-      {entries.length ? branch(null) : <p className="muted">Chưa có phòng ban.</p>}
-    </section></>;
+  return <section className="card admin-tools">
+    <header className="admin-toolbar"><h2>Cơ cấu tổ chức</h2>
+      <AdminDialog label="Tạo phòng ban" primary>
+        <form className="stack" action={action("department")} method="post">{field("name","Tên phòng ban")}
+          <Options name="parent" label="Cấp trên" blank="Cấp ngoài cùng" data={options} />
+          <button className="primary">Tạo phòng ban</button>
+        </form>
+      </AdminDialog>
+    </header>
+    {entries.length ? branch(null) : <p className="muted">Chưa có phòng ban.</p>}
+  </section>;
 }
 
 async function groups() {
@@ -136,13 +183,18 @@ async function groups() {
         e.active,p.ancestors,p.path FROM employees e LEFT JOIN department_paths p ON p.id=e.department_id
         WHERE e.deleted_at IS NULL ORDER BY e.display_name,e.id`),
     rows(`${departmentPaths} SELECT id,path AS name FROM department_paths ORDER BY path`)]);
-  return <><AdminAction card title="Tạo nhóm quyền">{smallForm("group","name","Tên nhóm","Tạo nhóm")}</AdminAction>
-    <section className="card form-card"><h2>Thành viên nhóm</h2><div className="admin-list">{available.map(group => <details key={group.id}>
-      <summary>{group.name}</summary><AdminAction title="Chỉnh thành viên"><form action={action("group")} method="post" className="stack">
-        <input type="hidden" name="group" value={group.id} /><MemberPicker employees={employees} departments={departments} enabled={group.employees} />
-        <button>Lưu thành viên</button>
-      </form></AdminAction><DeleteCatalog kind="groups" record={group.id} label="nhóm quyền" blocked={(group.employees.length > 0 || group.granted) && "Gỡ thành viên và quyền được cấp trước khi xóa."} />
-      </details>)}</div>{!available.length && <p className="muted">Chưa có nhóm quyền.</p>}</section></>;
+  return <AdminTable title="Thành viên nhóm" columns={["Nhóm quyền","Số thành viên","Thao tác"]} empty={available.length ? null : "Chưa có nhóm quyền."}
+    toolbar={<AdminDialog label="Tạo nhóm quyền" primary>{smallForm("group","name","Tên nhóm","Tạo nhóm")}</AdminDialog>}>
+    {available.map(group => <tr key={group.id}><td>{group.name}</td><td>{group.employees.length}</td>
+      <td><AdminDialog label="Chỉnh thành viên" context={group.name}>
+        <form action={action("group")} method="post" className="stack">
+          <input type="hidden" name="group" value={group.id} /><MemberPicker employees={employees} departments={departments} enabled={group.employees} />
+          <button>Lưu thành viên</button>
+        </form>
+        <DeleteCatalog kind="groups" record={group.id} label="nhóm quyền" blocked={(group.employees.length > 0 || group.granted) && "Gỡ thành viên và quyền được cấp trước khi xóa."} />
+      </AdminDialog></td>
+    </tr>)}
+  </AdminTable>;
 }
 
 async function folders() {
@@ -154,19 +206,26 @@ async function folders() {
       EXISTS(SELECT 1 FROM folders child WHERE child.parent_id=f.id) AS has_children
       FROM folder_paths f JOIN folders base ON base.id=f.id ORDER BY f.path`),
     employeeOptions(), groupsOptions(), departmentOptions()]);
-  return <><AdminAction card title="Tạo thư mục">
-    <form action={action("folder")} method="post" className="stack">{field("name","Tên thư mục")}
-      <Options name="parent" label="Thư mục cha" blank="Cấp ngoài cùng" data={available.map(folder => ({id:folder.id,name:folder.path}))} />
-      <button className="primary">Tạo thư mục</button>
-    </form></AdminAction>
-    <section className="card form-card"><h2>Quyền và tên thư mục</h2><div className="admin-list">{available.map(folder => <details key={folder.id}>
-      <summary>{folder.path}</summary><AdminAction title="Đổi tên thư mục"><form className="inline-form" action={action("folder")} method="post">
-        <input type="hidden" name="folder" value={folder.id} /><label>Tên thư mục<input name="name" defaultValue={folder.name} required maxLength={120} /></label><button>Đổi tên</button>
-      </form></AdminAction><AdminAction title="Cấp quyền xem"><Permissions kind="folder" target={folder} people={people} groups={groups} departments={departments} /></AdminAction>
-      <DeleteCatalog kind="folders" record={folder.id} label="thư mục" blocked={folder.has_children ? "Xóa các thư mục con trước." :
-        (folder.has_documents || folder.employees.length > 0 || folder.groups.length > 0 || folder.departments.length > 0) && "Dời tài liệu ra khỏi thư mục và gỡ quyền trước khi xóa."} />
-      </details>)}</div>
-      {!available.length && <p className="muted">Chưa có thư mục.</p>}</section></>;
+  return <AdminTable title="Quyền và tên thư mục" columns={["Đường dẫn thư mục","Thao tác"]} empty={available.length ? null : "Chưa có thư mục."}
+    toolbar={<AdminDialog label="Tạo thư mục" primary>
+      <form action={action("folder")} method="post" className="stack">{field("name","Tên thư mục")}
+        <Options name="parent" label="Thư mục cha" blank="Cấp ngoài cùng" data={available.map(folder => ({id:folder.id,name:folder.path}))} />
+        <button className="primary">Tạo thư mục</button>
+      </form>
+    </AdminDialog>}>
+    {available.map(folder => <tr key={folder.id}><td>{folder.path}</td><td><div className="admin-row-actions">
+      <AdminDialog label="Cấp quyền xem" context={folder.path}>
+        <Permissions kind="folder" target={folder} people={people} groups={groups} departments={departments} />
+      </AdminDialog>
+      <AdminDialog label="Sửa" title="Sửa thư mục" context={folder.path}>
+        <form className="stack" action={action("folder")} method="post">
+          <input type="hidden" name="folder" value={folder.id} /><label>Tên thư mục<input name="name" defaultValue={folder.name} required maxLength={120} /></label><button>Đổi tên</button>
+        </form>
+        <DeleteCatalog kind="folders" record={folder.id} label="thư mục" blocked={folder.has_children ? "Xóa các thư mục con trước." :
+          (folder.has_documents || folder.employees.length > 0 || folder.groups.length > 0 || folder.departments.length > 0) && "Dời tài liệu ra khỏi thư mục và gỡ quyền trước khi xóa."} />
+      </AdminDialog>
+    </div></td></tr>)}
+  </AdminTable>;
 }
 
 function MoveDocument({document,folders,trash}) {
@@ -184,27 +243,44 @@ async function access(user) {
       ARRAY(SELECT group_id FROM document_group_access a WHERE a.document_id=d.id) AS groups,
       ARRAY(SELECT department_id FROM document_department_access a WHERE a.document_id=d.id) AS departments
       FROM documents d WHERE trashed_at IS NULL ORDER BY id DESC`, [user.id]), employeeOptions(), groupsOptions(), folderOptions(), departmentOptions()]);
-  return <section className="card form-card"><p className="muted">Quyền cấp cho tài liệu và quyền từ thư mục cùng có hiệu lực.</p>
-    {!documents.length && <p className="muted">Chưa có tài liệu.</p>}
-    <div className="admin-list">{documents.map(doc => <details key={doc.id}><summary>{doc.title || "Hồ sơ #" + doc.id}</summary>
-      <AdminAction title="Chuyển thư mục"><MoveDocument document={doc} folders={folders} /></AdminAction>
-      <AdminAction title="Cấp quyền xem"><Permissions kind="document" target={doc} people={people} groups={groups} departments={departments} /></AdminAction>
-      <form action={action("trash")} method="post"><input type="hidden" name="document" value={doc.id} /><button className="danger">Đưa vào thùng rác</button></form>
-    </details>)}</div></section>;
+  const folderNames = new Map(folders.map(folder => [folder.id,folder.name]));
+  return <AdminTable title="Quyền xem tài liệu" columns={["Tài liệu","Thư mục","Thao tác"]} empty={documents.length ? null : "Chưa có tài liệu."}
+    toolbar={<p className="muted">Quyền cấp cho tài liệu và quyền từ thư mục cùng có hiệu lực.</p>}>
+    {documents.map(doc => {
+      const label = doc.title || "Hồ sơ #" + doc.id;
+      return <tr key={doc.id}><td>{label}</td><td>{folderNames.get(doc.folder_id) || "—"}</td><td><div className="admin-row-actions">
+        <AdminDialog label="Cấp quyền xem" context={label}>
+          <Permissions kind="document" target={doc} people={people} groups={groups} departments={departments} />
+        </AdminDialog>
+        <AdminDialog label="Quản lý" title="Quản lý tài liệu" context={label}>
+          <MoveDocument document={doc} folders={folders} />
+          <form className="notice-form" action={action("trash")} method="post">
+            <input type="hidden" name="document" value={doc.id} /><button className="danger">Đưa vào thùng rác</button>
+          </form>
+        </AdminDialog>
+      </div></td></tr>;
+    })}
+  </AdminTable>;
 }
 
 async function trash() {
   const [documents,folders] = await Promise.all([rows("SELECT id,folder_id,trashed_at FROM documents WHERE trashed_at IS NOT NULL ORDER BY trashed_at DESC"),folderOptions()]);
-  return <section className="card form-card">{documents.length ? <div className="admin-list">{documents.map(doc => <details key={doc.id}><summary>Hồ sơ #{doc.id} · {day(doc.trashed_at)}</summary>
-    <form className="inline-form" action={action("trash")} method="post">
-    <input type="hidden" name="document" value={doc.id} /><input type="hidden" name="restore" value="1" />
-    <button>Khôi phục</button></form><AdminAction title="Chuyển thư mục"><MoveDocument document={doc} folders={folders} trash /></AdminAction></details>)}</div> : <p>Thùng rác trống.</p>}</section>;
+  return <AdminTable title="Tài liệu đã xóa" columns={["Hồ sơ","Ngày đưa vào thùng rác","Thao tác"]} empty={documents.length ? null : "Thùng rác trống."}>
+    {documents.map(doc => <tr key={doc.id}><td>Hồ sơ #{doc.id}</td><td>{day(doc.trashed_at)}</td>
+      <td><AdminDialog label="Quản lý" title="Khôi phục tài liệu" context={"Hồ sơ #" + doc.id}>
+        <AdminAction title="Chuyển thư mục"><MoveDocument document={doc} folders={folders} trash /></AdminAction>
+        <form className="notice-form" action={action("trash")} method="post">
+          <input type="hidden" name="document" value={doc.id} /><input type="hidden" name="restore" value="1" />
+          <button className="primary">Khôi phục</button>
+        </form>
+      </AdminDialog></td></tr>)}
+  </AdminTable>;
 }
 
 const events = {
   login:"Đăng nhập", logout:"Đăng xuất", upload:"Tải lên", version:"Thêm phiên bản", preview:"Xem PDF", download:"Tải xuống",
   folder_rename:"Đổi tên thư mục", folder_create:"Tạo thư mục", department_create:"Tạo phòng ban", department_update:"Cập nhật phòng ban", employee_create:"Tạo tài khoản",
-  employee_update:"Cập nhật tài khoản", group_members:"Đổi thành viên nhóm", group_create:"Tạo nhóm", folder_permissions:"Cấp quyền thư mục",
+  employee_update:"Cập nhật tài khoản", employee_permissions:"Cập nhật quyền tài khoản", group_members:"Đổi thành viên nhóm", group_create:"Tạo nhóm", folder_permissions:"Cấp quyền thư mục",
   document_permissions:"Cấp quyền tài liệu", trash:"Đưa vào thùng rác", restore:"Khôi phục",
   employee_import:"Nhập nhân viên", branding_update:"Đổi thương hiệu", password_change:"Đổi mật khẩu tạm",
   notification_send:"Gửi thông báo", folder_delete:"Xóa thư mục", group_delete:"Xóa nhóm quyền", department_delete:"Xóa phòng ban", document_move:"Chuyển thư mục",
@@ -213,25 +289,25 @@ const events = {
 async function audit() {
   const recent = await rows(`SELECT a.id, a.action, a.document_id, a.occurred_at, host(a.client_ip) AS ip, e.username FROM audit_events a
     LEFT JOIN employees e ON e.id=a.actor_id ORDER BY a.occurred_at DESC, a.id DESC LIMIT 100`);
-  return <section className="card table-scroll"><table><thead><tr><th scope="col">Thời gian</th><th scope="col">Người dùng</th>
-    <th scope="col">Thao tác</th><th scope="col">IP đăng nhập</th><th scope="col">Hồ sơ</th></tr></thead><tbody>{recent.map(event => <tr key={event.id}>
+  return <AdminTable title="Hoạt động gần đây" columns={["Thời gian","Người dùng","Thao tác","IP đăng nhập","Hồ sơ"]}
+    empty={recent.length ? null : "Chưa có hoạt động."}>{recent.map(event => <tr key={event.id}>
       <td>{day(event.occurred_at)}</td><td>{event.username || "—"}</td><td>{events[event.action] || event.action}</td><td>{event.ip || "—"}</td><td>{event.document_id || "—"}</td>
-    </tr>)}</tbody></table></section>;
+    </tr>)}</AdminTable>;
 }
 async function brandSettings(user,params) {
   const brand = await branding();
-  return <section className="card form-card">{params.saved === "1" && <p className="message success">Đã lưu thương hiệu.</p>}
-    <div className="actions">
-      {brand.logo && <img src={brand.logo} className="brand-image" alt="Logo hiện tại" referrerPolicy="no-referrer" />}
-      <h2>{brand.name}</h2>
-    </div>
-    <AdminAction title="Chỉnh thương hiệu">
+  return <section className="card admin-tools">{params.saved === "1" && <p className="message success">Đã lưu thương hiệu.</p>}
+    <div className="admin-toolbar"><div className="admin-person">
+        {brand.logo && <img src={brand.logo} className="brand-image" alt="Logo hiện tại" referrerPolicy="no-referrer" />}
+        <h2>{brand.name}</h2>
+      </div>
+    <AdminDialog label="Chỉnh thương hiệu" primary>
     <form className="stack" action={action("branding")} method="post" encType="multipart/form-data">
       <label>Tên hiển thị<input name="name" required maxLength={100} defaultValue={brand.name} /></label>
       <LogoInput />
       <label className="permission"><input type="checkbox" name="remove" /> Dùng lại logo cấu hình hoặc biểu tượng mặc định</label>
       <button className="primary">Lưu thương hiệu</button>
-    </form></AdminAction></section>;
+    </form></AdminDialog></div></section>;
 }
 async function smtpPage(user,params) {
   if (!smtpEnabled() || !secure()) return <section className="card form-card">
@@ -240,10 +316,11 @@ async function smtpPage(user,params) {
   const messages = { saved:"Đã lưu cấu hình SMTP.", verified:"Kết nối và xác thực SMTP thành công.",
     invalid:"Kiểm tra cấu hình. Cần mật khẩu khi thiết lập lần đầu hoặc đổi máy chủ, cổng, tài khoản.",
     "verify-error":"Không kết nối hoặc xác thực được. Kiểm tra máy chủ, TLS và mật khẩu SMTP." };
-  return <section className="card form-card"><h2>Máy chủ gửi email</h2>
+  return <section className="card admin-tools">
     {Object.hasOwn(messages,params.status) && <p className={`message ${["saved","verified"].includes(params.status) ? "success" : "error"}`} role="status">{messages[params.status]}</p>}
-    <p className="muted">{settings ? `${settings.host} · ${settings.sender}` : "Chưa cấu hình SMTP."}</p>
-    <AdminAction title="Cấu hình SMTP" open={params.status === "invalid"}>
+    <div className="admin-toolbar"><div><h2>Máy chủ gửi email</h2>
+      <p className="muted">{settings ? `${settings.host} · ${settings.sender}` : "Chưa cấu hình SMTP."}</p></div>
+    <AdminDialog label="Cấu hình SMTP" primary>
     <form className="stack" action={action("smtp-save")} method="post">
       <label>Máy chủ SMTP<input name="host" placeholder="smtp.example.com" defaultValue={settings?.host} maxLength={253} required /></label>
       <label>Cổng bảo mật<select name="port" defaultValue={settings?.port || 587}><option value="587">587 · STARTTLS</option><option value="465">465 · TLS</option></select></label>
@@ -253,7 +330,7 @@ async function smtpPage(user,params) {
       <button className="primary">Lưu SMTP</button>
     </form>
     {settings && <form method="post" action={action("smtp-verify")} className="notice-form"><button>Kiểm tra kết nối</button></form>}
-    </AdminAction>
+    </AdminDialog></div>
   </section>;
 }
 export const adminPages = { people, departments, groups, folders, access, trash, audit, branding:brandSettings, smtp:smtpPage };

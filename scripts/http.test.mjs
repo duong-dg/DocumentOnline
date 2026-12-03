@@ -61,12 +61,26 @@ test("Luồng cài mới: đăng nhập, ACL, nhóm, tìm kiếm, lịch sử, t
   assert.equal((await request("/api/documents/1/file", {cookie:reader})).status, 404);
 
   await ok("permissions", {folder:"1", group:"1"}, admin);
+  const people = await html("/?view=people", admin);
+  assert.match(people, /<table aria-label="Nhân viên">/);
+  assert.match(people, /aria-haspopup="dialog"[^>]*>Tạo tài khoản<\/button>/);
+  assert.match(people, /<form[^>]*action="\/api\/action\/employee-permissions"/);
   assert.match(await html("/?folder=1&q=b%C3%AD+m%E1%BA%ADt", reader), /Hồ sơ bí mật/);
   const preview = await request("/api/documents/1/file", {cookie:reader});
   assert.match(preview.headers.get("content-disposition"), /^inline/);
   assert.equal(await preview.text(), first);
   await ok("group", {group:"1"}, admin);
   assert.equal((await request("/api/documents/1/file", {cookie:reader})).status, 404);
+  assert.equal((await form("employee-permissions", {employee:"3",role:"uploader",group:"1"}, reader)).status, 403);
+  assert.equal((await form("employee-permissions", {employee:"1",role:"employee"}, admin)).status, 400);
+  assert.equal((await form("employee-permissions", {employee:"3",role:"admin"}, admin)).status, 400);
+  assert.equal((await form("employee-permissions", {employee:"3",role:"uploader",group:"999"}, admin)).status, 400);
+  await ok("employee-permissions", {employee:"3",role:"uploader",group:"1",department:"1"}, admin);
+  assert.equal((await request("/api/documents/1/file", {cookie:reader})).status, 200);
+  assert.equal((await upload("upload", {title:"Sai chữ ký"}, "khong-phai-pdf", reader)).status, 400);
+  await ok("employee-permissions", {employee:"3",role:"employee",department:"1"}, admin);
+  assert.equal((await request("/api/documents/1/file", {cookie:reader})).status, 404);
+  assert.equal((await upload("upload", {title:"Bị chặn"}, first, reader)).status, 403);
   await ok("permissions", [["document","1"],["employee","1"],["employee","3"]], admin);
 
   const version = await upload("version", {document:"1"}, second, admin, "mau-v2.pdf");

@@ -23,7 +23,7 @@ try {
         access_groups, login_attempts, audit_events, branding_settings, employee_imports TO document_runtime;
       GRANT UPDATE (department_id, active, password_hash, email) ON employees TO document_runtime;
       GRANT UPDATE (must_change_password, display_name, deleted_at, avatar, avatar_media_type) ON employees TO document_runtime;
-      GRANT UPDATE (can_edit_profile) ON employees TO document_runtime;
+      GRANT UPDATE (can_edit_profile, role) ON employees TO document_runtime;
       GRANT UPDATE ON branding_settings, employee_imports TO document_runtime;
       GRANT UPDATE (name) ON folders TO document_runtime;
       GRANT UPDATE (name, parent_id) ON departments TO document_runtime;
