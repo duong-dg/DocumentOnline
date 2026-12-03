@@ -27,6 +27,8 @@ try {
       GRANT UPDATE (name, parent_id) ON departments TO document_runtime;
       GRANT UPDATE (trashed_at) ON documents TO document_runtime;
       GRANT UPDATE (folder_id) ON documents TO document_runtime;
+      GRANT UPDATE (all_active) ON documents, folders TO document_runtime;
+      GRANT SELECT, INSERT, DELETE ON document_department_access, folder_department_access TO document_runtime;
       GRANT SELECT, INSERT ON notifications TO document_runtime;
       GRANT SELECT, INSERT, UPDATE ON smtp_settings TO document_runtime;
       GRANT SELECT, INSERT, UPDATE, DELETE ON password_resets TO document_runtime;

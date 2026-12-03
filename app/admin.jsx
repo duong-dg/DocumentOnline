@@ -11,6 +11,7 @@ import MemberPicker from "./member-picker";
 
 const employeeOptions = () => rows("SELECT id, display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name");
 const groupsOptions = () => rows("SELECT id,name FROM access_groups ORDER BY name");
+const departmentOptions = () => rows(`${departmentPaths} SELECT id,path AS name FROM department_paths ORDER BY path`);
 const field = (name, label) => <label>{label}<input name={name} required maxLength={120} /></label>;
 const smallForm = (route, name, label, button) => <form method="post" action={action(route)} className="stack">
   {field(name, label)}<button className="primary">{button}</button></form>;
@@ -80,7 +81,9 @@ async function people(user, params) {
 }
 
 async function departments() {
-  const entries = await rows(`${departmentPaths} SELECT d.*,EXISTS(SELECT 1 FROM employees e WHERE e.department_id=d.id) AS used
+  const entries = await rows(`${departmentPaths} SELECT d.*,EXISTS(SELECT 1 FROM employees e WHERE e.department_id=d.id) AS used,
+    EXISTS(SELECT 1 FROM folder_department_access a WHERE a.department_id=d.id
+      UNION ALL SELECT 1 FROM document_department_access a WHERE a.department_id=d.id) AS granted
     FROM department_paths d ORDER BY d.path`);
   const children = new Map();
   for (const department of entries) {
@@ -102,7 +105,7 @@ async function departments() {
         <button>Lưu phòng ban</button>
       </form>
       <DeleteCatalog kind="departments" record={department.id} label="phòng ban" visible blocked={children.has(department.id) ? "Chuyển hoặc xóa các cấp dưới trước." :
-        department.used && "Gỡ hoặc chuyển nhân viên trước khi xóa."} />
+        department.used ? "Gỡ hoặc chuyển nhân viên trước khi xóa." : department.granted && "Gỡ quyền đã cấp cho phòng ban trước khi xóa."} />
     </details>{branch(department.id)}</li>)}</ul>;
   }
   return <div className="settings"><section className="card form-card"><h2>Tạo phòng ban</h2>
@@ -132,12 +135,14 @@ async function groups() {
 }
 
 async function folders() {
-  const [available, people, groups] = await Promise.all([
-    rows(`${folderPaths} SELECT f.id,f.name,f.path, ARRAY(SELECT employee_id FROM folder_access a WHERE a.folder_id=f.id) AS employees,
+  const [available, people, groups, departments] = await Promise.all([
+    rows(`${folderPaths} SELECT f.id,f.name,f.path,base.all_active, ARRAY(SELECT employee_id FROM folder_access a WHERE a.folder_id=f.id) AS employees,
       ARRAY(SELECT group_id FROM folder_group_access a WHERE a.folder_id=f.id) AS groups,
+      ARRAY(SELECT department_id FROM folder_department_access a WHERE a.folder_id=f.id) AS departments,
       EXISTS(SELECT 1 FROM documents d WHERE d.folder_id=f.id) AS has_documents,
-      EXISTS(SELECT 1 FROM folders child WHERE child.parent_id=f.id) AS has_children FROM folder_paths f ORDER BY path`),
-    employeeOptions(), groupsOptions()]);
+      EXISTS(SELECT 1 FROM folders child WHERE child.parent_id=f.id) AS has_children
+      FROM folder_paths f JOIN folders base ON base.id=f.id ORDER BY f.path`),
+    employeeOptions(), groupsOptions(), departmentOptions()]);
   return <div className="settings"><section className="card form-card"><h2>Tạo thư mục</h2>
     <form action={action("folder")} method="post" className="stack">{field("name","Tên thư mục")}
       <Options name="parent" label="Thư mục cha" blank="Cấp ngoài cùng" data={available.map(folder => ({id:folder.id,name:folder.path}))} />
@@ -146,9 +151,9 @@ async function folders() {
     <section className="card form-card"><h2>Quyền và tên thư mục</h2><div className="admin-list">{available.map(folder => <details key={folder.id}>
       <summary>{folder.path}</summary><form className="inline-form" action={action("folder")} method="post">
         <input type="hidden" name="folder" value={folder.id} /><label>Tên thư mục<input name="name" defaultValue={folder.name} required maxLength={120} /></label><button>Đổi tên</button>
-      </form><Permissions kind="folder" target={folder} people={people} groups={groups} />
+      </form><Permissions kind="folder" target={folder} people={people} groups={groups} departments={departments} />
       <DeleteCatalog kind="folders" record={folder.id} label="thư mục" blocked={folder.has_children ? "Xóa các thư mục con trước." :
-        (folder.has_documents || folder.employees.length > 0 || folder.groups.length > 0) && "Dời tài liệu ra khỏi thư mục và gỡ quyền trước khi xóa."} />
+        (folder.has_documents || folder.employees.length > 0 || folder.groups.length > 0 || folder.departments.length > 0) && "Dời tài liệu ra khỏi thư mục và gỡ quyền trước khi xóa."} />
       </details>)}</div>
       {!available.length && <p className="muted">Chưa có thư mục.</p>}</section></div>;
 }
@@ -162,16 +167,17 @@ function MoveDocument({document,folders,trash}) {
 }
 
 async function access(user) {
-  const [documents, people, groups, folders] = await Promise.all([
-    rows(`SELECT d.id,d.folder_id, CASE WHEN can_view_document($1,d.id) THEN title END AS title,
+  const [documents, people, groups, folders, departments] = await Promise.all([
+    rows(`SELECT d.id,d.folder_id,d.all_active, CASE WHEN can_view_document($1,d.id) THEN title END AS title,
       ARRAY(SELECT employee_id FROM document_access a WHERE a.document_id=d.id) AS employees,
-      ARRAY(SELECT group_id FROM document_group_access a WHERE a.document_id=d.id) AS groups
-      FROM documents d WHERE trashed_at IS NULL ORDER BY id DESC`, [user.id]), employeeOptions(), groupsOptions(), folderOptions()]);
-  return <section className="card form-card"><p className="muted">Quyền trực tiếp và quyền từ thư mục hoặc nhóm cùng có hiệu lực.</p>
+      ARRAY(SELECT group_id FROM document_group_access a WHERE a.document_id=d.id) AS groups,
+      ARRAY(SELECT department_id FROM document_department_access a WHERE a.document_id=d.id) AS departments
+      FROM documents d WHERE trashed_at IS NULL ORDER BY id DESC`, [user.id]), employeeOptions(), groupsOptions(), folderOptions(), departmentOptions()]);
+  return <section className="card form-card"><p className="muted">Quyền cấp cho tài liệu và quyền từ thư mục cùng có hiệu lực.</p>
     {!documents.length && <p className="muted">Chưa có tài liệu.</p>}
     <div className="admin-list">{documents.map(doc => <details key={doc.id}><summary>{doc.title || "Hồ sơ #" + doc.id}</summary>
       <MoveDocument document={doc} folders={folders} />
-      <Permissions kind="document" target={doc} people={people} groups={groups} />
+      <Permissions kind="document" target={doc} people={people} groups={groups} departments={departments} />
       <form action={action("trash")} method="post"><input type="hidden" name="document" value={doc.id} /><button className="danger">Đưa vào thùng rác</button></form>
     </details>)}</div></section>;
 }

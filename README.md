@@ -165,3 +165,7 @@ Sau khi cập nhật và chạy migration, vào **Quản trị → Email SMTP** 
 Mở **Quản trị → Phòng ban** để tạo cây cơ cấu tổ chức hoặc đổi cấp trên của phòng ban hiện có. Tài khoản nhân viên giữ nguyên phòng ban đã gán khi phòng ban được chuyển nhánh. File Excel có thể dùng đường dẫn đầy đủ như `Khối / Khách sạn / Lễ tân`.
 
 Trong **Quản trị → Nhóm quyền**, bộ lọc phòng ban bao gồm các cấp dưới của mục đã chọn. Bạn có thể kết hợp tên, phòng ban và vai trò, rồi bấm **Chọn tất cả theo bộ lọc**. Chuyển bộ lọc vẫn giữ những lựa chọn trước đó. Bấm **Lưu thành viên** để áp dụng.
+
+### Cấp quyền cho phòng ban hoặc toàn công ty
+
+Trong **Thư mục** hoặc **Phân quyền**, đánh dấu một hoặc nhiều **Phòng ban** hoặc bật **Tất cả nhân viên đang hoạt động**. Người được cấp phải đăng nhập. Quyền phòng ban lấy theo phòng ban hiện tại của tài khoản và chỉ áp dụng cho phòng ban được chọn. Quyền cho thư mục áp dụng cho tài liệu nằm trực tiếp trong thư mục đó. Có thể cấp thêm quyền qua nhóm hoặc cá nhân. Thu hồi một nguồn quyền không thu hồi các quyền còn được cấp từ nguồn khác.
