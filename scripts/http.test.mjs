@@ -56,15 +56,19 @@ test("Luồng cài mới: đăng nhập, ACL, nhóm, tìm kiếm, lịch sử, t
   assert.equal(created.status, 303, await created.text());
   assert.equal(new URL(created.headers.get("location")).pathname, "/documents/1");
   assert.match(await html("/documents/1", admin), /Phiên bản 1/);
-  const restrictedLibrary = await html("/?q=B%C3%AD+m%E1%BA%ADt", reader);
-  assert.match(restrictedLibrary, /class="library-navigation"/);
+  const restrictedLibrary = await html("/?q=bi+mat", reader);
   assert.doesNotMatch(restrictedLibrary, /Hồ sơ bí mật|Hồ sơ nội bộ|mau\.pdf/);
   assert.equal((await request("/documents/1", {cookie:reader})).status, 404);
   assert.equal((await request("/api/documents/1/file", {cookie:reader})).status, 404);
 
   await ok("permissions", {folder:"1", group:"1"}, admin);
-  const accountNavigation = await html("/?view=account", reader);
-  assert.match(accountNavigation, /href="\/\?folder=1"[^>]*>Hồ sơ nội bộ<\/a>/);
+  const folderLibrary = await html("/?folder=1&q=HO+SO+BI+MAT", reader);
+  assert.match(folderLibrary, /aria-label="Cây thư mục"/);
+  assert.match(folderLibrary, /<select name="folder" aria-label="Lọc theo thư mục"/);
+  assert.match(folderLibrary, /href="\/api\/documents\/1\/file"[^>]*>Hồ sơ bí mật<\/a>/);
+  const accentedFilename = await html("/?folder=1&q=m%E1%BA%ABu.pdf", reader);
+  assert.match(accentedFilename, /href="\/api\/documents\/1\/file"[^>]*>Hồ sơ bí mật<\/a>/);
+  assert.doesNotMatch(await html("/?folder=999&q=ho+so", reader), /Hồ sơ bí mật/);
   const people = await html("/?view=people", admin);
   assert.match(people, /<table aria-label="Nhân viên">/);
   assert.match(people, /aria-haspopup="dialog"[^>]*>Tạo tài khoản<\/button>/);

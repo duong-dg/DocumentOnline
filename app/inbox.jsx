@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { action, Avatar, Checks, day, fileAddress, roleLabel } from "./ui";
 import LogoInput from "./logo-input";
+import NotificationItem from "./notification-item";
 import { visibleNotice } from "../lib/document-notices.mjs";
 import { rows, canUpload } from "../lib/current";
 
@@ -24,15 +25,11 @@ export async function Notifications({user,parameters}) {
         <button className="primary">Gửi thông báo</button>
       </form></details></section>}
     <section className="card form-card"><header className="inbox-heading"><h2>Hộp thông báo</h2>
-      <form method="post" action={action("notification-read-all")}><button>Đánh dấu đã đọc tất cả</button></form></header>
+      <form method="post" action={action("notification-read-all")}><button className="compact">Đã đọc tất cả</button></form></header>
       {!items.length && <p className="page-info">Không có thông báo trong danh sách này.</p>}
-      <ul className="notifications-list">{items.slice(0,30).map(item => <li key={item.id} className={item.read_at ? "" : "unread"}>
-        <strong>{item.title}</strong>{!item.read_at && <span className="unread-label">Chưa đọc</span>}
-        <small>{item.sender} · {day(item.created_at)}</small><p>{item.body}</p>
-        {item.document_id && <p><a href={fileAddress(item.document_id)} target="_blank" rel="noopener">Mở tài liệu</a></p>}
-        <form method="post" action={action(item.read_at ? "notification-unread" : "notification-read")}>
-          <input type="hidden" name="notification" value={item.id} /><button className="compact">{item.read_at ? "Đánh dấu chưa đọc" : "Đánh dấu đã đọc"}</button>
-        </form></li>)}</ul>
+      <ul className="notifications-list">{items.slice(0,30).map(item => <NotificationItem key={item.id} id={item.id}
+        read={Boolean(item.read_at)} title={item.title} metadata={`${item.sender} · ${day(item.created_at)}`}
+        body={item.body} documentUrl={item.document_id ? fileAddress(item.document_id) : undefined} />)}</ul>
       <div className="actions">{page>1 && <Link className="button secondary" href={url(page-1)}>Trang trước</Link>}
       {items.length>30 && <Link className="button secondary" href={url(page+1)}>Trang sau</Link>}</div>
     </section>
