@@ -7,9 +7,9 @@ const secret = process.env.TEST_ADMIN_PASSWORD;
 if (!base || !secret) throw new Error("Cần TEST_APP_URL và TEST_ADMIN_PASSWORD của môi trường kiểm thử riêng.");
 
 test("Luồng cài mới: đăng nhập, ACL, nhóm, tìm kiếm, lịch sử, thùng rác và nhật ký", { timeout: 45000 }, async () => {
-  const request = (path, { body, cookie, source = origin } = {}) => fetch(base + path, {
+  const request = (path, { body, cookie, source = origin, headers = {} } = {}) => fetch(base + path, {
     method: body ? "POST" : "GET", redirect: "manual", body,
-    headers: { ...(cookie ? { cookie } : {}), ...(body ? { origin: source } : {}) }
+    headers: { ...headers, ...(cookie ? { cookie } : {}), ...(body ? { origin: source } : {}) }
   });
   const form = (action, values, cookie) => request("/api/action/" + action, { body: new URLSearchParams(values), cookie });
   const html = async (path, cookie) => (await (await request(path, { cookie })).text()).replaceAll("<!-- -->", "");
@@ -33,9 +33,20 @@ test("Luồng cài mới: đăng nhập, ACL, nhóm, tìm kiếm, lịch sử, t
   };
 
   assert.match(await html("/"), /Đăng nhập/);
+  assert.match((await request("/")).headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
   assert.equal((await request("/api/documents/1/file")).status, 401);
   assert.equal((await request("/api/action/login", { body: new URLSearchParams(), source:"https://different.test" })).status, 403);
   const admin = await signIn("admin");
+  if (process.env.TEST_PROXY_IP_TOKEN) {
+    const attempt = headers => request("/api/action/login", {
+      body:new URLSearchParams({username:"admin",password:secret}), headers
+    });
+    assert.equal((await attempt({"x-real-ip":"203.0.113.119"})).status,303);
+    assert.equal((await attempt({"x-real-ip":"2001:db8::119","x-document-proxy-token":process.env.TEST_PROXY_IP_TOKEN})).status,303);
+    const journal = await html("/?view=audit",admin);
+    assert.doesNotMatch(journal,/203\.0\.113\.119/);
+    assert.match(journal,/2001:db8::119/);
+  }
   await ok("department", { name:"Hành chính" }, admin);
   await ok("employee", { username:"writer", display:"Người tải lên", password:secret, role:"uploader", department:"1" }, admin);
   await ok("employee", { username:"reader", display:"Nhân viên xem", password:secret, role:"employee", department:"1" }, admin);

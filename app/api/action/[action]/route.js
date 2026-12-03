@@ -1,5 +1,5 @@
 import { NextResponse, after } from "next/server";
-import { isIP } from "node:net";
+import { trustedClientIp } from "../../../../lib/proxy-ip.mjs";
 import { cookieName, login, logout, origin, secure, sessionAge, sessionUser, changeInitialPassword, changePassword } from "../../../../lib/auth.mjs";
 import { actions, AppError, limit } from "../../../../lib/manage.mjs";
 import { importEmployees, stageEmployees } from "../../../../lib/employees.mjs";
@@ -12,6 +12,7 @@ import { saveSmtp, verifySmtp } from "../../../../lib/smtp.mjs";
 const smallLimit = 256 * 1024;
 const multipartLimit = limit + 64 * 1024;
 let activeUploads = 0;
+let activeLogins = 0;
 const status = (code, message) => new Response(message, {
   status: code, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" }
 });
@@ -75,9 +76,16 @@ export async function POST(request, { params }) {
     if (action === "login") {
       const form = await body(request, 8192);
       if (!form) return status(413, "Biểu mẫu vượt giới hạn.");
-      const realIp = request.headers.get("x-real-ip")?.trim() || "";
-      const ip = process.env.TRUST_PROXY_HEADERS === "1" && isIP(realIp) ? realIp : null;
-      const next = await login(String(form.get("username") || "").trim().toLowerCase(), String(form.get("password") || ""), ip);
+      if (activeLogins >= 4) return status(503, "Đang có nhiều lượt đăng nhập. Hãy thử lại sau.");
+      const username = String(form.get("username") || "").trim().toLowerCase();
+      const password = String(form.get("password") || "");
+      activeLogins++;
+      let next;
+      try {
+        next = await login(username, password, trustedClientIp(request.headers));
+      } finally {
+        activeLogins--;
+      }
       if (!next) return redirect("/?error=login");
       await logout(token, await sessionUser(token));
       return saveCookie(redirect("/"), next, sessionAge);

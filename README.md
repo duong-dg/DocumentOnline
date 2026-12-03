@@ -6,7 +6,7 @@ Next.js App Router, PostgreSQL 17 và Docker Compose. Bản cài mới cho mạn
 
 - Quản trị viên cấp tài khoản, tạo phòng ban, quản lý nhóm, cấp quyền, xem nhật ký và khôi phục tài liệu. Hệ thống không có chức năng đăng ký công khai.
 - Vai trò **Người tải lên** được đưa tệp lên thư viện, tải phiên bản mới cho tài liệu do mình tải lên nếu vẫn có quyền xem. Thư mục nhận được qua cấp quyền người dùng hoặc nhóm mới xuất hiện trong form của người tải lên.
-- Nhân viên xem và tải các phiên bản của tài liệu được cấp quyền. Quyền có thể đến từ cá nhân hoặc nhóm, ở tài liệu hoặc thư mục. Xóa một quyền không loại bỏ các quyền đang được cấp từ nguồn khác.
+- Nhân viên xem và tải bản hiện hành của tài liệu được cấp quyền. Quản trị viên có quyền xem tài liệu có thể truy cập phiên bản cũ. Quyền có thể được cấp qua cá nhân, phòng ban và cấp dưới, nhóm hoặc toàn bộ nhân viên đang hoạt động.
 - Upload cấp quyền riêng cho người tải lên và các tài khoản quản trị đang hoạt động vào thời điểm đó. Có thể thu hồi các quyền trực tiếp này từ trang **Phân quyền**. Quản trị viên quản lý ACL theo mã hồ sơ ngay cả khi chưa được cấp quyền đọc nội dung.
 - Dữ liệu tệp nằm trong PostgreSQL; danh sách, tìm kiếm, trang chi tiết, mọi phiên bản và đường dẫn tải đều dùng cùng điều kiện quyền xem. Phiên bản mới được ghi thêm, giữ nguyên phiên bản cũ. Thùng rác không có thao tác xóa vĩnh viễn.
 - Tìm kiếm theo tiêu đề hoặc tên tệp. Hỗ trợ xem PDF trong trình duyệt và tải xuống tệp gốc; nội dung tệp Office không được chỉnh sửa trên web.
@@ -119,7 +119,16 @@ Trong **Nhân viên**, tải mẫu Excel, điền tối đa 100 dòng, tải lê
 
 ### Hiện IP đăng nhập sau Nginx Proxy Manager
 
-Giới hạn TCP 3100 bằng ACL giữa các VLAN hoặc quy tắc firewall áp dụng cho cổng Docker, để chỉ máy NPM truy cập backend. Sau khi kiểm tra NPM ghi đè `X-Real-IP` bằng IP kết nối của khách, thêm `TRUST_PROXY_HEADERS=1` vào `.env` rồi tạo lại container app. Khi chưa bật, ứng dụng bỏ qua thông tin IP từ header. IP chỉ được ghi ở những lần đăng nhập thành công sau khi bật, có thể là IP NAT hoặc VPN.
+Giới hạn TCP 3100 bằng ACL giữa các VLAN hoặc quy tắc firewall áp dụng cho cổng Docker, để chỉ máy NPM truy cập backend. NPM ghi đè `X-Real-IP` bằng IP kết nối. Document Online kiểm tra thêm mã bí mật dùng chung trước khi ghi IP vào nhật ký.
+
+1. Tạo mã bằng `openssl rand -hex 32`, rồi đặt trong `/opt/document-online/.env` dưới dạng `PROXY_IP_TOKEN=<mã vừa tạo>`. Đặt `TRUST_PROXY_HEADERS=1`. Giữ quyền đọc tệp cấu hình cho quản trị viên.
+2. Trong Proxy Host của Document Online, mở **Custom Locations**, thêm đường dẫn `/api/action/login` với cùng upstream HTTP, IP `172.16.120.6`, cổng `3100`. Trong phần cấu hình của **location này**, thêm dòng bên dưới. Mẫu Custom Location của NPM tự ghi đè `X-Real-IP` và áp dụng Access List của host. Xem [mẫu cấu hình location của NPM](https://github.com/NginxProxyManager/nginx-proxy-manager/blob/develop/backend/templates/_location.conf).
+
+   ```nginx
+   proxy_set_header X-Document-Proxy-Token "THAY_BANG_MA_VUA_TAO";
+   ```
+
+3. Tạo lại container app và đăng nhập qua tên miền HTTPS. Trong **Quản trị → Nhật ký**, kiểm tra dòng **Đăng nhập** mới. IP là địa chỉ NPM nhìn thấy, có thể là địa chỉ NAT hoặc VPN. Đăng nhập vẫn hoạt động khi mã bị thiếu hoặc sai, và cột IP sẽ để trống.
 
 ### Cập nhật bản đang chạy
 

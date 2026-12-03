@@ -46,6 +46,7 @@ services:
       BRAND_NAME: ${BRAND_NAME:-Document Online}
       BRAND_LOGO_URL: ${BRAND_LOGO_URL:-}
       TRUST_PROXY_HEADERS: "${TRUST_PROXY_HEADERS:-0}"
+      PROXY_IP_TOKEN: "${PROXY_IP_TOKEN:-}"
       SMTP_ENCRYPTION_KEY: "${SMTP_ENCRYPTION_KEY:-}"
     ports:
       - "${APP_BIND_IP:-127.0.0.1}:${APP_PORT:-3100}:3000"
