@@ -90,7 +90,7 @@ export function Permissions({ kind, target, people, groups, departments }) {
     <input type="hidden" name={kind} value={target.id} />
     <input type="hidden" name="permission_scopes" value="1" />
     <label className="permission"><input type="checkbox" name="all_active" value="1" defaultChecked={target.all_active} /> Tất cả nhân viên đang hoạt động</label>
-    <Checks label="Phòng ban" name="department" values={departments} enabled={target.departments} />
+    <Checks label="Phòng ban và các cấp dưới" name="department" values={departments} enabled={target.departments} />
     <Checks label="Nhóm quyền bổ sung" name="group" values={groups} enabled={target.groups} />
     <details><summary>Cấp riêng từng người</summary><Checks label="Nhân viên" name="employee" values={people} enabled={target.employees} /></details>
     <button className="primary">Lưu quyền xem</button>

@@ -40,6 +40,7 @@ try {
         folder_access, folder_group_access, group_members, employee_imports, folders, departments, access_groups TO document_runtime;
       GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO document_runtime;
       GRANT EXECUTE ON FUNCTION can_view_document(bigint,bigint) TO document_runtime;
+      GRANT EXECUTE ON FUNCTION viewer_department_ids(bigint) TO document_runtime;
     `);
   });
 } finally {

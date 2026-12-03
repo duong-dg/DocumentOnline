@@ -168,4 +168,4 @@ Trong **Quản trị → Nhóm quyền**, bộ lọc phòng ban bao gồm các c
 
 ### Cấp quyền cho phòng ban hoặc toàn công ty
 
-Trong **Thư mục** hoặc **Phân quyền**, đánh dấu một hoặc nhiều **Phòng ban** hoặc bật **Tất cả nhân viên đang hoạt động**. Người được cấp phải đăng nhập. Quyền phòng ban lấy theo phòng ban hiện tại của tài khoản và chỉ áp dụng cho phòng ban được chọn. Quyền cho thư mục áp dụng cho tài liệu nằm trực tiếp trong thư mục đó. Có thể cấp thêm quyền qua nhóm hoặc cá nhân. Thu hồi một nguồn quyền không thu hồi các quyền còn được cấp từ nguồn khác.
+Trong **Thư mục** hoặc **Phân quyền**, đánh dấu một hoặc nhiều **Phòng ban** hoặc bật **Tất cả nhân viên đang hoạt động**. Người được cấp phải đăng nhập. Quyền phòng ban lấy theo phòng ban hiện tại của tài khoản. Cấp cho phòng ban cha sẽ áp dụng cho phòng ban đó và mọi cấp dưới, kể cả quyền đã cấp trước khi cập nhật. Quyền cho thư mục áp dụng cho tài liệu nằm trực tiếp trong thư mục đó. Có thể cấp thêm quyền qua nhóm hoặc cá nhân. Thu hồi một nguồn quyền không thu hồi các quyền còn được cấp từ nguồn khác.

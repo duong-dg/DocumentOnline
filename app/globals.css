@@ -38,8 +38,8 @@ button:hover, .button:hover { background: #fbf1e2; }
 .logo i { display: block; width: 14px; height: 17px; border: 1.5px solid white; border-radius: 2px; position: relative; }
 .logo i::after { content: ""; width: 7px; height: 1px; background: white; box-shadow: 0 4px white; position: absolute; top: 5px; left: 2px; }
 .sidebar nav { display: grid; gap: 5px; }
-.sidebar nav a { display: flex; gap: 12px; align-items: center; padding: 10px 11px; border-radius: 8px; color: #7a121d; font-size: .9375rem; text-decoration: none; }
-.sidebar nav span { display: grid; place-items: center; width: 20px; height: 23px; font-size: 1.25rem; }
+.sidebar nav a { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 10px; align-items: center; padding: 10px 11px; border-radius: 8px; color: #7a121d; font-size: .9375rem; text-decoration: none; }
+.sidebar nav a > span { display: grid; place-items: center; width: 24px; height: 24px; font-size: 1.2rem; line-height: 1; }
 .sidebar nav a:hover, .sidebar nav a[aria-current] { color: var(--accent-dark); background: #f9eedb; }
 .sidebar nav a[aria-current] { box-shadow: inset 3px 0 #de9314; font-weight: 650; }
 .account { margin-top: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px 11px; padding: 15px 7px 0; border-top: 1px solid #eadfda; }
@@ -202,7 +202,6 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .sidebar nav details { border-top: 1px solid var(--line); margin-top: 3px; }
 .sidebar nav summary { padding: 9px 10px; font-size: .875rem; font-weight: 680; }
 .sidebar nav a { min-height: 44px; padding-block: 9px; font-size: 1rem; }
-.sidebar nav details a { padding-inline-start: 18px; }
 .profile-link { display: flex; align-items: center; gap: 7px; padding: 6px; min-width: 0; border-radius: 8px; color: var(--accent); text-decoration: none; }
 .profile-link:hover { background: #fbf1e2; }
 .top-account .profile-link { flex-direction: row-reverse; }
