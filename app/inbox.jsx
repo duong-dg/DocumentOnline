@@ -1,20 +1,19 @@
 import Link from "next/link";
-import { action, Avatar, Checks, day, roleLabel } from "./ui";
+import { action, Avatar, Checks, day, fileAddress, roleLabel } from "./ui";
 import LogoInput from "./logo-input";
 import { visibleNotice } from "../lib/document-notices.mjs";
 import { rows, canUpload } from "../lib/current";
 
 export async function Notifications({user,parameters}) {
-  const filter = parameters.unread === "1";
   const page = typeof parameters.page === "string" && /^[1-9][0-9]{0,3}$/.test(parameters.page) ? Number(parameters.page) : 1;
   const [items,recipients] = await Promise.all([
     rows(`SELECT n.id,n.title,n.body,n.created_at,n.read_at,n.document_id,e.display_name AS sender
       FROM notifications n JOIN employees e ON e.id=n.sender_id
-      WHERE n.recipient_id=$1 AND (NOT $2 OR n.read_at IS NULL) AND ${visibleNotice}
-      ORDER BY n.id DESC LIMIT 31 OFFSET $3`,[user.id,filter,(page-1)*30]),
+      WHERE n.recipient_id=$1 AND ${visibleNotice}
+      ORDER BY n.id DESC LIMIT 31 OFFSET $2`,[user.id,(page-1)*30]),
     user.role === "admin" ? rows("SELECT id,display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name") : []
   ]);
-  const url = n => "/?view=notifications" + (filter ? "&unread=1" : "") + "&page=" + n;
+  const url = n => "/?view=notifications&page=" + n;
   return <>
     {parameters.sent === "1" && <p className="message success" role="status">Đã gửi thông báo.</p>}
     {user.role === "admin" && <section className="card form-card"><details><summary>Gửi thông báo</summary>
@@ -24,14 +23,13 @@ export async function Notifications({user,parameters}) {
         <Checks label="Người nhận" name="recipient" values={recipients} />
         <button className="primary">Gửi thông báo</button>
       </form></details></section>}
-    <section className="card form-card"><h2>Hộp thông báo</h2><div className="actions">
-      <Link className="button secondary" href={filter ? "/?view=notifications" : "/?view=notifications&unread=1"}>{filter ? "Xem tất cả" : "Chỉ xem chưa đọc"}</Link>
-      <form method="post" action={action("notification-read-all")}><button>Đánh dấu đã đọc tất cả</button></form></div>
+    <section className="card form-card"><header className="inbox-heading"><h2>Hộp thông báo</h2>
+      <form method="post" action={action("notification-read-all")}><button>Đánh dấu đã đọc tất cả</button></form></header>
       {!items.length && <p className="page-info">Không có thông báo trong danh sách này.</p>}
       <ul className="notifications-list">{items.slice(0,30).map(item => <li key={item.id} className={item.read_at ? "" : "unread"}>
         <strong>{item.title}</strong>{!item.read_at && <span className="unread-label">Chưa đọc</span>}
         <small>{item.sender} · {day(item.created_at)}</small><p>{item.body}</p>
-        {item.document_id && <p><Link href={"/documents/" + item.document_id} prefetch={false}>Mở tài liệu</Link></p>}
+        {item.document_id && <p><a href={fileAddress(item.document_id)} target="_blank" rel="noopener">Mở tài liệu</a></p>}
         <form method="post" action={action(item.read_at ? "notification-unread" : "notification-read")}>
           <input type="hidden" name="notification" value={item.id} /><button className="compact">{item.read_at ? "Đánh dấu chưa đọc" : "Đánh dấu đã đọc"}</button>
         </form></li>)}</ul>

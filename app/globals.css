@@ -77,6 +77,14 @@ tbody tr:hover { background: #fff9f0; }
 .file-title { min-width: 0; overflow-wrap: anywhere; }
 .file-title a { color: var(--ink); font-size: .9375rem; font-weight: 675; text-decoration: none; }
 .file-title a:hover { color: var(--accent-dark); text-decoration: underline; }
+.library-row { position: relative; }
+.library-open::after { content: ""; position: absolute; inset: 0; }
+.library-row:hover .library-open { text-decoration: underline; }
+.library-row-actions { justify-content: flex-end; }
+.library-row-actions a { position: relative; }
+.inbox-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.form-card .inbox-heading h2 { margin: 0; }
+.inbox-heading form { margin-inline-start: auto; }
 td.date { white-space: nowrap; }
 .empty { text-align: center; padding: 48px 20px; border-top: 1px solid var(--line); }
 .empty p { margin: 7px 0 15px; color: var(--muted); }

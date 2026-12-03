@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { action, day, FileInput, FileLinks, Login, Options, Shell, size } from "./ui";
+import { action, day, fileAddress, FileInput, Login, Options, Shell, size } from "./ui";
 import { adminPages } from "./admin";
 import { Account, Notifications, Tasks } from "./inbox";
 import { RecoveryPage } from "./recovery";
@@ -55,7 +55,7 @@ export default async function Page({ searchParams }) {
   const search = scalar(parameters.q).trim().slice(0, 200);
   const folder = id(scalar(parameters.folder));
   const [documents, folders] = await Promise.all([
-    rows(`${folderPaths} SELECT d.id,d.title,f.path AS folder,v.version,v.file_name,v.media_type,v.uploaded_at,v.bytes
+    rows(`${folderPaths} SELECT d.id,d.title,d.created_by,f.path AS folder,v.file_name,v.media_type,v.uploaded_at,v.bytes
       FROM documents d LEFT JOIN folder_paths f ON d.folder_id=f.id JOIN LATERAL (
         SELECT version,file_name,media_type,uploaded_at,octet_length(file_content) AS bytes
         FROM document_versions WHERE document_id=d.id ORDER BY version DESC LIMIT 1
@@ -75,12 +75,22 @@ export default async function Page({ searchParams }) {
       </form><p className="result-count">{documents.length}{documents.length === 200 ? " tài liệu đang hiển thị" : " tài liệu"}</p>
     </div>{documents.length ? <div className="table-scroll"><table><thead><tr><th scope="col">Tài liệu</th>
       <th scope="col" className="metadata">Thư mục</th><th scope="col" className="metadata">Cập nhật</th><th scope="col"><span className="sr-only">Thao tác</span></th>
-    </tr></thead><tbody>{documents.map(doc => <tr key={doc.id}>
-      <td><div className="file-entry"><span className={doc.media_type === "application/pdf" ? "file-badge pdf" : "file-badge"} aria-hidden="true">
-        {doc.file_name.split(".").at(-1).toUpperCase()}</span><div className="file-title">
-        <Link href={"/documents/" + doc.id} prefetch={false}>{doc.title}</Link><small>{size(doc.bytes)}</small>
-      </div></div></td><td className="metadata">{doc.folder || "—"}</td><td className="metadata">{day(doc.uploaded_at)}</td>
-      <td><FileLinks document={doc.id} current={doc} /></td></tr>)}</tbody></table></div> :
+    </tr></thead><tbody>{documents.map(doc => {
+      const pdf = doc.media_type === "application/pdf";
+      const admin = user.role === "admin";
+      const canReplace = canUpload(user) && user.id === doc.created_by;
+      return <tr key={doc.id} className="library-row">
+        <td><div className="file-entry"><span className={pdf ? "file-badge pdf" : "file-badge"} aria-hidden="true">
+          {doc.file_name.split(".").at(-1).toUpperCase()}</span><div className="file-title">
+          <a className="library-open" href={fileAddress(doc.id)} target={pdf ? "_blank" : undefined} rel={pdf ? "noopener" : undefined}>{doc.title}</a>
+          <small>{size(doc.bytes)}</small>
+        </div></div></td><td className="metadata">{doc.folder || "—"}</td><td className="metadata">{day(doc.uploaded_at)}</td>
+        <td><div className="actions library-row-actions">
+          <a className="button secondary compact" href={fileAddress(doc.id,{download:true})}>Tải xuống</a>
+          {(admin || canReplace) && <Link className="button secondary compact" href={"/documents/" + doc.id} prefetch={false}>{admin ? "Lịch sử" : "Cập nhật tệp"}</Link>}
+        </div></td>
+      </tr>;
+    })}</tbody></table></div> :
       <div className="empty"><h2>{search || folder ? "Không tìm thấy tài liệu" : "Chưa có tài liệu"}</h2>
       <p>{search || folder ? "Thử đổi từ khóa hoặc thư mục." : "Tài liệu được cấp quyền sẽ xuất hiện tại đây."}</p></div>}</section>
   </Shell>;

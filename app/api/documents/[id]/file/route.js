@@ -17,7 +17,9 @@ export async function GET(request, { params }) {
   const file = await transaction(async client => {
     const { rows: [item] } = await client.query(`SELECT file_name, media_type, file_content
       FROM document_versions WHERE document_id=$1 AND can_view_document($2,document_id)
-      AND ($3::int IS NULL OR version=$3) ORDER BY version DESC LIMIT 1`, [doc, user.id, version]);
+      AND ($3::int IS NULL OR (version=$3 AND ($4::boolean OR version=(
+        SELECT max(version) FROM document_versions WHERE document_id=$1
+      )))) ORDER BY version DESC LIMIT 1`, [doc, user.id, version, user.role === "admin"]);
     if (item) await audit(client, user.id, download || item.media_type !== "application/pdf" ? "download" : "preview", doc);
     return item;
   });

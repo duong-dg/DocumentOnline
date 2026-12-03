@@ -89,9 +89,16 @@ export function Permissions({ kind, target, people, groups, departments }) {
   </form>;
 }
 
-export function FileLinks({ document, current }) {
-  const address = "/api/documents/" + document + "/file?v=" + current.version;
-  const pdf = current.media_type === "application/pdf";
+export function fileAddress(document, {version, download} = {}) {
+  const params = new URLSearchParams();
+  if (version !== undefined) params.set("v",version);
+  if (download) params.set("download","1");
+  return "/api/documents/" + document + "/file" + (params.size ? "?" + params : "");
+}
+
+export function FileLinks({ document, file }) {
+  const address = fileAddress(document,{version:file.version});
+  const pdf = file.media_type === "application/pdf";
   return <div className="actions">{pdf && <a href={address} target="_blank" rel="noopener" className="button secondary compact">Xem PDF</a>}
-    <a className="button secondary compact" href={address + "&download=1"}>Tải xuống</a></div>;
+    <a className="button secondary compact" href={fileAddress(document,{version:file.version,download:true})}>Tải xuống</a></div>;
 }
