@@ -104,6 +104,15 @@ td.date { white-space: nowrap; }
 .guest .page-heading { margin-bottom: 10px; }
 .login-form { margin-top: 22px; }
 .login-form .primary { width: 100%; }
+.guest-signin { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: center; padding: 20px 14px; }
+.guest-signin main { width: min(100%, 440px); margin: 0; padding: clamp(24px, 6vw, 38px); }
+.guest-signin .page-heading { justify-content: center; margin: 5px 0 0; text-align: center; }
+.guest-signin .page-heading h1 { font-size: clamp(1.65rem, 4vw, 2rem); }
+.signin-brand { display: flex; justify-content: center; text-align: center; margin-bottom: 16px; }
+.signin-brand .brand { max-width: 100%; flex-direction: column; gap: 8px; color: var(--accent); font-size: clamp(1rem, 3.5vw, 1.18rem); }
+.signin-brand .brand-image { width: min(48vw, 178px); height: clamp(58px, 15vw, 88px); }
+.guest-signin .login-form { margin-top: 20px; }
+.guest-signin .return-to-login { text-align: center; }
 .mobile-header { display: none; }
 @media (max-width: 1000px) {
   th.metadata:nth-child(3), td.metadata:nth-child(3) { display: none; }
@@ -118,6 +127,7 @@ td.date { white-space: nowrap; }
 }
 @media (max-width: 540px) {
   .guest main { margin-left: 14px; margin-right: 14px; }
+  .guest-signin main { margin-inline: 0; }
   th.metadata, td.metadata { display: none; }
   th, td { padding: 9px 8px; }
   th:first-child, td:first-child { padding-left: 9px; }

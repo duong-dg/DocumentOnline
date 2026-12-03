@@ -25,8 +25,10 @@ export function Avatar({user}) {
     <img src={`/api/avatar/${user.id}?v=${user.avatar_version}`} alt="" /> : user.display_name.slice(0,1).toUpperCase()}</span>;
 }
 
-export async function Shell({ user, title, active, children, cta }) {
-  if (!user) return <div className="guest"><header className="guest-head"><Brand /></header><main>
+export async function Shell({ user, title, active, children, cta, centeredBrand=false }) {
+  if (!user) return <div className={centeredBrand ? "guest guest-signin" : "guest"}>
+    {!centeredBrand && <header className="guest-head"><Brand /></header>}<main>
+    {centeredBrand && <div className="signin-brand"><Brand /></div>}
     <header className="page-heading"><h1>{title}</h1></header>{children}</main></div>;
   const { rows:[unread] } = await query("SELECT count(*)::int AS count FROM notifications WHERE recipient_id=$1 AND read_at IS NULL",[user.id]);
   const link = ([view,label,glyph]) => <Link key={view} href={view === "library" ? "/" : "/?view=" + view}
@@ -50,7 +52,7 @@ export async function Shell({ user, title, active, children, cta }) {
 }
 
 export function Login({ error, reset, canRecover }) {
-  return <Shell title="Đăng nhập">{error && <p role="alert" className="message error">Đăng nhập không thành công. Kiểm tra thông tin hoặc thử lại sau.</p>}
+  return <Shell title="Đăng nhập" centeredBrand>{error && <p role="alert" className="message error">Đăng nhập không thành công. Kiểm tra thông tin hoặc thử lại sau.</p>}
     {reset && <p className="message success">Đã đặt lại mật khẩu. Đăng nhập bằng mật khẩu mới.</p>}
     <form action={action("login")} method="post" className="stack login-form">
       <label>Tên đăng nhập<input name="username" required maxLength={40} autoComplete="username" /></label>
