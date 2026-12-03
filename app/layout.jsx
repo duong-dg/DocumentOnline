@@ -1,8 +1,9 @@
 import "./globals.css";
 import { branding } from "../lib/branding.mjs";
 
-export function generateMetadata() {
-  return { title: branding().name, description: "Thư viện tài liệu nội bộ" };
+export const dynamic = "force-dynamic";
+export async function generateMetadata() {
+  return { title: (await branding()).name, description: "Thư viện tài liệu nội bộ" };
 }
 
 export default function RootLayout({ children }) {

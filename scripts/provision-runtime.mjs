@@ -16,17 +16,19 @@ try {
       GRANT USAGE ON SCHEMA public TO document_runtime;
       GRANT SELECT ON employees, sessions, departments, folders, documents, document_versions,
         document_access, document_group_access, folder_access, folder_group_access, group_members,
-        access_groups, login_attempts, audit_events TO document_runtime;
+        access_groups, login_attempts, audit_events, branding_settings, employee_imports TO document_runtime;
       GRANT INSERT ON employees, sessions, departments, folders, documents, document_versions,
         document_access, document_group_access, folder_access, folder_group_access, group_members,
-        access_groups, login_attempts, audit_events TO document_runtime;
-      GRANT UPDATE (department_id, active, password_hash) ON employees TO document_runtime;
+        access_groups, login_attempts, audit_events, branding_settings, employee_imports TO document_runtime;
+      GRANT UPDATE (department_id, active, password_hash, email) ON employees TO document_runtime;
+      GRANT UPDATE (must_change_password) ON employees TO document_runtime;
+      GRANT UPDATE ON branding_settings, employee_imports TO document_runtime;
       GRANT UPDATE (name) ON folders TO document_runtime;
       GRANT UPDATE (trashed_at) ON documents TO document_runtime;
       GRANT UPDATE (id) ON folders, documents, access_groups TO document_runtime;
       GRANT UPDATE ON login_attempts TO document_runtime;
       GRANT DELETE ON sessions, login_attempts, document_access, document_group_access,
-        folder_access, folder_group_access, group_members TO document_runtime;
+        folder_access, folder_group_access, group_members, employee_imports TO document_runtime;
       GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO document_runtime;
       GRANT EXECUTE ON FUNCTION can_view_document(bigint,bigint) TO document_runtime;
     `);

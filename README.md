@@ -110,3 +110,24 @@ BRAND_LOGO_URL=https://example.com/logo.png
 ```
 
 Sau khi đã cập nhật mã lần đầu, các lần đổi thương hiệu chỉ cần chạy `docker compose up -d --no-deps --force-recreate app`.
+
+### Thương hiệu và nhân viên trong Admin
+
+Mở **Thương hiệu** để đổi tên hiển thị hoặc tải logo PNG, JPEG, WebP tối đa 1 MB. Tên và ảnh do Admin lưu được ưu tiên trên trang đăng nhập.
+
+Trong **Nhân viên**, tải mẫu Excel, điền tối đa 100 dòng, tải lên rồi xem trước và xác nhận các dòng hợp lệ. Email có thể bỏ trống. Điền tên phòng ban đã tạo và chọn vai trò Nhân viên hoặc Người tải lên. Mỗi tài khoản nhập hàng loạt có mật khẩu tạm riêng, hiển thị đúng một lần sau khi tạo. Người dùng phải đổi mật khẩu tạm trước khi truy cập tài liệu. File Excel kết quả không chứa mật khẩu.
+
+### Hiện IP đăng nhập sau Nginx Proxy Manager
+
+Giới hạn TCP 3100 bằng ACL giữa các VLAN hoặc quy tắc firewall áp dụng cho cổng Docker, để chỉ máy NPM truy cập backend. Sau khi kiểm tra NPM ghi đè `X-Real-IP` bằng IP kết nối của khách, thêm `TRUST_PROXY_HEADERS=1` vào `.env` rồi tạo lại container app. Khi chưa bật, ứng dụng bỏ qua thông tin IP từ header. IP chỉ được ghi ở những lần đăng nhập thành công sau khi bật, có thể là IP NAT hoặc VPN.
+
+### Cập nhật bản đang chạy
+
+Chạy trong thư mục dự án. Bước migration cần hoàn tất trước khi tạo lại app.
+
+```bash
+git pull --ff-only
+docker compose build migrate &&
+docker compose run --rm --no-deps -T migrate &&
+docker compose up -d --no-deps --force-recreate app
+```

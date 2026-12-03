@@ -7,7 +7,7 @@ import { id } from "../../../lib/manage.mjs";
 export const dynamic = "force-dynamic";
 export default async function DocumentPage({ params }) {
   const user = await viewer();
-  if (!user) redirect("/");
+  if (!user || user.must_change_password) redirect("/");
   const docId = id((await params).id);
   if (!docId) notFound();
   const records = await rows(`SELECT d.id,d.title,d.created_by,v.version,v.file_name,v.media_type,v.uploaded_at,octet_length(v.file_content) AS bytes

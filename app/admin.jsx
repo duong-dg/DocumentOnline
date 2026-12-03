@@ -1,5 +1,7 @@
 import { action, Checks, day, Options, Permissions, roleLabel } from "./ui";
 import { rows } from "../lib/current";
+import { branding } from "../lib/branding.mjs";
+import { readBatch } from "../lib/employees.mjs";
 
 const employeeOptions = () => rows("SELECT id, display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name");
 const groupsOptions = () => rows("SELECT id,name FROM access_groups ORDER BY name");
@@ -7,15 +9,29 @@ const field = (name, label) => <label>{label}<input name={name} required maxLeng
 const smallForm = (route, name, label, button) => <form method="post" action={action(route)} className="stack">
   {field(name, label)}<button className="primary">{button}</button></form>;
 
-async function people() {
+async function people(user, params) {
   const [employees, departments] = await Promise.all([
-    rows(`SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, d.name AS department
+    rows(`SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, d.name AS department
       FROM employees e LEFT JOIN departments d ON d.id=e.department_id ORDER BY e.username`),
     rows("SELECT id,name FROM departments ORDER BY name")
   ]);
-  return <><div className="settings"><section className="card form-card"><h2>Tạo tài khoản</h2>
+  const token = typeof params.batch === "string" ? params.batch : "";
+  const batch = await readBatch(user,token);
+  return <><section className="card form-card"><h2>Nhập nhân viên từ Excel</h2>
+    <div className="actions"><a className="button secondary" href="/api/employees/template">Tải mẫu Excel</a>
+    <a className="button secondary" href="/api/employees/list">Xuất danh sách</a></div>
+    <form className="stack inline-form" action={action("employee-preview")} method="post" encType="multipart/form-data">
+      <label>Tệp Excel<input name="file" type="file" accept=".xlsx" required /></label><button>Xem trước</button>
+    </form><p className="muted">Tối đa 100 nhân viên mỗi tệp. Email có thể để trống.</p>
+    {batch && <><ul>{batch.rows.map(row => <li key={row.index}>Dòng {row.index} · {row.username || "—"} · {row.error || (batch.completed ? "Đã tạo" : "Hợp lệ")}</li>)}</ul>
+      {batch.completed ? <a className="button secondary" href={"/api/employees/result?batch=" + token}>Xuất kết quả</a> :
+        batch.rows.some(row => !row.error) && <form method="post" action={action("employee-import")} className="stack">
+          <input type="hidden" name="batch" value={token} /><p className="muted">Mật khẩu tạm hiển thị một lần sau khi tạo.</p><button className="primary">Tạo các tài khoản hợp lệ</button>
+        </form>}</>}
+    </section><div className="settings"><section className="card form-card"><h2>Tạo tài khoản</h2>
     <form action={action("employee")} method="post" className="stack">
       <label>Tên đăng nhập<input name="username" required maxLength={40} autoComplete="off" /></label>{field("display", "Họ tên")}
+      <label>Email<input name="email" type="email" maxLength={254} /></label>
       <label>Mật khẩu ban đầu<input type="password" name="password" minLength={12} maxLength={128} required autoComplete="new-password" /></label>
       <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} />
       <label>Vai trò<select name="role"><option value="employee">Nhân viên</option><option value="uploader">Người tải lên</option><option value="admin">Quản trị viên</option></select></label>
@@ -25,10 +41,11 @@ async function people() {
       {departments.length > 0 && <ul>{departments.map(dep => <li key={dep.id}>{dep.name}</li>)}</ul>}
     </section></div>
     <section className="card form-card"><h2>Nhân viên</h2><div className="admin-list">{employees.map(employee => <details key={employee.id}>
-      <summary>{employee.display_name} · {employee.username}</summary><div><p>{roleLabel(employee.role)} · {employee.department || "Chưa gán phòng ban"} · {employee.active ? "Hoạt động" : "Đã khóa"}</p></div>
+      <summary>{employee.display_name} · {employee.username}</summary><div><p>{roleLabel(employee.role)} · {employee.department || "Chưa gán phòng ban"} · {employee.active ? "Hoạt động" : "Đã khóa"}</p>{employee.email && <p>{employee.email}</p>}</div>
       {employee.role !== "admin" && <form action={action("employee-update")} method="post" className="stack">
         <input type="hidden" name="employee" value={employee.id} />
         <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} initial={employee.department_id} />
+        <label>Email<input name="email" type="email" defaultValue={employee.email || ""} maxLength={254} /></label>
         <label>Mật khẩu mới<input name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" /></label>
         <label className="permission"><input type="checkbox" name="active" defaultChecked={employee.active} />Cho phép đăng nhập</label>
         <button>Lưu tài khoản</button>
@@ -86,14 +103,26 @@ const events = {
   login:"Đăng nhập", logout:"Đăng xuất", upload:"Tải lên", version:"Thêm phiên bản", preview:"Xem PDF", download:"Tải xuống",
   folder_rename:"Đổi tên thư mục", folder_create:"Tạo thư mục", department_create:"Tạo phòng ban", employee_create:"Tạo tài khoản",
   employee_update:"Cập nhật tài khoản", group_members:"Đổi thành viên nhóm", group_create:"Tạo nhóm", folder_permissions:"Cấp quyền thư mục",
-  document_permissions:"Cấp quyền tài liệu", trash:"Đưa vào thùng rác", restore:"Khôi phục"
+  document_permissions:"Cấp quyền tài liệu", trash:"Đưa vào thùng rác", restore:"Khôi phục",
+  employee_import:"Nhập nhân viên", branding_update:"Đổi thương hiệu", password_change:"Đổi mật khẩu tạm"
 };
 async function audit() {
-  const recent = await rows(`SELECT a.id, a.action, a.document_id, a.occurred_at, e.username FROM audit_events a
+  const recent = await rows(`SELECT a.id, a.action, a.document_id, a.occurred_at, host(a.client_ip) AS ip, e.username FROM audit_events a
     LEFT JOIN employees e ON e.id=a.actor_id ORDER BY a.occurred_at DESC, a.id DESC LIMIT 100`);
   return <section className="card table-scroll"><table><thead><tr><th scope="col">Thời gian</th><th scope="col">Người dùng</th>
-    <th scope="col">Thao tác</th><th scope="col">Hồ sơ</th></tr></thead><tbody>{recent.map(event => <tr key={event.id}>
-      <td>{day(event.occurred_at)}</td><td>{event.username || "—"}</td><td>{events[event.action] || event.action}</td><td>{event.document_id || "—"}</td>
+    <th scope="col">Thao tác</th><th scope="col">IP đăng nhập</th><th scope="col">Hồ sơ</th></tr></thead><tbody>{recent.map(event => <tr key={event.id}>
+      <td>{day(event.occurred_at)}</td><td>{event.username || "—"}</td><td>{events[event.action] || event.action}</td><td>{event.ip || "—"}</td><td>{event.document_id || "—"}</td>
     </tr>)}</tbody></table></section>;
 }
-export const adminPages = { people, groups, folders, access, trash, audit };
+async function brandSettings(user,params) {
+  const brand = await branding();
+  return <section className="card form-card">{params.saved === "1" && <p className="message success">Đã lưu thương hiệu.</p>}
+    <form className="stack" action={action("branding")} method="post" encType="multipart/form-data">
+      <label>Tên hiển thị<input name="name" required maxLength={100} defaultValue={brand.name} /></label>
+      {brand.logo && <img src={brand.logo} className="brand-image" alt="Logo hiện tại" referrerPolicy="no-referrer" />}
+      <label>Logo mới<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" /></label>
+      <label className="permission"><input type="checkbox" name="remove" /> Dùng lại logo cấu hình hoặc biểu tượng mặc định</label>
+      <button className="primary">Lưu thương hiệu</button>
+    </form></section>;
+}
+export const adminPages = { people, groups, folders, access, trash, audit, branding:brandSettings };

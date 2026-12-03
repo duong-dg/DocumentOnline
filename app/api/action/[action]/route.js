@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import { cookieName, login, logout, origin, secure, sessionAge, sessionUser } from "../../../../lib/auth.mjs";
+import { isIP } from "node:net";
+import { cookieName, login, logout, origin, secure, sessionAge, sessionUser, changeInitialPassword } from "../../../../lib/auth.mjs";
 import { actions, AppError, limit } from "../../../../lib/manage.mjs";
+import { importEmployees, stageEmployees } from "../../../../lib/employees.mjs";
+import { saveBranding } from "../../../../lib/save-branding.mjs";
 
 const smallLimit = 256 * 1024;
 const multipartLimit = limit + 64 * 1024;
@@ -55,7 +58,9 @@ export async function POST(request, { params }) {
     if (action === "login") {
       const form = await body(request, 8192);
       if (!form) return status(413, "Biểu mẫu vượt giới hạn.");
-      const next = await login(String(form.get("username") || "").trim().toLowerCase(), String(form.get("password") || ""));
+      const realIp = request.headers.get("x-real-ip")?.trim() || "";
+      const ip = process.env.TRUST_PROXY_HEADERS === "1" && isIP(realIp) ? realIp : null;
+      const next = await login(String(form.get("username") || "").trim().toLowerCase(), String(form.get("password") || ""), ip);
       if (!next) return redirect("/?error=login");
       await logout(token, await sessionUser(token));
       return saveCookie(redirect("/"), next, sessionAge);
@@ -65,6 +70,34 @@ export async function POST(request, { params }) {
     if (action === "logout") {
       await logout(token, user);
       return saveCookie(redirect("/"), "", 0);
+    }
+    if (action === "password-change" && user.must_change_password) {
+      const form = await body(request,8192);
+      const password = String(form?.get("password") || "");
+      const changed = password === form?.get("repeat") && await changeInitialPassword(user,token,password);
+      return redirect(changed ? "/" : "/?error=password");
+    }
+    if (user.must_change_password) return status(403,"Cần đổi mật khẩu tạm.");
+    if (["branding","employee-preview","employee-import"].includes(action)) {
+      if (user.role !== "admin") return status(403,"Bạn không có quyền thực hiện thao tác này.");
+      const form = await body(request,1100 * 1024);
+      if (!form) return status(413,"Tệp vượt giới hạn.");
+      if (action === "branding") return redirect(await saveBranding(user,form));
+      if (action === "employee-preview") {
+        const file = form.get("file");
+        if (!(file instanceof File) || !file.name.toLowerCase().endsWith(".xlsx") || file.size > 256 * 1024) {
+          return status(400,"Chọn tệp Excel .xlsx tối đa 256 KB.");
+        }
+        try { return redirect(await stageEmployees(user,file)); }
+        catch { return status(400,"Không thể đọc bảng. Dùng đúng mẫu và tối đa 100 dòng."); }
+      }
+      const batch = String(form.get("batch") || "");
+      const result = await importEmployees(user,batch);
+      if (!result) return status(400,"Phiên nhập hết hạn hoặc đã được xử lý.");
+      const lines = result.map(([name,password]) => `${name}\t${password}`).join("\n");
+      return new Response(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kết quả nhập nhân viên</title><main><h1>Đã tạo ${result.length} tài khoản</h1><p>Mật khẩu tạm chỉ hiển thị tại đây. Gửi riêng cho từng nhân viên.</p><pre>${lines}</pre><p><a href="/api/employees/result?batch=${batch}">Tải kết quả Excel</a> · <a href="/?view=people&amp;batch=${batch}">Về Nhân viên</a></p></main></html>`, {
+        headers: { "Content-Type":"text/html; charset=utf-8", "Cache-Control":"no-store", "Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'" }
+      });
     }
     if (!Object.hasOwn(actions, action)) return status(404, "Không tìm thấy thao tác.");
     const upload = action === "upload" || action === "version";

@@ -6,15 +6,22 @@ import { id } from "../lib/manage.mjs";
 
 export const dynamic = "force-dynamic";
 const titles = { upload:"Tải tài liệu lên", people:"Nhân viên và phòng ban", groups:"Nhóm quyền", folders:"Thư mục",
-  access:"Phân quyền tài liệu", trash:"Thùng rác", audit:"Nhật ký hoạt động" };
+  access:"Phân quyền tài liệu", trash:"Thùng rác", audit:"Nhật ký hoạt động", branding:"Cài đặt thương hiệu" };
 const scalar = value => typeof value === "string" ? value : "";
 
 export default async function Page({ searchParams }) {
   const [user, parameters] = await Promise.all([viewer(), searchParams]);
   if (!user) return <Login error={parameters.error === "login"} />;
+  if (user.must_change_password) return <Shell title="Đổi mật khẩu tạm">
+    {parameters.error === "password" && <p className="message error">Hai mật khẩu phải khớp và khác mật khẩu tạm.</p>}
+    <form className="stack login-form" method="post" action={action("password-change")}>
+      <label>Mật khẩu mới<input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+      <label>Nhập lại mật khẩu<input name="repeat" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+      <button className="primary">Lưu mật khẩu</button>
+    </form></Shell>;
   const view = scalar(parameters.view);
   if (user.role === "admin" && Object.hasOwn(adminPages, view)) {
-    return <Shell user={user} title={titles[view]} active={view}>{await adminPages[view](user)}</Shell>;
+    return <Shell user={user} title={titles[view]} active={view}>{await adminPages[view](user,parameters)}</Shell>;
   }
   if (view === "upload" && canUpload(user)) {
     const folders = await rows(`SELECT id,name FROM folders f WHERE $2='admin' OR ${folderAccess} ORDER BY name`, [user.id, user.role]);

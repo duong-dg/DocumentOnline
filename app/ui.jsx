@@ -4,14 +4,14 @@ import MobileMenu from "./mobile-menu";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 const nav = [["library","Thư viện","▤"],["upload","Tải tài liệu lên","+"],["folders","Thư mục","▱"],
-  ["people","Nhân viên","◎"],["groups","Nhóm quyền","◇"],["access","Phân quyền","⊙"],["trash","Thùng rác","□"],["audit","Nhật ký","≡"]];
+  ["people","Nhân viên","◎"],["groups","Nhóm quyền","◇"],["access","Phân quyền","⊙"],["trash","Thùng rác","□"],["audit","Nhật ký","≡"],["branding","Thương hiệu","◈"]];
 export const roleLabel = role => roles[role] || role;
 export const action = name => "/api/action/" + name;
 export const day = value => new Intl.DateTimeFormat("vi-VN", { dateStyle:"medium", timeStyle:"short", timeZone:"Asia/Ho_Chi_Minh" }).format(new Date(value));
 export const size = bytes => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.ceil(bytes / 1024) + " KB";
 
-function Brand() {
-  const { name, logo } = branding();
+async function Brand() {
+  const { name, logo } = await branding();
   return <Link className="brand" href="/">
     {logo ? <img className="brand-image" src={logo} alt="" referrerPolicy="no-referrer" /> :
       <span className="logo" aria-hidden="true"><i /></span>}
