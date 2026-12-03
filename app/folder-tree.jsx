@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MobileFolders from "./mobile-folders";
 
 export default function FolderTree({folders,active,search}) {
   if (!folders.length) return null;
@@ -20,9 +21,9 @@ export default function FolderTree({folders,active,search}) {
         </details> : link}</li>;
     })}</ul>;
   }
-  return <nav className="card folder-tree" aria-label="Cây thư mục">
+  return <><nav className="card folder-tree" aria-label="Cây thư mục">
     <h2>Thư mục</h2>
     <Link href={search ? "/?q=" + encodeURIComponent(search) : "/"} prefetch={false} aria-current={!active ? "page" : undefined}>Tất cả tài liệu</Link>
     {branch(null)}
-  </nav>;
+  </nav><MobileFolders key={active || "root"} folders={folders} active={active} search={search} /></>;
 }
