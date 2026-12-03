@@ -159,3 +159,9 @@ fi
 ```
 
 Sau khi cập nhật và chạy migration, vào **Quản trị → Email SMTP** để nhập máy chủ, cổng 465 TLS hoặc 587 STARTTLS, địa chỉ gửi, tài khoản và mật khẩu SMTP. Dùng **Kiểm tra kết nối**, rồi thử **Quên mật khẩu** với một email thử nghiệm. Liên kết hết hạn sau 20 phút và dùng một lần.
+
+### Phòng ban nhiều cấp và chọn thành viên
+
+Mở **Quản trị → Phòng ban** để tạo cây cơ cấu tổ chức hoặc đổi cấp trên của phòng ban hiện có. Tài khoản nhân viên giữ nguyên phòng ban đã gán khi phòng ban được chuyển nhánh. File Excel có thể dùng đường dẫn đầy đủ như `Khối / Khách sạn / Lễ tân`.
+
+Trong **Quản trị → Nhóm quyền**, bộ lọc phòng ban bao gồm các cấp dưới của mục đã chọn. Bạn có thể kết hợp tên, phòng ban và vai trò, rồi bấm **Chọn tất cả theo bộ lọc**. Chuyển bộ lọc vẫn giữ những lựa chọn trước đó. Bấm **Lưu thành viên** để áp dụng.

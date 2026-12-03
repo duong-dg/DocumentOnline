@@ -6,6 +6,8 @@ import { folderOptions, folderPaths } from "../lib/folders.mjs";
 import LogoInput from "./logo-input";
 import { smtpEnabled, smtpSettings } from "../lib/smtp.mjs";
 import { secure } from "../lib/auth.mjs";
+import { departmentPaths } from "../lib/departments.mjs";
+import MemberPicker from "./member-picker";
 
 const employeeOptions = () => rows("SELECT id, display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name");
 const groupsOptions = () => rows("SELECT id,name FROM access_groups ORDER BY name");
@@ -24,9 +26,9 @@ function DeleteCatalog({kind,record,label,blocked}) {
 
 async function people(user, params) {
   const [employees, departments] = await Promise.all([
-    rows(`SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, md5(e.avatar) AS avatar_version, d.name AS department
-      FROM employees e LEFT JOIN departments d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`),
-    rows("SELECT d.id,d.name,EXISTS(SELECT 1 FROM employees e WHERE e.department_id=d.id) AS used FROM departments d ORDER BY d.name")
+    rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, md5(e.avatar) AS avatar_version, d.path AS department
+      FROM employees e LEFT JOIN department_paths d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`),
+    rows(`${departmentPaths} SELECT id,path AS name FROM department_paths ORDER BY path`)
   ]);
   const token = typeof params.batch === "string" ? params.batch : "";
   const batch = await readBatch(user,token);
@@ -50,12 +52,7 @@ async function people(user, params) {
       <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} />
       <label>Vai trò<select name="role"><option value="employee">Nhân viên</option><option value="uploader">Người tải lên</option><option value="admin">Quản trị viên</option></select></label>
       <button className="primary">Tạo tài khoản</button>
-    </form></section><section className="card form-card"><h2>Phòng ban</h2>
-      {smallForm("department","name","Tên phòng ban","Tạo phòng ban")}
-      {departments.length > 0 && <ul className="item-list">{departments.map(dep => <li key={dep.id}>{dep.name}
-        <DeleteCatalog kind="people" record={dep.id} label="phòng ban" blocked={dep.used && "Gỡ hoặc chuyển nhân viên trước khi xóa."} />
-      </li>)}</ul>}
-    </section></div>
+    </form></section></div>
     <section className="card form-card"><h2>Nhân viên</h2><div className="admin-list">{employees.map(employee => <details key={employee.id}>
       <summary>{employee.display_name} · {employee.username}</summary><div><p>{roleLabel(employee.role)} · {employee.department || "Chưa gán phòng ban"} · {employee.active ? "Hoạt động" : "Đã khóa"}</p>{employee.email && <p>{employee.email}</p>}</div>
       <form action={action("employee-update")} method="post" className="stack">
@@ -81,15 +78,53 @@ async function people(user, params) {
     </details>)}</div></section></>;
 }
 
+async function departments() {
+  const entries = await rows(`${departmentPaths} SELECT d.*,EXISTS(SELECT 1 FROM employees e WHERE e.department_id=d.id) AS used
+    FROM department_paths d ORDER BY d.path`);
+  const children = new Map();
+  for (const department of entries) {
+    const peers = children.get(department.parent_id) || [];
+    peers.push(department);
+    children.set(department.parent_id,peers);
+  }
+  const options = entries.map(department => ({id:department.id,name:department.path}));
+  function branch(parent) {
+    const nodes = children.get(parent);
+    if (!nodes) return null;
+    return <ul className="department-tree">{nodes.map(department => <li key={department.id}><details>
+      <summary>{department.name}</summary>
+      <form className="stack inline-form" action={action("department")} method="post">
+        <input type="hidden" name="department" value={department.id} />
+        <label>Tên phòng ban<input name="name" required maxLength={120} defaultValue={department.name} /></label>
+        <Options name="parent" label="Cấp trên" blank="Cấp ngoài cùng" initial={department.parent_id}
+          data={entries.filter(item => !item.ancestors.includes(department.id)).map(item => ({id:item.id,name:item.path}))} />
+        <button>Lưu phòng ban</button>
+      </form>
+      <DeleteCatalog kind="departments" record={department.id} label="phòng ban" blocked={children.has(department.id) ? "Chuyển hoặc xóa các cấp dưới trước." :
+        department.used && "Gỡ hoặc chuyển nhân viên trước khi xóa."} />
+    </details>{branch(department.id)}</li>)}</ul>;
+  }
+  return <div className="settings"><section className="card form-card"><h2>Tạo phòng ban</h2>
+    <form className="stack" action={action("department")} method="post">{field("name","Tên phòng ban")}
+      <Options name="parent" label="Cấp trên" blank="Cấp ngoài cùng" data={options} />
+      <button className="primary">Tạo phòng ban</button>
+    </form></section><section className="card form-card"><h2>Cơ cấu tổ chức</h2>
+      {entries.length ? branch(null) : <p className="muted">Chưa có phòng ban.</p>}
+    </section></div>;
+}
+
 async function groups() {
-  const [available, employees] = await Promise.all([
+  const [available, employees, departments] = await Promise.all([
     rows(`SELECT g.id,g.name,ARRAY(SELECT employee_id FROM group_members m WHERE m.group_id=g.id) AS employees,
       EXISTS(SELECT 1 FROM document_group_access a WHERE a.group_id=g.id UNION ALL SELECT 1 FROM folder_group_access a WHERE a.group_id=g.id) AS granted
-      FROM access_groups g ORDER BY g.name`), employeeOptions()]);
+      FROM access_groups g ORDER BY g.name`), rows(`${departmentPaths} SELECT e.id,e.display_name || ' · ' || e.username AS name,e.role,
+        e.active,p.ancestors,p.path FROM employees e LEFT JOIN department_paths p ON p.id=e.department_id
+        WHERE e.deleted_at IS NULL ORDER BY e.display_name,e.id`),
+    rows(`${departmentPaths} SELECT id,path AS name FROM department_paths ORDER BY path`)]);
   return <div className="settings"><section className="card form-card"><h2>Tạo nhóm quyền</h2>{smallForm("group","name","Tên nhóm","Tạo nhóm")}</section>
     <section className="card form-card"><h2>Thành viên nhóm</h2><div className="admin-list">{available.map(group => <details key={group.id}>
       <summary>{group.name}</summary><form action={action("group")} method="post" className="stack">
-        <input type="hidden" name="group" value={group.id} /><Checks label="Thành viên" name="employee" values={employees} enabled={group.employees} />
+        <input type="hidden" name="group" value={group.id} /><MemberPicker employees={employees} departments={departments} enabled={group.employees} />
         <button>Lưu thành viên</button>
       </form><DeleteCatalog kind="groups" record={group.id} label="nhóm quyền" blocked={(group.employees.length > 0 || group.granted) && "Gỡ thành viên và quyền được cấp trước khi xóa."} />
       </details>)}</div>{!available.length && <p className="muted">Chưa có nhóm quyền.</p>}</section></div>;
@@ -150,7 +185,7 @@ async function trash() {
 
 const events = {
   login:"Đăng nhập", logout:"Đăng xuất", upload:"Tải lên", version:"Thêm phiên bản", preview:"Xem PDF", download:"Tải xuống",
-  folder_rename:"Đổi tên thư mục", folder_create:"Tạo thư mục", department_create:"Tạo phòng ban", employee_create:"Tạo tài khoản",
+  folder_rename:"Đổi tên thư mục", folder_create:"Tạo thư mục", department_create:"Tạo phòng ban", department_update:"Cập nhật phòng ban", employee_create:"Tạo tài khoản",
   employee_update:"Cập nhật tài khoản", group_members:"Đổi thành viên nhóm", group_create:"Tạo nhóm", folder_permissions:"Cấp quyền thư mục",
   document_permissions:"Cấp quyền tài liệu", trash:"Đưa vào thùng rác", restore:"Khôi phục",
   employee_import:"Nhập nhân viên", branding_update:"Đổi thương hiệu", password_change:"Đổi mật khẩu tạm",
@@ -196,4 +231,4 @@ async function smtpPage(user,params) {
     {settings && <form method="post" action={action("smtp-verify")} className="notice-form"><button>Kiểm tra kết nối</button></form>}
   </section>;
 }
-export const adminPages = { people, groups, folders, access, trash, audit, branding:brandSettings, smtp:smtpPage };
+export const adminPages = { people, departments, groups, folders, access, trash, audit, branding:brandSettings, smtp:smtpPage };

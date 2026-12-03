@@ -5,7 +5,7 @@ import { query } from "../lib/db.mjs";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 const documentNav = [["folders","Thư mục","▱"],["access","Phân quyền","⊙"],["trash","Thùng rác","□"]];
-const adminNav = [["people","Nhân viên","◎"],["groups","Nhóm quyền","◇"],["audit","Nhật ký","≡"],["branding","Thương hiệu","◈"],["smtp","Email SMTP","✉"]];
+const adminNav = [["people","Nhân viên","◎"],["departments","Phòng ban","▦"],["groups","Nhóm quyền","◇"],["audit","Nhật ký","≡"],["branding","Thương hiệu","◈"],["smtp","Email SMTP","✉"]];
 export const roleLabel = role => roles[role] || role;
 export const action = name => "/api/action/" + name;
 export const day = value => new Intl.DateTimeFormat("vi-VN", { dateStyle:"medium", timeStyle:"short", timeZone:"Asia/Ho_Chi_Minh" }).format(new Date(value));

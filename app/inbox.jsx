@@ -46,7 +46,8 @@ export function Tasks({user}) {
     {user.role === "admin" && <>
       <Link className="button secondary" href="/?view=notifications">Gửi thông báo</Link>
       <Link className="button secondary" href="/?view=folders">Thư mục</Link>
-      <Link className="button secondary" href="/?view=people">Nhân viên và phòng ban</Link>
+      <Link className="button secondary" href="/?view=people">Nhân viên</Link>
+      <Link className="button secondary" href="/?view=departments">Phòng ban</Link>
       <Link className="button secondary" href="/?view=groups">Nhóm quyền</Link>
       <Link className="button secondary" href="/?view=access">Phân quyền</Link>
       <Link className="button secondary" href="/?view=trash">Thùng rác</Link>

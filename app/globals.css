@@ -223,3 +223,12 @@ button:disabled { opacity: .6; cursor: not-allowed; }
   .top-logo .brand-image { width: 48px; height: 34px; }
   .app-workspace > main { padding-top: 16px; }
 }
+
+.department-tree { list-style: none; padding-inline-start: 0; margin-block: 0; }
+.department-tree .department-tree { padding-inline-start: clamp(7px,2vw,16px); border-inline-start: 1px solid var(--line); }
+.department-tree li { padding: 6px 0; }
+.department-tree summary { padding: 5px 0; font-weight: 650; }
+.member-filters.settings { grid-template-columns: repeat(auto-fit,minmax(min(100%,145px),1fr)); gap: 8px; }
+.member-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-block: 10px; }
+.member-list { max-height: 330px; overflow: auto; scrollbar-gutter: stable; }
+.member-list .permission > span { min-width: 0; overflow-wrap: anywhere; }

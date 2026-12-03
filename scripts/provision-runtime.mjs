@@ -24,6 +24,7 @@ try {
       GRANT UPDATE (must_change_password, display_name, deleted_at, avatar, avatar_media_type) ON employees TO document_runtime;
       GRANT UPDATE ON branding_settings, employee_imports TO document_runtime;
       GRANT UPDATE (name) ON folders TO document_runtime;
+      GRANT UPDATE (name, parent_id) ON departments TO document_runtime;
       GRANT UPDATE (trashed_at) ON documents TO document_runtime;
       GRANT UPDATE (folder_id) ON documents TO document_runtime;
       GRANT SELECT, INSERT ON notifications TO document_runtime;

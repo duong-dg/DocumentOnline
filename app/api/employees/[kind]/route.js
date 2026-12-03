@@ -1,6 +1,7 @@
 import { cookieName, sessionUser } from "../../../../lib/auth.mjs";
 import { query } from "../../../../lib/db.mjs";
 import { employeeColumns, readBatch, workbook } from "../../../../lib/employees.mjs";
+import { departmentPaths } from "../../../../lib/departments.mjs";
 
 export async function GET(request,{params}) {
   const user = await sessionUser(request.cookies.get(cookieName())?.value);
@@ -9,8 +10,8 @@ export async function GET(request,{params}) {
   let rows = [];
   let columns = employeeColumns;
   if (kind === "list") {
-    const { rows:accounts } = await query(`SELECT e.username,e.display_name,e.email,d.name AS department,e.role,e.active
-      FROM employees e LEFT JOIN departments d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`);
+    const { rows:accounts } = await query(`${departmentPaths} SELECT e.username,e.display_name,e.email,d.path AS department,e.role,e.active
+      FROM employees e LEFT JOIN department_paths d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`);
     columns = [...columns,"Trạng thái"];
     rows = accounts.map(e => [e.username,e.display_name,e.email,e.department,e.role,e.active ? "Hoạt động" : "Đã khóa"]);
   } else if (kind === "result") {
