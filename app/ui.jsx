@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { branding } from "../lib/branding.mjs";
 import MobileBar from "./mobile-bar";
+import MobileNavigation from "./mobile-navigation";
+import { Navigation } from "./navigation";
 import { query } from "../lib/db.mjs";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
-const documentNav = [["folders","Thư mục","▱"],["access","Phân quyền","⊙"],["trash","Thùng rác","□"]];
-const adminNav = [["people","Nhân viên","◎"],["departments","Phòng ban","▦"],["groups","Nhóm quyền","◇"],["audit","Nhật ký","≡"],["branding","Thương hiệu","◈"],["smtp","Email SMTP","✉"]];
 export const roleLabel = role => roles[role] || role;
 export const action = name => "/api/action/" + name;
 export const day = value => new Intl.DateTimeFormat("vi-VN", { dateStyle:"medium", timeStyle:"short", timeZone:"Asia/Ho_Chi_Minh" }).format(new Date(value));
@@ -33,24 +33,14 @@ export async function Shell({ user, title, active, children, cta, centeredBrand=
       <header className="page-heading"><h1>{title}</h1></header>{children}
     </div></main></div>;
   const { rows:[unread] } = await query("SELECT count(*)::int AS count FROM notifications WHERE recipient_id=$1 AND read_at IS NULL",[user.id]);
-  const link = ([view,label,glyph]) => <Link key={view} href={view === "library" ? "/" : "/?view=" + view}
-    aria-current={active === view ? "page" : undefined} prefetch={false}><span aria-hidden="true">{glyph}</span>{label}</Link>;
-  const group = (label,items) => <details open={items.some(([view]) => active === view) || undefined}>
-    <summary>{label}</summary>{items.map(link)}</details>;
+  const navigation = <Navigation role={user.role} active={active || "library"} unread={unread.count} />;
   const account = <Link className="profile-link" href="/?view=account" prefetch={false}>
     <Avatar user={user} /><strong>{user.display_name}</strong></Link>;
   return <div className="app">
-    <aside className="sidebar"><Brand />
-      <nav aria-label="Điều hướng">
-        {link(["library","Thư viện","▤"])}{link(["notifications",unread.count ? `Thông báo (${unread.count})` : "Thông báo","♧"])}
-        {user.role !== "employee" && link(["upload","Tải tài liệu lên","+"])}
-        {user.role === "admin" && <>{group("Quản lý tài liệu",documentNav)}{group("Quản trị",adminNav)}</>}
-      </nav></aside>
+    <aside className="sidebar"><Brand />{navigation}</aside>
     <div className="app-workspace"><header className="topbar">
       <span className="top-logo"><Brand /></span><h1 className="desktop-page-title">{title}</h1><div className="top-account">{account}</div>
-      <Link className="top-menu" href="/?view=tasks" prefetch={false} aria-current={active === "tasks" ? "page" : undefined}>
-        <span aria-hidden="true">☰</span> Menu
-      </Link>
+      <MobileNavigation>{navigation}</MobileNavigation>
     </header><main><h1 className="mobile-page-title">{title}</h1>{cta && <div className="workspace-actions">{cta}</div>}{children}</main></div>
     <MobileBar active={active || "library"} initialCount={unread.count} />
   </div>;
