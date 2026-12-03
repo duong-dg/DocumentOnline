@@ -193,7 +193,7 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 
 .app-workspace { min-width: 0; }
 .app-workspace > main { padding-top: 24px; }
-.topbar { display: grid; grid-template-columns: fit-content(220px) minmax(0,1fr); gap: 18px; align-items: center; min-height: 58px; padding: 8px clamp(18px,4vw,56px); background: white; border-bottom: 1px solid var(--line); }
+.topbar { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: fit-content(220px) minmax(0,1fr); gap: 18px; align-items: center; min-height: 58px; padding: 8px clamp(18px,4vw,56px); background: white; border-bottom: 1px solid var(--line); }
 .topbar h1 { grid-area: 1 / 2; min-width: 0; font-size: clamp(1.1rem,2.5vw,1.45rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-account { grid-area: 1 / 1; min-width: 0; }
 .top-logo { display: none; }
