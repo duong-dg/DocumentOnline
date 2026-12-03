@@ -1,9 +1,9 @@
 import "./globals.css";
+import { branding } from "../lib/branding.mjs";
 
-export const metadata = {
-  title: "Document Online",
-  description: "Thư viện tài liệu nội bộ"
-};
+export function generateMetadata() {
+  return { title: branding().name, description: "Thư viện tài liệu nội bộ" };
+}
 
 export default function RootLayout({ children }) {
   return <html lang="vi"><body>{children}</body></html>;

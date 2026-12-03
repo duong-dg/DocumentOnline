@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { branding } from "../lib/branding.mjs";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 const nav = [["library","Thư viện","▤"],["upload","Tải tài liệu lên","+"],["folders","Thư mục","▱"],
@@ -9,7 +10,12 @@ export const day = value => new Intl.DateTimeFormat("vi-VN", { dateStyle:"medium
 export const size = bytes => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.ceil(bytes / 1024) + " KB";
 
 function Brand() {
-  return <Link className="brand" href="/"><span className="logo" aria-hidden="true"><i /></span>Document Online</Link>;
+  const { name, logo } = branding();
+  return <Link className="brand" href="/">
+    {logo ? <img className="brand-image" src={logo} alt="" referrerPolicy="no-referrer" /> :
+      <span className="logo" aria-hidden="true"><i /></span>}
+    <span>{name}</span>
+  </Link>;
 }
 
 export function Shell({ user, title, active, children, cta }) {

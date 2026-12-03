@@ -134,3 +134,5 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .danger { color: #8c2633; border-color: #ddadb5; }
 .page-info { margin: 0 0 16px; }
 .guest { min-height: 100vh; }
+.brand > span:last-child { white-space: normal; overflow-wrap: anywhere; }
+.brand-image { width: 38px; height: 38px; flex: none; object-fit: contain; background: white; border-radius: 8px; padding: 3px; }

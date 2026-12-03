@@ -99,3 +99,14 @@ node --test scripts/http.test.mjs
 ```
 
 Để cập nhật, sao lưu và xác minh khôi phục trước, rồi chạy `git pull --ff-only`, `docker compose build migrate`, `docker compose up -d` và kiểm tra lại `/healthz`.
+
+## Đổi thương hiệu theo bản cài
+
+Trong tệp `.env` của từng khách, đặt tên và URL HTTPS tới ảnh logo. Tên hiển thị ở trang đăng nhập, thanh điều hướng và tiêu đề tab. Để trống URL để dùng biểu tượng mặc định.
+
+```dotenv
+BRAND_NAME="Kho tài liệu Hội An Memories Land"
+BRAND_LOGO_URL=https://example.com/logo.png
+```
+
+Sau khi đã cập nhật mã lần đầu, các lần đổi thương hiệu chỉ cần chạy `docker compose up -d --no-deps --force-recreate app`.
