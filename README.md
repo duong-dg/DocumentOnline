@@ -1,0 +1,101 @@
+# Document Online
+
+Next.js App Router, PostgreSQL 17 và Docker Compose. Bản cài mới cho mạng nội bộ.
+
+## Chức năng và phạm vi quyền
+
+- Quản trị viên cấp tài khoản, tạo phòng ban, quản lý nhóm, cấp quyền, xem nhật ký và khôi phục tài liệu. Hệ thống không có chức năng đăng ký công khai.
+- Vai trò **Người tải lên** được đưa tệp lên thư viện, tải phiên bản mới cho tài liệu do mình tải lên nếu vẫn có quyền xem. Thư mục nhận được qua cấp quyền người dùng hoặc nhóm mới xuất hiện trong form của người tải lên.
+- Nhân viên xem và tải các phiên bản của tài liệu được cấp quyền. Quyền có thể đến từ cá nhân hoặc nhóm, ở tài liệu hoặc thư mục. Xóa một quyền không loại bỏ các quyền đang được cấp từ nguồn khác.
+- Upload cấp quyền riêng cho người tải lên và các tài khoản quản trị đang hoạt động vào thời điểm đó. Có thể thu hồi các quyền trực tiếp này từ trang **Phân quyền**. Quản trị viên quản lý ACL theo mã hồ sơ ngay cả khi chưa được cấp quyền đọc nội dung.
+- Dữ liệu tệp nằm trong PostgreSQL; danh sách, tìm kiếm, trang chi tiết, mọi phiên bản và đường dẫn tải đều dùng cùng điều kiện quyền xem. Phiên bản mới được ghi thêm, giữ nguyên phiên bản cũ. Thùng rác không có thao tác xóa vĩnh viễn.
+- Tìm kiếm theo tiêu đề hoặc tên tệp. Hỗ trợ xem PDF trong trình duyệt và tải xuống tệp gốc; nội dung tệp Office không được chỉnh sửa trên web.
+
+## Cài trên VM 172.16.120.6
+
+Cài [Docker Engine và Compose plugin cho Ubuntu](https://docs.docker.com/engine/install/ubuntu/). Image Docker đã có Node.js 24, nên cách cài này không phụ thuộc phiên bản Node cài ngoài VM.
+
+### 1. Chuẩn bị mã và ổ dữ liệu
+
+Từ thư mục gốc của repo, kiểm tra ổ dữ liệu đã mount đúng chỗ bằng `findmnt` trước khi tạo thư mục PostgreSQL. Ví dụ với đường dẫn mặc định:
+
+```bash
+sudo mkdir -p /srv/document-online-new/postgres
+test -e .env || install -m 0600 .env.example .env
+nano .env
+```
+
+Đặt `POSTGRES_PASSWORD` và `APP_DB_PASSWORD` thành hai giá trị ngẫu nhiên khác nhau. Có thể chạy `openssl rand -hex 32` hai lần để sinh chúng.
+
+```dotenv
+APP_BIND_IP=172.16.120.6
+APP_PORT=3100
+PUBLIC_URL=https://tailieu.congty.vn
+POSTGRES_DATA_DIR=/srv/document-online-new/postgres
+POSTGRES_PASSWORD=THAY_BANG_CHUOI_NGAU_NHIEN_1
+APP_DB_PASSWORD=THAY_BANG_CHUOI_NGAU_NHIEN_2
+```
+
+`PUBLIC_URL` phải đúng địa chỉ nhân viên sẽ mở, bao gồm giao thức và cổng nếu khác mặc định. Nếu đang dùng ổ riêng ở vị trí khác, đặt `POSTGRES_DATA_DIR` tới thư mục con trên ổ đó. PostgreSQL dùng cổng nội bộ Compose. Phần web dùng tài khoản DB riêng, không có quyền xóa phiên bản hoặc nhật ký.
+
+### 2. Khởi động và tạo admin
+
+```bash
+docker compose build migrate
+docker compose up -d
+docker compose ps -a
+docker compose logs migrate
+curl -fsS http://172.16.120.6:3100/healthz
+```
+
+Tạo admin một lần sau khi migration thành công.
+
+```bash
+read -rsp 'Mật khẩu admin (12–128 ký tự): ' admin_password
+printf '\n'
+printf '%s' "$admin_password" | docker compose run --rm --no-deps -T migrate node scripts/create-admin.mjs
+unset admin_password
+```
+
+### 3. Cấu hình Nginx Proxy Manager
+
+Trong **Hosts → Proxy Hosts**, dùng tên miền ở `PUBLIC_URL`, **Scheme** `http`, **Forward Hostname / IP** `172.16.120.6`, **Forward Port** `3100`. Chọn chứng chỉ ở tab **SSL** rồi bật **Force SSL**. Đặt DNS trỏ về NPM và giới hạn cổng TCP `3100` trên ACL giữa các VLAN để chỉ nguồn NPM tới được. NPM cần ghi đè cấu hình giới hạn body để cho phép tệp 20 MB. Trong **Advanced**:
+
+```nginx
+client_max_body_size 21m;
+```
+
+Để thử bằng IP từ máy tính trước khi nối NPM, đặt tạm `PUBLIC_URL=http://172.16.120.6:3100`, áp dụng bằng `docker compose up -d app` và truy cập địa chỉ đó từ VLAN kiểm thử. Khi dùng tài liệu thật, đặt lại URL HTTPS rồi chạy lại lệnh trên.
+
+### 4. Kiểm tra sau cài
+
+1. Đăng nhập admin, tạo phòng ban, tạo một người tải lên và một nhân viên xem.
+2. Tạo thư mục, tải PDF thử, tìm theo tên tệp. Thử trực tiếp URL tải bằng tài khoản chưa được cấp quyền.
+3. Cấp quyền qua nhóm và kiểm tra tài khoản người xem. Gỡ quyền nhóm và kiểm tra lại URL cũ.
+4. Tải phiên bản thứ hai, mở bản thứ nhất trong chi tiết. Đưa tài liệu vào thùng rác, sau đó khôi phục và kiểm tra nhật ký.
+
+## Sao lưu và diễn tập khôi phục
+
+Sao lưu định kỳ sang thiết bị hoặc thư mục lưu trữ khác ổ dữ liệu. Sao lưu gồm tệp, phiên bản, tài khoản, quyền và nhật ký. Lưu cấu hình `.env` riêng tại nơi chỉ quản trị viên được truy cập.
+
+```bash
+bash scripts/database-backup.sh backup /srv/backups/document-online
+bash scripts/database-backup.sh verify /srv/backups/document-online/TEN_TEP.dump
+```
+
+Lệnh `verify` phục hồi vào **cơ sở dữ liệu kiểm tra riêng**, đối chiếu số tài khoản, hồ sơ, phiên bản và byte tệp, sau đó chạy lại bài kiểm thử quyền trước khi xóa database kiểm tra. Khi phục hồi vào môi trường thay thế, chạy `pg_restore` lên database trống, chạy provisioning quyền runtime, rồi xác nhận đăng nhập, quyền xem và phiên bản trước khi chuyển NPM.
+
+## Kiểm thử kỹ thuật
+
+```bash
+# SQL ACL, có thể chạy trên database kiểm thử đã migration.
+docker compose run --rm --no-deps -T migrate node --test scripts/permissions.test.mjs
+```
+
+Bài kiểm thử HTTP dùng database mới đã migration và một tài khoản admin kiểm thử. Chạy từ máy có Node.js 24 với `TEST_APP_URL` là URL kết nối, `PUBLIC_URL` là origin đã cấu hình và `TEST_ADMIN_PASSWORD` là mật khẩu admin kiểm thử. Chạy HTTP trước bài SQL nếu dùng chung database, vì sequence PostgreSQL tăng ngay cả khi rollback fixture.
+
+```bash
+node --test scripts/http.test.mjs
+```
+
+Để cập nhật, sao lưu và xác minh khôi phục trước, rồi chạy `git pull --ff-only`, `docker compose build migrate`, `docker compose up -d` và kiểm tra lại `/healthz`.

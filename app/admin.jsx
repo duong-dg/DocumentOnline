@@ -1,0 +1,99 @@
+import { action, Checks, day, Options, Permissions, roleLabel } from "./ui";
+import { rows } from "../lib/current";
+
+const employeeOptions = () => rows("SELECT id, display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name");
+const groupsOptions = () => rows("SELECT id,name FROM access_groups ORDER BY name");
+const field = (name, label) => <label>{label}<input name={name} required maxLength={120} /></label>;
+const smallForm = (route, name, label, button) => <form method="post" action={action(route)} className="stack">
+  {field(name, label)}<button className="primary">{button}</button></form>;
+
+async function people() {
+  const [employees, departments] = await Promise.all([
+    rows(`SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, d.name AS department
+      FROM employees e LEFT JOIN departments d ON d.id=e.department_id ORDER BY e.username`),
+    rows("SELECT id,name FROM departments ORDER BY name")
+  ]);
+  return <><div className="settings"><section className="card form-card"><h2>Tạo tài khoản</h2>
+    <form action={action("employee")} method="post" className="stack">
+      <label>Tên đăng nhập<input name="username" required maxLength={40} autoComplete="off" /></label>{field("display", "Họ tên")}
+      <label>Mật khẩu ban đầu<input type="password" name="password" minLength={12} maxLength={128} required autoComplete="new-password" /></label>
+      <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} />
+      <label>Vai trò<select name="role"><option value="employee">Nhân viên</option><option value="uploader">Người tải lên</option><option value="admin">Quản trị viên</option></select></label>
+      <button className="primary">Tạo tài khoản</button>
+    </form></section><section className="card form-card"><h2>Phòng ban</h2>
+      {smallForm("department","name","Tên phòng ban","Tạo phòng ban")}
+      {departments.length > 0 && <ul>{departments.map(dep => <li key={dep.id}>{dep.name}</li>)}</ul>}
+    </section></div>
+    <section className="card form-card"><h2>Nhân viên</h2><div className="admin-list">{employees.map(employee => <details key={employee.id}>
+      <summary>{employee.display_name} · {employee.username}</summary><div><p>{roleLabel(employee.role)} · {employee.department || "Chưa gán phòng ban"} · {employee.active ? "Hoạt động" : "Đã khóa"}</p></div>
+      {employee.role !== "admin" && <form action={action("employee-update")} method="post" className="stack">
+        <input type="hidden" name="employee" value={employee.id} />
+        <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} initial={employee.department_id} />
+        <label>Mật khẩu mới<input name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" /></label>
+        <label className="permission"><input type="checkbox" name="active" defaultChecked={employee.active} />Cho phép đăng nhập</label>
+        <button>Lưu tài khoản</button>
+      </form>}
+    </details>)}</div></section></>;
+}
+
+async function groups() {
+  const [available, employees] = await Promise.all([
+    rows(`SELECT g.id,g.name,ARRAY(SELECT employee_id FROM group_members m WHERE m.group_id=g.id) AS employees
+      FROM access_groups g ORDER BY g.name`), employeeOptions()]);
+  return <div className="settings"><section className="card form-card"><h2>Tạo nhóm quyền</h2>{smallForm("group","name","Tên nhóm","Tạo nhóm")}</section>
+    <section className="card form-card"><h2>Thành viên nhóm</h2><div className="admin-list">{available.map(group => <details key={group.id}>
+      <summary>{group.name}</summary><form action={action("group")} method="post" className="stack">
+        <input type="hidden" name="group" value={group.id} /><Checks label="Thành viên" name="employee" values={employees} enabled={group.employees} />
+        <button>Lưu thành viên</button>
+      </form></details>)}</div>{!available.length && <p className="muted">Chưa có nhóm quyền.</p>}</section></div>;
+}
+
+async function folders() {
+  const [available, people, groups] = await Promise.all([
+    rows(`SELECT f.id,f.name, ARRAY(SELECT employee_id FROM folder_access a WHERE a.folder_id=f.id) AS employees,
+      ARRAY(SELECT group_id FROM folder_group_access a WHERE a.folder_id=f.id) AS groups FROM folders f ORDER BY name`),
+    employeeOptions(), groupsOptions()]);
+  return <div className="settings"><section className="card form-card"><h2>Tạo thư mục</h2>{smallForm("folder","name","Tên thư mục","Tạo thư mục")}</section>
+    <section className="card form-card"><h2>Quyền và tên thư mục</h2><div className="admin-list">{available.map(folder => <details key={folder.id}>
+      <summary>{folder.name}</summary><form className="inline-form" action={action("folder")} method="post">
+        <input type="hidden" name="folder" value={folder.id} /><label>Tên thư mục<input name="name" defaultValue={folder.name} required maxLength={120} /></label><button>Đổi tên</button>
+      </form><Permissions kind="folder" target={folder} people={people} groups={groups} /></details>)}</div>
+      {!available.length && <p className="muted">Chưa có thư mục.</p>}</section></div>;
+}
+
+async function access(user) {
+  const [documents, people, groups] = await Promise.all([
+    rows(`SELECT d.id, CASE WHEN can_view_document($1,d.id) THEN title END AS title,
+      ARRAY(SELECT employee_id FROM document_access a WHERE a.document_id=d.id) AS employees,
+      ARRAY(SELECT group_id FROM document_group_access a WHERE a.document_id=d.id) AS groups
+      FROM documents d WHERE trashed_at IS NULL ORDER BY id DESC`, [user.id]), employeeOptions(), groupsOptions()]);
+  return <section className="card form-card"><p className="muted">Quyền trực tiếp và quyền từ thư mục hoặc nhóm cùng có hiệu lực.</p>
+    {!documents.length && <p className="muted">Chưa có tài liệu.</p>}
+    <div className="admin-list">{documents.map(doc => <details key={doc.id}><summary>{doc.title || "Hồ sơ #" + doc.id}</summary>
+      <Permissions kind="document" target={doc} people={people} groups={groups} />
+      <form action={action("trash")} method="post"><input type="hidden" name="document" value={doc.id} /><button className="danger">Đưa vào thùng rác</button></form>
+    </details>)}</div></section>;
+}
+
+async function trash() {
+  const documents = await rows("SELECT id, trashed_at FROM documents WHERE trashed_at IS NOT NULL ORDER BY trashed_at DESC");
+  return <section className="card form-card">{documents.length ? <div className="admin-list">{documents.map(doc => <form key={doc.id} className="inline-form" action={action("trash")} method="post">
+    <input type="hidden" name="document" value={doc.id} /><input type="hidden" name="restore" value="1" />
+    <span>Hồ sơ #{doc.id} · {day(doc.trashed_at)}</span><button>Khôi phục</button></form>)}</div> : <p>Thùng rác trống.</p>}</section>;
+}
+
+const events = {
+  login:"Đăng nhập", logout:"Đăng xuất", upload:"Tải lên", version:"Thêm phiên bản", preview:"Xem PDF", download:"Tải xuống",
+  folder_rename:"Đổi tên thư mục", folder_create:"Tạo thư mục", department_create:"Tạo phòng ban", employee_create:"Tạo tài khoản",
+  employee_update:"Cập nhật tài khoản", group_members:"Đổi thành viên nhóm", group_create:"Tạo nhóm", folder_permissions:"Cấp quyền thư mục",
+  document_permissions:"Cấp quyền tài liệu", trash:"Đưa vào thùng rác", restore:"Khôi phục"
+};
+async function audit() {
+  const recent = await rows(`SELECT a.id, a.action, a.document_id, a.occurred_at, e.username FROM audit_events a
+    LEFT JOIN employees e ON e.id=a.actor_id ORDER BY a.occurred_at DESC, a.id DESC LIMIT 100`);
+  return <section className="card table-scroll"><table><thead><tr><th scope="col">Thời gian</th><th scope="col">Người dùng</th>
+    <th scope="col">Thao tác</th><th scope="col">Hồ sơ</th></tr></thead><tbody>{recent.map(event => <tr key={event.id}>
+      <td>{day(event.occurred_at)}</td><td>{event.username || "—"}</td><td>{events[event.action] || event.action}</td><td>{event.document_id || "—"}</td>
+    </tr>)}</tbody></table></section>;
+}
+export const adminPages = { people, groups, folders, access, trash, audit };

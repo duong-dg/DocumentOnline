@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const base = process.env.TEST_APP_URL;
+const origin = process.env.PUBLIC_URL || base;
+const secret = process.env.TEST_ADMIN_PASSWORD;
+if (!base || !secret) throw new Error("Cần TEST_APP_URL và TEST_ADMIN_PASSWORD của môi trường kiểm thử riêng.");
+
+test("Luồng cài mới: đăng nhập, ACL, nhóm, tìm kiếm, lịch sử, thùng rác và nhật ký", { timeout: 45000 }, async () => {
+  const request = (path, { body, cookie, source = origin } = {}) => fetch(base + path, {
+    method: body ? "POST" : "GET", redirect: "manual", body,
+    headers: { ...(cookie ? { cookie } : {}), ...(body ? { origin: source } : {}) }
+  });
+  const form = (action, values, cookie) => request("/api/action/" + action, { body: new URLSearchParams(values), cookie });
+  const html = async (path, cookie) => (await (await request(path, { cookie })).text()).replaceAll("<!-- -->", "");
+  const signIn = async (name, password = secret) => {
+    const result = await form("login", { username: name, password });
+    assert.equal(result.status, 303);
+    const cookie = result.headers.get("set-cookie");
+    assert.match(cookie, /HttpOnly/i);
+    assert.equal(/; *Secure/i.test(cookie), origin.startsWith("https:"));
+    return cookie.split(";")[0];
+  };
+  const ok = async (action, values, cookie) => {
+    const result = await form(action, values, cookie);
+    assert.equal(result.status, 303, await result.text());
+  };
+  const upload = (action, options, bytes, cookie, file = "mau.pdf") => {
+    const body = new FormData();
+    for (const [key, value] of Object.entries(options)) body.set(key, value);
+    body.set("file", new Blob([bytes]), file);
+    return request("/api/action/" + action, { body, cookie });
+  };
+
+  assert.match(await html("/"), /Đăng nhập/);
+  assert.equal((await request("/api/documents/1/file")).status, 401);
+  assert.equal((await request("/api/action/login", { body: new URLSearchParams(), source:"https://different.test" })).status, 403);
+  const admin = await signIn("admin");
+  await ok("department", { name:"Hành chính" }, admin);
+  await ok("employee", { username:"writer", display:"Người tải lên", password:secret, role:"uploader", department:"1" }, admin);
+  await ok("employee", { username:"reader", display:"Nhân viên xem", password:secret, role:"employee", department:"1" }, admin);
+  const writer = await signIn("writer");
+  const reader = await signIn("reader");
+  assert.equal((await form("folder", { name:"Bị từ chối" }, reader)).status, 403);
+  assert.equal((await request("/api/action/register", { body:new URLSearchParams(), cookie:admin })).status, 404);
+  await ok("folder", { name:"Hồ sơ nội bộ" }, admin);
+  await ok("group", { name:"Hành chính" }, admin);
+  await ok("group", { group:"1", employee:"3" }, admin);
+
+  const first = "%PDF-1.4\nPhiên bản đầu";
+  const second = "%PDF-1.4\nPhiên bản sau";
+  assert.equal((await upload("upload", {title:"Bị chặn"}, first, reader)).status, 403);
+  assert.equal((await upload("upload", {title:"Sai chữ ký"}, "khong-phai-pdf", writer)).status, 400);
+  assert.equal((await upload("upload", {title:"Thư mục chưa được cấp",folder:"1"}, first, writer)).status, 400);
+  const created = await upload("upload", {title:"Hồ sơ bí mật",folder:"1"}, first, admin);
+  assert.equal(created.status, 303, await created.text());
+  assert.equal(new URL(created.headers.get("location")).pathname, "/documents/1");
+  assert.match(await html("/documents/1", admin), /Phiên bản 1/);
+  assert.doesNotMatch(await html("/?q=B%C3%AD+m%E1%BA%ADt", reader), /Hồ sơ bí mật|mau\.pdf/);
+  assert.equal((await request("/documents/1", {cookie:reader})).status, 404);
+  assert.equal((await request("/api/documents/1/file", {cookie:reader})).status, 404);
+
+  await ok("permissions", {folder:"1", group:"1"}, admin);
+  assert.match(await html("/?folder=1&q=b%C3%AD+m%E1%BA%ADt", reader), /Hồ sơ bí mật/);
+  const preview = await request("/api/documents/1/file", {cookie:reader});
+  assert.match(preview.headers.get("content-disposition"), /^inline/);
+  assert.equal(await preview.text(), first);
+  await ok("group", {group:"1"}, admin);
+  assert.equal((await request("/api/documents/1/file", {cookie:reader})).status, 404);
+  await ok("permissions", [["document","1"],["employee","1"],["employee","3"]], admin);
+
+  const version = await upload("version", {document:"1"}, second, admin, "mau-v2.pdf");
+  assert.equal(version.status, 303, await version.text());
+  const current = await request("/api/documents/1/file?download=1", {cookie:reader});
+  assert.match(current.headers.get("content-disposition"), /^attachment/);
+  assert.equal(await current.text(), second);
+  const historical = await request("/api/documents/1/file?v=1", {cookie:reader});
+  assert.equal(await historical.text(), first);
+  await ok("trash", {document:"1"}, admin);
+  assert.equal((await request("/api/documents/1/file?v=1", {cookie:reader})).status, 404);
+  assert.doesNotMatch(await html("/", reader), /Hồ sơ bí mật/);
+  await ok("trash", {document:"1",restore:"1"}, admin);
+  assert.equal(await (await request("/api/documents/1/file?v=1",{cookie:reader})).text(), first);
+  assert.match(await html("/?view=audit",admin), /Khôi phục/);
+  await ok("employee-update", {employee:"3",department:"1"}, admin);
+  assert.equal((await request("/api/documents/1/file", {cookie:reader})).status, 401);
+  await ok("logout", {}, admin);
+  assert.equal((await request("/api/documents/1/file", {cookie:admin})).status, 401);
+});

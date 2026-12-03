@@ -1,0 +1,36 @@
+import { database, transaction } from "../lib/db.mjs";
+
+const password = process.env.APP_DB_PASSWORD;
+if (!password || password.length < 24 || password.length > 128) throw new Error("APP_DB_PASSWORD phải dài 24–128 ký tự.");
+try {
+  await transaction(async client => {
+    await client.query("SELECT pg_advisory_xact_lock(78110427)");
+    await client.query(`DO $$ BEGIN
+      IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='document_runtime') THEN
+        CREATE ROLE document_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+      END IF;
+    END $$`);
+    const { rows: [command] } = await client.query("SELECT format('ALTER ROLE document_runtime PASSWORD %L', $1::text) AS sql", [password]);
+    await client.query(command.sql);
+    await client.query(`
+      GRANT USAGE ON SCHEMA public TO document_runtime;
+      GRANT SELECT ON employees, sessions, departments, folders, documents, document_versions,
+        document_access, document_group_access, folder_access, folder_group_access, group_members,
+        access_groups, login_attempts, audit_events TO document_runtime;
+      GRANT INSERT ON employees, sessions, departments, folders, documents, document_versions,
+        document_access, document_group_access, folder_access, folder_group_access, group_members,
+        access_groups, login_attempts, audit_events TO document_runtime;
+      GRANT UPDATE (department_id, active, password_hash) ON employees TO document_runtime;
+      GRANT UPDATE (name) ON folders TO document_runtime;
+      GRANT UPDATE (trashed_at) ON documents TO document_runtime;
+      GRANT UPDATE (id) ON folders, documents, access_groups TO document_runtime;
+      GRANT UPDATE ON login_attempts TO document_runtime;
+      GRANT DELETE ON sessions, login_attempts, document_access, document_group_access,
+        folder_access, folder_group_access, group_members TO document_runtime;
+      GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO document_runtime;
+      GRANT EXECUTE ON FUNCTION can_view_document(bigint,bigint) TO document_runtime;
+    `);
+  });
+} finally {
+  await database().end();
+}
