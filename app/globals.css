@@ -135,7 +135,7 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .page-info { margin: 0 0 16px; }
 .guest { min-height: 100vh; }
 .brand > span:last-child { white-space: normal; overflow-wrap: anywhere; }
-.brand-image { width: 38px; height: 38px; flex: none; object-fit: contain; background: white; border-radius: 8px; padding: 3px; }
+.brand-image { width: 38px; height: 38px; flex: none; object-fit: contain; }
 .mobile-bar { display: none; }
 .notifications-list { list-style: none; margin: 14px 0; padding: 0; }
 .notifications-list li { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 8px 0; }
