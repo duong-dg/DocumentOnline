@@ -40,6 +40,7 @@ export async function Shell({ user, title, active, children, cta, centeredBrand=
     <aside className="sidebar"><Brand />{navigation}</aside>
     <div className="app-workspace"><header className="topbar">
       <span className="top-logo"><Brand /></span><h1 className="desktop-page-title">{title}</h1><div className="top-account">{account}</div>
+      <Link className="mobile-account-name" href="/?view=account" title={user.display_name}>{user.display_name}</Link>
       <MobileNavigation>{navigation}</MobileNavigation>
     </header><main><h1 className="mobile-page-title">{title}</h1>{cta && <div className="workspace-actions">{cta}</div>}{children}</main></div>
     <MobileBar active={active || "library"} initialCount={unread.count} />

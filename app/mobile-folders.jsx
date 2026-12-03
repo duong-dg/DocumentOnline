@@ -26,8 +26,14 @@ export default function MobileFolders({folders,active,search}) {
     <summary><span className="mobile-folder-label"><small>Thư mục</small><strong>{selected?.path || "Tất cả tài liệu"}</strong></span>
       <span className="mobile-folder-chevron" aria-hidden="true" /></summary>
     <div className="mobile-folder-panel">
-      {current && <><button type="button" className="folder-up" onClick={() => setCursor(current.parent_id)}>Lên một cấp</button>
-        <p className="folder-current">{current.path}</p></>}
+      {current && <nav className="folder-breadcrumbs" aria-label="Đường dẫn thư mục">
+        <button type="button" onClick={() => setCursor(null)}>Tất cả</button>
+        {current.ancestors.map(id => locations.get(id)).filter(Boolean).map(folder =>
+          <span key={folder.id}><span aria-hidden="true">›</span>{folder.id === current.id ?
+            <strong aria-current="location">{folder.name}</strong> :
+            <button type="button" onClick={() => setCursor(folder.id)}>{folder.name}</button>}
+          </span>)}
+      </nav>}
       <ul>
         {children.map(folder => <li key={folder.id}>{hasChildren.has(folder.id) ?
           <button type="button" onClick={() => setCursor(folder.id)}>{folder.name}<span aria-hidden="true">›</span></button> :
