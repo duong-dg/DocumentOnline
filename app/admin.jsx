@@ -2,6 +2,7 @@ import { action, Checks, day, Options, Permissions, roleLabel } from "./ui";
 import { rows } from "../lib/current";
 import { branding } from "../lib/branding.mjs";
 import { readBatch } from "../lib/employees.mjs";
+import { folderOptions, folderPaths } from "../lib/folders.mjs";
 import LogoInput from "./logo-input";
 
 const employeeOptions = () => rows("SELECT id, display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name");
@@ -81,16 +82,22 @@ async function groups() {
 
 async function folders() {
   const [available, people, groups] = await Promise.all([
-    rows(`SELECT f.id,f.name, ARRAY(SELECT employee_id FROM folder_access a WHERE a.folder_id=f.id) AS employees,
+    rows(`${folderPaths} SELECT f.id,f.name,f.path, ARRAY(SELECT employee_id FROM folder_access a WHERE a.folder_id=f.id) AS employees,
       ARRAY(SELECT group_id FROM folder_group_access a WHERE a.folder_id=f.id) AS groups,
-      EXISTS(SELECT 1 FROM documents d WHERE d.folder_id=f.id) AS has_documents FROM folders f ORDER BY name`),
+      EXISTS(SELECT 1 FROM documents d WHERE d.folder_id=f.id) AS has_documents,
+      EXISTS(SELECT 1 FROM folders child WHERE child.parent_id=f.id) AS has_children FROM folder_paths f ORDER BY path`),
     employeeOptions(), groupsOptions()]);
-  return <div className="settings"><section className="card form-card"><h2>Tạo thư mục</h2>{smallForm("folder","name","Tên thư mục","Tạo thư mục")}</section>
+  return <div className="settings"><section className="card form-card"><h2>Tạo thư mục</h2>
+    <form action={action("folder")} method="post" className="stack">{field("name","Tên thư mục")}
+      <Options name="parent" label="Thư mục cha" blank="Cấp ngoài cùng" data={available.map(folder => ({id:folder.id,name:folder.path}))} />
+      <button className="primary">Tạo thư mục</button>
+    </form></section>
     <section className="card form-card"><h2>Quyền và tên thư mục</h2><div className="admin-list">{available.map(folder => <details key={folder.id}>
-      <summary>{folder.name}</summary><form className="inline-form" action={action("folder")} method="post">
+      <summary>{folder.path}</summary><form className="inline-form" action={action("folder")} method="post">
         <input type="hidden" name="folder" value={folder.id} /><label>Tên thư mục<input name="name" defaultValue={folder.name} required maxLength={120} /></label><button>Đổi tên</button>
       </form><Permissions kind="folder" target={folder} people={people} groups={groups} />
-      <DeleteCatalog kind="folders" record={folder.id} label="thư mục" blocked={(folder.has_documents || folder.employees.length > 0 || folder.groups.length > 0) && "Dời tài liệu ra khỏi thư mục và gỡ quyền trước khi xóa."} />
+      <DeleteCatalog kind="folders" record={folder.id} label="thư mục" blocked={folder.has_children ? "Xóa các thư mục con trước." :
+        (folder.has_documents || folder.employees.length > 0 || folder.groups.length > 0) && "Dời tài liệu ra khỏi thư mục và gỡ quyền trước khi xóa."} />
       </details>)}</div>
       {!available.length && <p className="muted">Chưa có thư mục.</p>}</section></div>;
 }
@@ -108,7 +115,7 @@ async function access(user) {
     rows(`SELECT d.id,d.folder_id, CASE WHEN can_view_document($1,d.id) THEN title END AS title,
       ARRAY(SELECT employee_id FROM document_access a WHERE a.document_id=d.id) AS employees,
       ARRAY(SELECT group_id FROM document_group_access a WHERE a.document_id=d.id) AS groups
-      FROM documents d WHERE trashed_at IS NULL ORDER BY id DESC`, [user.id]), employeeOptions(), groupsOptions(), rows("SELECT id,name FROM folders ORDER BY name")]);
+      FROM documents d WHERE trashed_at IS NULL ORDER BY id DESC`, [user.id]), employeeOptions(), groupsOptions(), folderOptions()]);
   return <section className="card form-card"><p className="muted">Quyền trực tiếp và quyền từ thư mục hoặc nhóm cùng có hiệu lực.</p>
     {!documents.length && <p className="muted">Chưa có tài liệu.</p>}
     <div className="admin-list">{documents.map(doc => <details key={doc.id}><summary>{doc.title || "Hồ sơ #" + doc.id}</summary>
@@ -119,7 +126,7 @@ async function access(user) {
 }
 
 async function trash() {
-  const [documents,folders] = await Promise.all([rows("SELECT id,folder_id,trashed_at FROM documents WHERE trashed_at IS NOT NULL ORDER BY trashed_at DESC"),rows("SELECT id,name FROM folders ORDER BY name")]);
+  const [documents,folders] = await Promise.all([rows("SELECT id,folder_id,trashed_at FROM documents WHERE trashed_at IS NOT NULL ORDER BY trashed_at DESC"),folderOptions()]);
   return <section className="card form-card">{documents.length ? <div className="admin-list">{documents.map(doc => <details key={doc.id}><summary>Hồ sơ #{doc.id} · {day(doc.trashed_at)}</summary>
     <form className="inline-form" action={action("trash")} method="post">
     <input type="hidden" name="document" value={doc.id} /><input type="hidden" name="restore" value="1" />

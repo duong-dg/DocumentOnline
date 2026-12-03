@@ -4,6 +4,8 @@ import { adminPages } from "./admin";
 import { Account, Notifications, Tasks } from "./inbox";
 import { canUpload, folderAccess, rows, viewer } from "../lib/current";
 import { id } from "../lib/manage.mjs";
+import { folderPaths } from "../lib/folders.mjs";
+import FolderTree from "./folder-tree";
 
 export const dynamic = "force-dynamic";
 const titles = { upload:"Tải tài liệu lên", people:"Nhân viên và phòng ban", groups:"Nhóm quyền", folders:"Thư mục",
@@ -28,7 +30,8 @@ export default async function Page({ searchParams }) {
     return <Shell user={user} title={titles[view]} active={view}>{await adminPages[view](user,parameters)}</Shell>;
   }
   if (view === "upload" && canUpload(user)) {
-    const folders = await rows(`SELECT id,name FROM folders f WHERE $2='admin' OR ${folderAccess} ORDER BY name`, [user.id, user.role]);
+    const folders = await rows(`${folderPaths} SELECT f.id,p.path AS name FROM folders f JOIN folder_paths p ON p.id=f.id
+      WHERE $2='admin' OR ${folderAccess} ORDER BY p.path`, [user.id, user.role]);
     return <Shell user={user} title={titles.upload} active="upload"><section className="card form-card">
       <form method="post" action={action("upload")} encType="multipart/form-data" className="stack">
         <label>Tiêu đề<input name="title" maxLength={200} required /></label>
@@ -39,22 +42,26 @@ export default async function Page({ searchParams }) {
   const search = scalar(parameters.q).trim().slice(0, 200);
   const folder = id(scalar(parameters.folder));
   const [documents, folders] = await Promise.all([
-    rows(`SELECT d.id,d.title,f.name AS folder,v.version,v.file_name,v.media_type,v.uploaded_at,v.bytes
-      FROM documents d LEFT JOIN folders f ON d.folder_id=f.id JOIN LATERAL (
+    rows(`${folderPaths} SELECT d.id,d.title,f.path AS folder,v.version,v.file_name,v.media_type,v.uploaded_at,v.bytes
+      FROM documents d LEFT JOIN folder_paths f ON d.folder_id=f.id JOIN LATERAL (
         SELECT version,file_name,media_type,uploaded_at,octet_length(file_content) AS bytes
         FROM document_versions WHERE document_id=d.id ORDER BY version DESC LIMIT 1
-      ) v ON true WHERE can_view_document($1,d.id) AND ($2::bigint IS NULL OR d.folder_id=$2)
+      ) v ON true WHERE can_view_document($1,d.id) AND ($2::bigint IS NULL OR $2=ANY(f.ancestors))
       AND ($3='' OR strpos(lower(d.title),lower($3))>0 OR strpos(lower(v.file_name),lower($3))>0)
       ORDER BY v.uploaded_at DESC, d.id DESC LIMIT 200`, [user.id, folder, search]),
-    rows(`SELECT id,name FROM folders f WHERE EXISTS(SELECT 1 FROM documents d
-      WHERE d.folder_id=f.id AND can_view_document($1,d.id)) ORDER BY name`, [user.id])
+    rows(`${folderPaths}, visible AS (
+      SELECT DISTINCT unnest(p.ancestors) AS id FROM documents d JOIN folder_paths p ON p.id=d.folder_id
+      WHERE can_view_document($1,d.id)
+      ) SELECT p.* FROM folder_paths p WHERE $2='admin' OR EXISTS(SELECT 1 FROM visible WHERE id=p.id)
+      ORDER BY p.path`, [user.id, user.role])
   ]);
   return <Shell user={user} title="Thư viện tài liệu" active="library"
     cta={canUpload(user) ? <Link className="primary button" href="/?view=upload">Tải tài liệu lên</Link> : null}>
+    <div className={folders.length ? "library-with-tree" : undefined}><FolderTree folders={folders} active={folder} search={search} />
     <section className="card library" aria-label="Danh sách tài liệu"><div className="library-tools">
       <form method="get" action="/" className="filters"><label className="search-input"><span className="sr-only">Tìm tài liệu</span>
         <input type="search" name="q" maxLength={200} placeholder="Tìm theo tiêu đề hoặc tên tệp" defaultValue={search} /></label>
-        <Options name="folder" label={<span className="sr-only">Thư mục</span>} blank="Tất cả thư mục" data={folders} initial={folder} />
+        {folder && <input type="hidden" name="folder" value={folder} />}
         <button>Tìm kiếm</button>{(search || folder) && <Link className="reset" href="/">Xóa bộ lọc</Link>}
       </form><p className="result-count">{documents.length}{documents.length === 200 ? " tài liệu đang hiển thị" : " tài liệu"}</p>
     </div>{documents.length ? <div className="table-scroll"><table><thead><tr><th scope="col">Tài liệu</th>
@@ -62,10 +69,10 @@ export default async function Page({ searchParams }) {
     </tr></thead><tbody>{documents.map(doc => <tr key={doc.id}>
       <td><div className="file-entry"><span className={doc.media_type === "application/pdf" ? "file-badge pdf" : "file-badge"} aria-hidden="true">
         {doc.file_name.split(".").at(-1).toUpperCase()}</span><div className="file-title">
-        <Link href={"/documents/" + doc.id} prefetch={false}>{doc.title}</Link><small>{doc.file_name} · {size(doc.bytes)}</small>
+        <Link href={"/documents/" + doc.id} prefetch={false}>{doc.title}</Link><small>{size(doc.bytes)}</small>
       </div></div></td><td className="metadata">{doc.folder || "—"}</td><td className="metadata">{day(doc.uploaded_at)}</td>
       <td><FileLinks document={doc.id} current={doc} /></td></tr>)}</tbody></table></div> :
       <div className="empty"><h2>{search || folder ? "Không tìm thấy tài liệu" : "Chưa có tài liệu"}</h2>
       <p>{search || folder ? "Thử đổi từ khóa hoặc thư mục." : "Tài liệu được cấp quyền sẽ xuất hiện tại đây."}</p></div>}</section>
-  </Shell>;
+    </div></Shell>;
 }

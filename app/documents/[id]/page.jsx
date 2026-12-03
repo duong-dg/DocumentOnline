@@ -18,7 +18,7 @@ export default async function DocumentPage({ params }) {
     <p className="back-link"><Link href="/">Về thư viện</Link></p>
     <section className="card form-card"><h2>Lịch sử phiên bản</h2><div className="admin-list">
       {records.map(version => <div className="detail-file" key={version.version}><div>
-        <strong>Phiên bản {version.version}</strong><small>{version.file_name} · {size(version.bytes)} · {day(version.uploaded_at)}</small>
+        <strong>Phiên bản {version.version}</strong><small>{size(version.bytes)} · {day(version.uploaded_at)}</small>
       </div><FileLinks document={docId} current={version} /></div>)}
     </div></section>
     {canUpload(user) && (user.role === "admin" || user.id === records[0].created_by) && <section className="card form-card">
