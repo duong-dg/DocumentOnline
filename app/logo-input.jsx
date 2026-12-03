@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 const limit = 1024 * 1024;
 const imageTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
@@ -32,8 +32,9 @@ async function optimize(file) {
   }
 }
 
-export default function LogoInput() {
+export default function LogoInput({name="logo",label="Logo mới"}) {
   const [message, setMessage] = useState("");
+  const help = useId();
 
   async function select(event) {
     const input = event.currentTarget;
@@ -68,7 +69,7 @@ export default function LogoInput() {
   }
 
   return <div>
-    <label>Logo mới<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" aria-describedby="logo-help" onChange={select} /></label>
-    <p id="logo-help" className="muted" role="status">{message || "Ảnh lớn sẽ tự được thu nhỏ trước khi tải lên."}</p>
+    <label>{label}<input type="file" name={name} accept="image/png,image/jpeg,image/webp" aria-describedby={help} onChange={select} /></label>
+    <p id={help} className="muted" role="status">{message || "Ảnh lớn sẽ tự được thu nhỏ trước khi tải lên."}</p>
   </div>;
 }

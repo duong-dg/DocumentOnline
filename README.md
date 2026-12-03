@@ -141,3 +141,21 @@ Quản trị viên có thể xóa thư mục, phòng ban và nhóm quyền sau k
 ### Cây thư mục
 
 Trong **Thư mục**, tạo thư mục cấp ngoài như **Quyết định**. Chọn nó làm thư mục cha để tạo **Thưởng** hoặc **Cảnh cáo**. Cây thư mục trong thư viện hiển thị tài liệu ở thư mục được chọn và các nhánh con. Quyền xem ở từng thư mục vẫn được cấp riêng. Admin cần dọn hết thư mục con, tài liệu và quyền trước khi xóa thư mục cha.
+
+### Hồ sơ, ảnh đại diện và khôi phục mật khẩu
+
+Người dùng mở **Tài khoản** để đổi tên hiển thị, ảnh đại diện và mật khẩu. Email khôi phục được quản trị viên chỉnh trong **Nhân viên**. Nếu xóa một tài khoản nhân viên, hệ thống kết thúc phiên đăng nhập và thu hồi quyền của tài khoản đó. Tài liệu đã đăng, tên đăng nhập lịch sử và nhật ký được giữ. Tài khoản quản trị viên được bảo vệ khỏi thao tác xóa.
+
+Để bật khôi phục qua email, cấu hình `PUBLIC_URL` HTTPS và tạo một lần khóa 32 byte trong `.env`. Giữ khóa này khi sao lưu hoặc chuyển VM. Nếu thay khóa, cần nhập lại mật khẩu SMTP.
+
+```bash
+cd /opt/document-online
+if ! grep -Eq '^SMTP_ENCRYPTION_KEY=[0-9a-fA-F]{64}$' .env; then
+  key=$(openssl rand -hex 32)
+  sed -i '/^[[:space:]]*SMTP_ENCRYPTION_KEY=/d' .env
+  printf '\nSMTP_ENCRYPTION_KEY=%s\n' "$key" >> .env
+  unset key
+fi
+```
+
+Sau khi cập nhật và chạy migration, vào **Quản trị → Email SMTP** để nhập máy chủ, cổng 465 TLS hoặc 587 STARTTLS, địa chỉ gửi, tài khoản và mật khẩu SMTP. Dùng **Kiểm tra kết nối**, rồi thử **Quên mật khẩu** với một email thử nghiệm. Liên kết hết hạn sau 20 phút và dùng một lần.

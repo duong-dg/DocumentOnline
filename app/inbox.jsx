@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { action, Checks, day, roleLabel } from "./ui";
+import { action, Avatar, Checks, day, roleLabel } from "./ui";
+import LogoInput from "./logo-input";
 import { rows, canUpload } from "../lib/current";
 
 export async function Notifications({user,parameters}) {
@@ -51,13 +52,32 @@ export function Tasks({user}) {
       <Link className="button secondary" href="/?view=trash">Thùng rác</Link>
       <Link className="button secondary" href="/?view=audit">Nhật ký</Link>
       <Link className="button secondary" href="/?view=branding">Thương hiệu</Link>
+      <Link className="button secondary" href="/?view=smtp">Email SMTP</Link>
     </>}
   </div></section>;
 }
 
-export function Account({user}) {
-  return <section className="card form-card stack"><div><strong>{user.display_name}</strong>
-    <p>{user.username} · {roleLabel(user.role)}</p></div>
+export function Account({user,parameters}) {
+  const saved = {profile:"Đã lưu thông tin.", avatar:"Đã lưu ảnh đại diện.", password:"Đã đổi mật khẩu."};
+  return <>
+    {Object.hasOwn(saved,parameters.saved) && <p className="message success" role="status">{saved[parameters.saved]}</p>}
+    {parameters.error === "password" && <p className="message error" role="alert">Kiểm tra mật khẩu hiện tại. Mật khẩu mới phải khác mật khẩu cũ và khớp với ô xác nhận.</p>}
+    <div className="settings"><section className="card form-card stack"><div><h2>Thông tin cá nhân</h2>
+      <p>{user.username} · {roleLabel(user.role)}</p><small>Email công ty: {user.email || "Chưa được cấp"}</small></div>
+      <form className="stack" action={action("profile")} method="post">
+        <label>Họ tên hiển thị<input name="display_name" maxLength={120} defaultValue={user.display_name} required /></label><button>Lưu thông tin</button>
+      </form>
+      <form className="stack profile-avatar" action={action("avatar")} method="post" encType="multipart/form-data">
+        <Avatar user={user} /><LogoInput name="avatar" label="Ảnh đại diện mới" />
+        {user.avatar_version && <label className="permission"><input type="checkbox" name="remove" /> Gỡ ảnh đại diện</label>}
+        <button>Lưu ảnh đại diện</button>
+      </form></section><section className="card form-card"><h2>Đổi mật khẩu</h2>
+      <form className="stack" action={action("account-password")} method="post">
+        <label>Mật khẩu hiện tại<input type="password" name="current" autoComplete="current-password" maxLength={128} required /></label>
+        <label>Mật khẩu mới<input type="password" name="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+        <label>Nhập lại mật khẩu<input type="password" name="repeat" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+        <button className="primary">Đổi mật khẩu</button>
+      </form></section></div>
     <form method="post" action={action("logout")}><button>Đăng xuất</button></form>
-  </section>;
+  </>;
 }

@@ -10,7 +10,7 @@ export async function GET(request,{params}) {
   let columns = employeeColumns;
   if (kind === "list") {
     const { rows:accounts } = await query(`SELECT e.username,e.display_name,e.email,d.name AS department,e.role,e.active
-      FROM employees e LEFT JOIN departments d ON d.id=e.department_id ORDER BY e.username`);
+      FROM employees e LEFT JOIN departments d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`);
     columns = [...columns,"Trạng thái"];
     rows = accounts.map(e => [e.username,e.display_name,e.email,e.department,e.role,e.active ? "Hoạt động" : "Đã khóa"]);
   } else if (kind === "result") {

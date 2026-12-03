@@ -2,6 +2,9 @@ import Link from "next/link";
 import { action, day, FileInput, FileLinks, Login, Options, Shell, size } from "./ui";
 import { adminPages } from "./admin";
 import { Account, Notifications, Tasks } from "./inbox";
+import { RecoveryPage } from "./recovery";
+import { smtpEnabled, smtpSettings } from "../lib/smtp.mjs";
+import { secure } from "../lib/auth.mjs";
 import { canUpload, folderAccess, rows, viewer } from "../lib/current";
 import { id } from "../lib/manage.mjs";
 import { folderPaths } from "../lib/folders.mjs";
@@ -9,12 +12,17 @@ import FolderTree from "./folder-tree";
 
 export const dynamic = "force-dynamic";
 const titles = { upload:"Tải tài liệu lên", people:"Nhân viên và phòng ban", groups:"Nhóm quyền", folders:"Thư mục",
-  access:"Phân quyền tài liệu", trash:"Thùng rác", audit:"Nhật ký hoạt động", branding:"Cài đặt thương hiệu" };
+  access:"Phân quyền tài liệu", trash:"Thùng rác", audit:"Nhật ký hoạt động", branding:"Cài đặt thương hiệu", smtp:"Email SMTP" };
 const scalar = value => typeof value === "string" ? value : "";
 
 export default async function Page({ searchParams }) {
   const [user, parameters] = await Promise.all([viewer(), searchParams]);
-  if (!user) return <Login error={parameters.error === "login"} />;
+  const view = scalar(parameters.view);
+  if ((view === "forgot" || view === "reset") && secure()) {
+    return <RecoveryPage reset={view === "reset"} sent={parameters.sent === "1"} />;
+  }
+  if (!user) return <Login error={parameters.error === "login"} reset={parameters.reset === "1"}
+    canRecover={secure() && smtpEnabled() && Boolean(await smtpSettings())} />;
   if (user.must_change_password) return <Shell title="Đổi mật khẩu tạm">
     {parameters.error === "password" && <p className="message error">Hai mật khẩu phải khớp và khác mật khẩu tạm.</p>}
     <form className="stack login-form" method="post" action={action("password-change")}>
@@ -22,10 +30,9 @@ export default async function Page({ searchParams }) {
       <label>Nhập lại mật khẩu<input name="repeat" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
       <button className="primary">Lưu mật khẩu</button>
     </form></Shell>;
-  const view = scalar(parameters.view);
   if (view === "notifications") return <Shell user={user} title="Thông báo" active={view}><Notifications user={user} parameters={parameters} /></Shell>;
   if (view === "tasks") return <Shell user={user} title="Tác vụ" active={view}><Tasks user={user} /></Shell>;
-  if (view === "account") return <Shell user={user} title="Tài khoản" active={view}><Account user={user} /></Shell>;
+  if (view === "account") return <Shell user={user} title="Tài khoản" active={view}><Account user={user} parameters={parameters} /></Shell>;
   if (user.role === "admin" && Object.hasOwn(adminPages, view)) {
     return <Shell user={user} title={titles[view]} active={view}>{await adminPages[view](user,parameters)}</Shell>;
   }

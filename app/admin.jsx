@@ -1,9 +1,11 @@
-import { action, Checks, day, Options, Permissions, roleLabel } from "./ui";
+import { action, Avatar, Checks, day, Options, Permissions, roleLabel } from "./ui";
 import { rows } from "../lib/current";
 import { branding } from "../lib/branding.mjs";
 import { readBatch } from "../lib/employees.mjs";
 import { folderOptions, folderPaths } from "../lib/folders.mjs";
 import LogoInput from "./logo-input";
+import { smtpEnabled, smtpSettings } from "../lib/smtp.mjs";
+import { secure } from "../lib/auth.mjs";
 
 const employeeOptions = () => rows("SELECT id, display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name");
 const groupsOptions = () => rows("SELECT id,name FROM access_groups ORDER BY name");
@@ -22,13 +24,14 @@ function DeleteCatalog({kind,record,label,blocked}) {
 
 async function people(user, params) {
   const [employees, departments] = await Promise.all([
-    rows(`SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, d.name AS department
-      FROM employees e LEFT JOIN departments d ON d.id=e.department_id ORDER BY e.username`),
+    rows(`SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, md5(e.avatar) AS avatar_version, d.name AS department
+      FROM employees e LEFT JOIN departments d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`),
     rows("SELECT d.id,d.name,EXISTS(SELECT 1 FROM employees e WHERE e.department_id=d.id) AS used FROM departments d ORDER BY d.name")
   ]);
   const token = typeof params.batch === "string" ? params.batch : "";
   const batch = await readBatch(user,token);
-  return <><section className="card form-card"><h2>Nhập nhân viên từ Excel</h2>
+  return <>{(params.removed === "1" || params.avatar === "saved") && <p className="message success" role="status">{params.removed === "1" ? "Đã xóa tài khoản." : "Đã lưu ảnh đại diện."}</p>}
+    <section className="card form-card"><h2>Nhập nhân viên từ Excel</h2>
     <div className="actions"><a className="button secondary" href="/api/employees/template">Tải mẫu Excel</a>
     <a className="button secondary" href="/api/employees/list">Xuất danh sách</a></div>
     <form className="stack inline-form" action={action("employee-preview")} method="post" encType="multipart/form-data">
@@ -63,6 +66,18 @@ async function people(user, params) {
         <label className="permission"><input type="checkbox" name="active" defaultChecked={employee.active} />Cho phép đăng nhập</label></>}
         <button>Lưu tài khoản</button>
       </form>
+      <form className="stack profile-avatar" method="post" action={action("avatar")} encType="multipart/form-data">
+        <input type="hidden" name="employee" value={employee.id} /><Avatar user={employee} />
+        <LogoInput name="avatar" label="Ảnh đại diện" />
+        {employee.avatar_version && <label className="permission"><input type="checkbox" name="remove" /> Gỡ ảnh</label>}
+        <button>Lưu ảnh</button>
+      </form>
+      {employee.role !== "admin" && <details className="danger-box"><summary>Xóa tài khoản</summary>
+        <form className="stack notice-form" method="post" action={action("employee-delete")}>
+          <input type="hidden" name="employee" value={employee.id} />
+          <label><input type="checkbox" name="confirmed" required /> Xác nhận xóa tài khoản này</label>
+          <button className="danger">Xóa tài khoản</button>
+        </form></details>}
     </details>)}</div></section></>;
 }
 
@@ -139,7 +154,8 @@ const events = {
   employee_update:"Cập nhật tài khoản", group_members:"Đổi thành viên nhóm", group_create:"Tạo nhóm", folder_permissions:"Cấp quyền thư mục",
   document_permissions:"Cấp quyền tài liệu", trash:"Đưa vào thùng rác", restore:"Khôi phục",
   employee_import:"Nhập nhân viên", branding_update:"Đổi thương hiệu", password_change:"Đổi mật khẩu tạm",
-  notification_send:"Gửi thông báo", folder_delete:"Xóa thư mục", group_delete:"Xóa nhóm quyền", department_delete:"Xóa phòng ban", document_move:"Chuyển thư mục"
+  notification_send:"Gửi thông báo", folder_delete:"Xóa thư mục", group_delete:"Xóa nhóm quyền", department_delete:"Xóa phòng ban", document_move:"Chuyển thư mục",
+  profile_update:"Cập nhật hồ sơ", avatar_update:"Đổi ảnh đại diện", employee_delete:"Xóa tài khoản", smtp_update:"Cập nhật SMTP", password_reset:"Đặt lại mật khẩu"
 };
 async function audit() {
   const recent = await rows(`SELECT a.id, a.action, a.document_id, a.occurred_at, host(a.client_ip) AS ip, e.username FROM audit_events a
@@ -160,4 +176,24 @@ async function brandSettings(user,params) {
       <button className="primary">Lưu thương hiệu</button>
     </form></section>;
 }
-export const adminPages = { people, groups, folders, access, trash, audit, branding:brandSettings };
+async function smtpPage(user,params) {
+  if (!smtpEnabled() || !secure()) return <section className="card form-card">
+    <p>Cần cấu hình khóa SMTP_ENCRYPTION_KEY trên máy chủ và truy cập qua HTTPS để bật email đặt lại mật khẩu.</p></section>;
+  const settings = await smtpSettings();
+  const messages = { saved:"Đã lưu cấu hình SMTP.", verified:"Kết nối và xác thực SMTP thành công.",
+    invalid:"Kiểm tra cấu hình. Cần mật khẩu khi thiết lập lần đầu hoặc đổi máy chủ, cổng, tài khoản.",
+    "verify-error":"Không kết nối hoặc xác thực được. Kiểm tra máy chủ, TLS và mật khẩu SMTP." };
+  return <section className="card form-card"><h2>Máy chủ gửi email</h2>
+    {Object.hasOwn(messages,params.status) && <p className={`message ${["saved","verified"].includes(params.status) ? "success" : "error"}`} role="status">{messages[params.status]}</p>}
+    <form className="stack" action={action("smtp-save")} method="post">
+      <label>Máy chủ SMTP<input name="host" placeholder="smtp.example.com" defaultValue={settings?.host} maxLength={253} required /></label>
+      <label>Cổng bảo mật<select name="port" defaultValue={settings?.port || 587}><option value="587">587 · STARTTLS</option><option value="465">465 · TLS</option></select></label>
+      <label>Email gửi<input name="sender" type="email" defaultValue={settings?.sender} required maxLength={254} /></label>
+      <label>Tài khoản SMTP<input name="username" defaultValue={settings?.username} required maxLength={254} /></label>
+      <label>Mật khẩu hoặc app password<input name="password" type="password" autoComplete="new-password" required={!settings} maxLength={1024} /></label>
+      <button className="primary">Lưu SMTP</button>
+    </form>
+    {settings && <form method="post" action={action("smtp-verify")} className="notice-form"><button>Kiểm tra kết nối</button></form>}
+  </section>;
+}
+export const adminPages = { people, groups, folders, access, trash, audit, branding:brandSettings, smtp:smtpPage };

@@ -1,10 +1,13 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { isIP } from "node:net";
-import { cookieName, login, logout, origin, secure, sessionAge, sessionUser, changeInitialPassword } from "../../../../lib/auth.mjs";
+import { cookieName, login, logout, origin, secure, sessionAge, sessionUser, changeInitialPassword, changePassword } from "../../../../lib/auth.mjs";
 import { actions, AppError, limit } from "../../../../lib/manage.mjs";
 import { importEmployees, stageEmployees } from "../../../../lib/employees.mjs";
 import { saveBranding } from "../../../../lib/save-branding.mjs";
 import { inboxAction } from "../../../../lib/inbox.mjs";
+import { deleteEmployee, updateAvatar, updateProfile } from "../../../../lib/account.mjs";
+import { finishReset, requestReset } from "../../../../lib/recovery.mjs";
+import { saveSmtp, verifySmtp } from "../../../../lib/smtp.mjs";
 
 const smallLimit = 256 * 1024;
 const multipartLimit = limit + 64 * 1024;
@@ -56,6 +59,19 @@ export async function POST(request, { params }) {
   const token = request.cookies.get(cookieName())?.value;
   let acceptsFile = false;
   try {
+    if (action === "forgot-password" || action === "reset-password") {
+      if (!secure()) return status(400,"Dùng địa chỉ HTTPS để đặt lại mật khẩu.");
+      const form = await body(request,8192);
+      if (!form) return status(413,"Biểu mẫu vượt giới hạn.");
+      if (action === "forgot-password") {
+        const email = String(form.get("email") || "").trim();
+        after(() => requestReset(email));
+        return redirect("/?view=forgot&sent=1");
+      }
+      const password = String(form.get("password") || "");
+      const changed = password === form.get("repeat") && await finishReset(String(form.get("token") || ""),password);
+      return changed ? saveCookie(redirect("/?reset=1"),"",0) : status(400,"Liên kết không hợp lệ hoặc đã hết hạn, hay mật khẩu chưa đáp ứng yêu cầu. Hãy mở lại liên kết từ email để thử lại.");
+    }
     if (action === "login") {
       const form = await body(request, 8192);
       if (!form) return status(413, "Biểu mẫu vượt giới hạn.");
@@ -79,6 +95,21 @@ export async function POST(request, { params }) {
       return redirect(changed ? "/" : "/?error=password");
     }
     if (user.must_change_password) return status(403,"Cần đổi mật khẩu tạm.");
+    if (["profile","avatar","account-password","employee-delete","smtp-save","smtp-verify"].includes(action)) {
+      const adminOnly = ["employee-delete","smtp-save","smtp-verify"].includes(action);
+      if (adminOnly && user.role !== "admin") return status(403,"Bạn không có quyền thực hiện thao tác này.");
+      if (action.startsWith("smtp-") && !secure()) return status(400,"Dùng HTTPS để cấu hình SMTP.");
+      if (action === "smtp-verify") return redirect("/?view=smtp&status=" + (await verifySmtp() ? "verified" : "verify-error"));
+      const form = await body(request,action === "avatar" ? 1100 * 1024 : 8192);
+      if (!form) return status(413,"Dữ liệu vượt giới hạn.");
+      if (action === "profile") return redirect(await updateProfile(user,form));
+      if (action === "avatar") return redirect(await updateAvatar(user,form));
+      if (action === "employee-delete") return redirect(await deleteEmployee(user,form));
+      if (action === "smtp-save") return redirect("/?view=smtp&status=" + (await saveSmtp(user,form) ? "saved" : "invalid"));
+      const password = String(form.get("password") || "");
+      const changed = password === form.get("repeat") && await changePassword(user,token,String(form.get("current") || ""),password);
+      return redirect(changed ? "/?view=account&saved=password" : "/?view=account&error=password");
+    }
     if (["notification-send","notification-read","notification-unread","notification-read-all"].includes(action)) {
       if (action === "notification-send" && user.role !== "admin") return status(403,"Bạn không có quyền gửi thông báo.");
       const form = await body(request,smallLimit);

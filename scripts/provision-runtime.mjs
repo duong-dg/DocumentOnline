@@ -21,12 +21,14 @@ try {
         document_access, document_group_access, folder_access, folder_group_access, group_members,
         access_groups, login_attempts, audit_events, branding_settings, employee_imports TO document_runtime;
       GRANT UPDATE (department_id, active, password_hash, email) ON employees TO document_runtime;
-      GRANT UPDATE (must_change_password) ON employees TO document_runtime;
+      GRANT UPDATE (must_change_password, display_name, deleted_at, avatar, avatar_media_type) ON employees TO document_runtime;
       GRANT UPDATE ON branding_settings, employee_imports TO document_runtime;
       GRANT UPDATE (name) ON folders TO document_runtime;
       GRANT UPDATE (trashed_at) ON documents TO document_runtime;
       GRANT UPDATE (folder_id) ON documents TO document_runtime;
       GRANT SELECT, INSERT ON notifications TO document_runtime;
+      GRANT SELECT, INSERT, UPDATE ON smtp_settings TO document_runtime;
+      GRANT SELECT, INSERT, UPDATE, DELETE ON password_resets TO document_runtime;
       GRANT UPDATE (read_at) ON notifications TO document_runtime;
       GRANT UPDATE (id) ON folders, documents, access_groups TO document_runtime;
       GRANT UPDATE ON login_attempts TO document_runtime;
