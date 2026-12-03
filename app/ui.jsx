@@ -4,6 +4,7 @@ import MobileBar from "./mobile-bar";
 import MobileNavigation from "./mobile-navigation";
 import { Navigation } from "./navigation";
 import { unreadNotices } from "../lib/document-notices.mjs";
+import { canUpload } from "../lib/current";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 export const roleLabel = role => roles[role] || role;
@@ -42,7 +43,7 @@ export async function Shell({ user, title, active, children, cta, centeredBrand=
       <span className="top-logo"><Brand /></span><h1 className="desktop-page-title">{title}</h1><div className="top-account">{account}</div>
       <MobileNavigation>{navigation}</MobileNavigation>
     </header><main><h1 className="mobile-page-title">{title}</h1>{cta && <div className="workspace-actions">{cta}</div>}{children}</main></div>
-    <MobileBar active={active || "library"} initialCount={unread.count} />
+    <MobileBar active={active || "library"} initialCount={unread.count} showUpload={canUpload(user)} />
   </div>;
 }
 

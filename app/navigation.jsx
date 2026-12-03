@@ -24,7 +24,7 @@ function NavIcon({view}) {
 
 export function Navigation({role,active,unread}) {
   const navLink = ([view,label]) => <Link href={view === "library" ? "/" : "/?view=" + view}
-    key={view} className="navigation-link" aria-current={active === view ? "page" : undefined} prefetch={false}>
+    key={view} className={view === "upload" ? "navigation-link navigation-upload" : "navigation-link"} aria-current={active === view ? "page" : undefined} prefetch={false}>
     <NavIcon view={view} />
     <span>{label}</span>{view === "notifications" && unread > 0 && <small className="nav-unread" aria-label={`${unread} chưa đọc`}>{unread > 99 ? "99+" : unread}</small>}
   </Link>;

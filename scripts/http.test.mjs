@@ -41,6 +41,17 @@ test("Luồng cài mới: đăng nhập, ACL, nhóm, tìm kiếm, lịch sử, t
   await ok("employee", { username:"reader", display:"Nhân viên xem", password:secret, role:"employee", department:"1" }, admin);
   const writer = await signIn("writer");
   const reader = await signIn("reader");
+  const mobileTabs = async (path, cookie) => {
+    const page = await html(path,cookie);
+    const bar = page.match(/<nav aria-label="Điều hướng điện thoại"[^>]*>(.*?)<\/nav>/s)?.[1];
+    assert.ok(bar);
+    return [...bar.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match => match[1]);
+  };
+  const standardTabs = ["/","/?view=notifications","/?view=account"];
+  const uploadTabs = ["/","/?view=upload","/?view=notifications","/?view=account"];
+  assert.deepEqual(await mobileTabs("/",admin),uploadTabs);
+  assert.deepEqual(await mobileTabs("/?view=upload",writer),uploadTabs);
+  assert.deepEqual(await mobileTabs("/?view=upload",reader),standardTabs);
   assert.equal((await form("folder", { name:"Bị từ chối" }, reader)).status, 403);
   assert.equal((await request("/api/action/register", { body:new URLSearchParams(), cookie:admin })).status, 404);
   await ok("folder", { name:"Hồ sơ nội bộ" }, admin);
