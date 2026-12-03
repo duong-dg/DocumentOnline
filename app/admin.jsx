@@ -23,8 +23,8 @@ function AdminAction({title, children}) {
   </details>;
 }
 
-function AdminTable({title, columns, children, empty, toolbar}) {
-  return <section className="card admin-table">
+function AdminTable({title, columns, children, empty, toolbar, className=""}) {
+  return <section className={`card admin-table ${className}`}>
     <header className="admin-toolbar"><h2>{title}</h2>{toolbar}</header>
     {empty ? <p className="empty muted">{empty}</p> : <div className="table-scroll"><table aria-label={title}>
       <thead><tr>{columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
@@ -75,12 +75,13 @@ async function people(user, params) {
           </form>
         </AdminDialog>
       </div>
-      <form className="inline-form admin-excel" action={action("employee-preview")} method="post" encType="multipart/form-data">
-        <label>Tệp Excel<input name="file" type="file" accept=".xlsx" required /></label><button>Xem trước</button>
+      <form className="admin-excel" action={action("employee-preview")} method="post" encType="multipart/form-data">
+        <label>Tệp Excel<input name="file" type="file" accept=".xlsx" required aria-describedby="excel-help" /></label>
+        <button>Xem trước</button>
+        <a className="button secondary" href="/api/employees/template">Tải mẫu Excel</a>
+        <a className="button secondary" href="/api/employees/list">Xuất danh sách</a>
       </form>
-      <p className="muted admin-excel-help">Tối đa 100 nhân viên mỗi tệp. Email có thể để trống.</p>
-      <div className="actions"><a className="button secondary" href="/api/employees/template">Tải mẫu Excel</a>
-        <a className="button secondary" href="/api/employees/list">Xuất danh sách</a></div>
+      <p id="excel-help" className="muted admin-excel-help">Tối đa 100 nhân viên mỗi tệp. Email có thể để trống.</p>
       {batch && <><ul>{batch.rows.map(row => <li key={row.index}>Dòng {row.index} · {row.username || "—"} · {row.error || (batch.completed ? "Đã tạo" : "Hợp lệ")}</li>)}</ul>
         {batch.completed ? <a className="button secondary" href={"/api/employees/result?batch=" + token}>Xuất kết quả</a> :
           batch.rows.some(row => !row.error) && <form method="post" action={action("employee-import")} className="stack">
@@ -213,18 +214,20 @@ async function folders() {
         <button className="primary">Tạo thư mục</button>
       </form>
     </AdminDialog>}>
-    {available.map(folder => <tr key={folder.id}><td>{folder.path}</td><td><div className="admin-row-actions">
-      <AdminDialog label="Cấp quyền xem" context={folder.path}>
-        <Permissions kind="folder" target={folder} people={people} groups={groups} departments={departments} />
-      </AdminDialog>
-      <AdminDialog label="Sửa" title="Sửa thư mục" context={folder.path}>
-        <form className="stack" action={action("folder")} method="post">
-          <input type="hidden" name="folder" value={folder.id} /><label>Tên thư mục<input name="name" defaultValue={folder.name} required maxLength={120} /></label><button>Đổi tên</button>
-        </form>
+    {available.map(folder => <tr key={folder.id}><td>{folder.path}</td><td>
+      <AdminDialog label="Quản lý" title="Quản lý thư mục" context={folder.path}>
+        <AdminAction title="Cấp quyền xem">
+          <Permissions kind="folder" target={folder} people={people} groups={groups} departments={departments} />
+        </AdminAction>
+        <AdminAction title="Đổi tên thư mục">
+          <form className="stack" action={action("folder")} method="post">
+            <input type="hidden" name="folder" value={folder.id} /><label>Tên thư mục<input name="name" defaultValue={folder.name} required maxLength={120} /></label><button>Đổi tên</button>
+          </form>
+        </AdminAction>
         <DeleteCatalog kind="folders" record={folder.id} label="thư mục" blocked={folder.has_children ? "Xóa các thư mục con trước." :
           (folder.has_documents || folder.employees.length > 0 || folder.groups.length > 0 || folder.departments.length > 0) && "Dời tài liệu ra khỏi thư mục và gỡ quyền trước khi xóa."} />
       </AdminDialog>
-    </div></td></tr>)}
+    </td></tr>)}
   </AdminTable>;
 }
 
@@ -244,21 +247,23 @@ async function access(user) {
       ARRAY(SELECT department_id FROM document_department_access a WHERE a.document_id=d.id) AS departments
       FROM documents d WHERE trashed_at IS NULL ORDER BY id DESC`, [user.id]), employeeOptions(), groupsOptions(), folderOptions(), departmentOptions()]);
   const folderNames = new Map(folders.map(folder => [folder.id,folder.name]));
-  return <AdminTable title="Quyền xem tài liệu" columns={["Tài liệu","Thư mục","Thao tác"]} empty={documents.length ? null : "Chưa có tài liệu."}
+  return <AdminTable className="access-table" title="Quyền xem tài liệu" columns={["Tài liệu","Thư mục","Thao tác"]} empty={documents.length ? null : "Chưa có tài liệu."}
     toolbar={<p className="muted">Quyền cấp cho tài liệu và quyền từ thư mục cùng có hiệu lực.</p>}>
     {documents.map(doc => {
       const label = doc.title || "Hồ sơ #" + doc.id;
-      return <tr key={doc.id}><td>{label}</td><td>{folderNames.get(doc.folder_id) || "—"}</td><td><div className="admin-row-actions">
-        <AdminDialog label="Cấp quyền xem" context={label}>
-          <Permissions kind="document" target={doc} people={people} groups={groups} departments={departments} />
-        </AdminDialog>
+      return <tr key={doc.id}><td>{label}</td><td>{folderNames.get(doc.folder_id) || "—"}</td><td>
         <AdminDialog label="Quản lý" title="Quản lý tài liệu" context={label}>
-          <MoveDocument document={doc} folders={folders} />
+          <AdminAction title="Cấp quyền xem">
+            <Permissions kind="document" target={doc} people={people} groups={groups} departments={departments} />
+          </AdminAction>
+          <AdminAction title="Chuyển thư mục">
+            <MoveDocument document={doc} folders={folders} />
+          </AdminAction>
           <form className="notice-form" action={action("trash")} method="post">
             <input type="hidden" name="document" value={doc.id} /><button className="danger">Đưa vào thùng rác</button>
           </form>
         </AdminDialog>
-      </div></td></tr>;
+      </td></tr>;
     })}
   </AdminTable>;
 }

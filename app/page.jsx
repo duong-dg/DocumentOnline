@@ -7,8 +7,8 @@ import { smtpEnabled, smtpSettings } from "../lib/smtp.mjs";
 import { secure } from "../lib/auth.mjs";
 import { canUpload, folderAccess, rows, viewer } from "../lib/current";
 import { id } from "../lib/manage.mjs";
-import { folderPaths } from "../lib/folders.mjs";
-import FolderTree from "./folder-tree";
+import { folderPaths, libraryFolders } from "../lib/folders.mjs";
+import MobileFolders from "./mobile-folders";
 
 export const dynamic = "force-dynamic";
 const titles = { upload:"Tải tài liệu lên", people:"Nhân viên", departments:"Phòng ban", groups:"Nhóm quyền", folders:"Thư mục",
@@ -39,12 +39,17 @@ export default async function Page({ searchParams }) {
   if (view === "upload" && canUpload(user)) {
     const folders = await rows(`${folderPaths} SELECT f.id,p.path AS name FROM folders f JOIN folder_paths p ON p.id=f.id
       WHERE $2='admin' OR ${folderAccess} ORDER BY p.path`, [user.id, user.role]);
-    return <Shell user={user} title={titles.upload} active="upload"><section className="card form-card">
-      <form method="post" action={action("upload")} encType="multipart/form-data" className="stack">
-        <label>Tiêu đề<input name="title" maxLength={200} required /></label>
-        <Options name="folder" label="Thư mục" blank="Không phân thư mục" data={folders} />
-        <FileInput /><label className="permission"><input type="checkbox" name="notify" value="1" defaultChecked /> Thông báo cho người có quyền xem</label>
-        <div className="actions"><button className="primary">Tải lên</button><Link className="button secondary" href="/">Hủy</Link></div>
+    return <Shell user={user} title={titles.upload} active="upload"><section className="card upload-card">
+      <form method="post" action={action("upload")} encType="multipart/form-data" className="stack upload-form">
+        <div className="upload-fields">
+          <label>Tiêu đề<input name="title" maxLength={200} required /></label>
+          <Options name="folder" label="Thư mục" blank="Không phân thư mục" data={folders} />
+        </div>
+        <FileInput />
+        <div className="upload-footer">
+          <label className="permission"><input type="checkbox" name="notify" value="1" defaultChecked /> Thông báo cho người có quyền xem</label>
+          <div className="actions"><Link className="button secondary" href="/">Hủy</Link><button className="primary">Tải lên</button></div>
+        </div>
       </form></section></Shell>;
   }
   const search = scalar(parameters.q).trim().slice(0, 200);
@@ -57,15 +62,11 @@ export default async function Page({ searchParams }) {
       ) v ON true WHERE can_view_document($1,d.id) AND ($2::bigint IS NULL OR $2=ANY(f.ancestors))
       AND ($3='' OR strpos(lower(d.title),lower($3))>0 OR strpos(lower(v.file_name),lower($3))>0)
       ORDER BY v.uploaded_at DESC, d.id DESC LIMIT 200`, [user.id, folder, search]),
-    rows(`${folderPaths}, visible AS (
-      SELECT DISTINCT unnest(p.ancestors) AS id FROM documents d JOIN folder_paths p ON p.id=d.folder_id
-      WHERE can_view_document($1,d.id)
-      ) SELECT p.* FROM folder_paths p WHERE $2='admin' OR EXISTS(SELECT 1 FROM visible WHERE id=p.id)
-      ORDER BY p.path`, [user.id, user.role])
+    libraryFolders(user)
   ]);
-  return <Shell user={user} title="Thư viện tài liệu" active="library"
+  return <Shell user={user} title="Thư viện tài liệu" active="library" library={{folders,folder,search}}
     cta={canUpload(user) ? <Link className="primary button" href="/?view=upload">Tải tài liệu lên</Link> : null}>
-    <div className={folders.length ? "library-with-tree" : undefined}><FolderTree folders={folders} active={folder} search={search} />
+    {folders.length > 0 && <MobileFolders key={folder || "root"} folders={folders} active={folder} search={search} />}
     <section className="card library" aria-label="Danh sách tài liệu"><div className="library-tools">
       <form method="get" action="/" className="filters"><label className="search-input"><span className="sr-only">Tìm tài liệu</span>
         <input type="search" name="q" maxLength={200} placeholder="Tìm theo tiêu đề hoặc tên tệp" defaultValue={search} /></label>
@@ -82,5 +83,5 @@ export default async function Page({ searchParams }) {
       <td><FileLinks document={doc.id} current={doc} /></td></tr>)}</tbody></table></div> :
       <div className="empty"><h2>{search || folder ? "Không tìm thấy tài liệu" : "Chưa có tài liệu"}</h2>
       <p>{search || folder ? "Thử đổi từ khóa hoặc thư mục." : "Tài liệu được cấp quyền sẽ xuất hiện tại đây."}</p></div>}</section>
-    </div></Shell>;
+  </Shell>;
 }

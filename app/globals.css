@@ -40,8 +40,12 @@ button:hover, .button:hover { background: #fbf1e2; }
 .site-navigation { display: grid; align-content: start; gap: 4px; }
 .navigation-link { display: grid; grid-template-columns: 24px minmax(0,1fr) auto; gap: 9px; align-items: center; min-height: 42px; padding: 7px 10px; border-radius: 8px; color: var(--ink); font-size: .9375rem; text-decoration: none; }
 .navigation-link svg { width: 19px; height: 19px; justify-self: center; color: var(--accent); }
-.navigation-link:hover, .navigation-link[aria-current] { color: var(--accent-dark); background: #f9eedb; }
-.navigation-link[aria-current] { box-shadow: inset 3px 0 #de9314; font-weight: 700; }
+.navigation-link:hover, .navigation-link[aria-current], .navigation-link[data-active] { color: var(--accent-dark); background: #f9eedb; }
+.navigation-link[aria-current], .navigation-link[data-active] { box-shadow: inset 3px 0 #de9314; font-weight: 700; }
+.library-navigation > summary { list-style: none; }
+.library-navigation > summary::-webkit-details-marker { display: none; }
+.navigation-chevron { width: 8px; height: 8px; margin-inline: 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.library-navigation[open] .navigation-chevron { transform: rotate(225deg); }
 .nav-unread { padding: 1px 6px; border-radius: 10px; color: white; background: var(--accent); font-size: .7rem; }
 .account { margin-top: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px 11px; padding: 15px 7px 0; border-top: 1px solid #eadfda; }
 .account-name { overflow-wrap: anywhere; }
@@ -83,6 +87,11 @@ td.date { white-space: nowrap; }
 .stack input, .stack select { font-weight: 400; }
 .file-field { background: #fffbf5; border: 1px dashed #c79b56; border-radius: 10px; padding: 14px; }
 .file-field p, .form-card > .muted { margin: 8px 0; }
+.upload-card { padding: clamp(16px, 3vw, 28px); }
+.upload-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.upload-fields input, .upload-fields select { min-height: 44px; }
+.upload-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.upload-footer .actions { margin-inline-start: auto; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 15px; align-items: start; }
 .item-list { padding: 0; margin: 0; list-style: none; }
@@ -151,12 +160,26 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .admin-table > .admin-toolbar { padding: 16px 18px; }
 .admin-table td { overflow-wrap: anywhere; }
 .admin-table td:last-child:has(> button[aria-haspopup], > .admin-row-actions) { width: 1%; white-space: nowrap; }
+.access-table td:nth-child(2) { width: 42%; min-width: min(30vw, 240px); }
 .admin-row-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .admin-person { display: flex; align-items: center; gap: 10px; }
 .admin-person .avatar { flex: 0 0 auto; }
 .admin-person .brand-image { width: 104px; height: 68px; }
-.admin-excel { max-width: 580px; margin-top: 14px; }
-.admin-excel-help { margin-block: 8px 14px; }
+.admin-excel { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); align-items: end; gap: 10px; margin-top: 14px; }
+.admin-excel label { display: grid; gap: 5px; min-width: 0; font-size: .9375rem; font-weight: 650; }
+.admin-excel input[type=file] { height: 46px; padding: 6px; font-size: .875rem; font-weight: 400; }
+.admin-excel :is(button, .button) { width: 100%; min-width: 0; height: 46px; padding: 4px 6px; text-align: center; line-height: 1.2; }
+.admin-excel-help { margin-top: 8px; font-size: .875rem; }
+@media (max-width: 1080px) {
+  .admin-excel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-excel label { grid-column: 1 / -1; }
+}
+@media (max-width: 540px) {
+  .upload-fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .upload-footer > .permission { width: 100%; }
+  .upload-footer > .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .upload-footer .actions > * { width: 100%; }
+}
 .admin-dialog { width: min(640px, calc(100% - 28px)); max-height: calc(100dvh - 32px); padding: 0; color: var(--ink); text-align: left; white-space: normal; }
 .admin-dialog::backdrop { background: #25131e99; }
 .admin-dialog-header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 16px 20px; background: white; border-bottom: 1px solid var(--line); }
@@ -198,20 +221,15 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
   .notification-count { position: absolute; top: -3px; left: 16px; color: white; background: #7a121d; min-width: 17px; padding: 2px 4px; border: 1px solid white; border-radius: 10px; text-align: center; font-size: .65rem; line-height: 1; }
 }
 
-.library-with-tree { display: grid; grid-template-columns: minmax(160px, 210px) minmax(0, 1fr); gap: 14px; align-items: start; }
-.folder-tree { padding: 12px; max-height: min(65vh, 520px); overflow: auto; }
-.folder-tree h2 { margin: 0 4px 8px; }
-.folder-tree ul { list-style: none; padding: 0 0 0 12px; margin: 3px 0; }
-.folder-tree > ul { padding-left: 0; }
-.folder-tree li { margin: 2px 0; }
-.folder-tree a { display: inline-block; max-width: 100%; border-radius: 6px; padding: 4px 6px; text-decoration: none; overflow-wrap: anywhere; }
+.folder-tree { margin: 3px 3px 5px 22px; }
+.folder-tree ul { list-style: none; padding-inline-start: 10px; margin: 0; border-inline-start: 1px solid var(--line); }
+.folder-tree > ul { padding: 0; border: 0; }
+.folder-tree a { display: block; border-radius: 6px; padding: 6px 8px; font-size: .875rem; text-decoration: none; overflow-wrap: anywhere; }
 .folder-tree a:hover, .folder-tree a[aria-current] { background: #f8ebd4; color: var(--accent-dark); }
 .folder-tree a[aria-current] { font-weight: 700; }
 .mobile-folders { display: none; }
 @media (max-width: 900px) {
-  .library-with-tree { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .folder-tree { display: none; }
-  .mobile-folders { display: block; min-width: 0; }
+  .mobile-folders { display: block; min-width: 0; margin-bottom: 10px; }
   .mobile-folders > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 14px; list-style: none; }
   .mobile-folders > summary::-webkit-details-marker { display: none; }
   .mobile-folder-label { display: grid; gap: 2px; min-width: 0; }

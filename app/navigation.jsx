@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FolderTree from "./folder-tree";
 
 const paths = {
   library:"M5 4h14v16H5z M9 8h6m-6 4h6m-6 4h4",
@@ -18,17 +19,27 @@ const docs = [["folders","Thư mục"],["access","Phân quyền"],["trash","Thù
 const admin = [["people","Nhân viên"],["departments","Phòng ban"],["groups","Nhóm quyền"],
   ["audit","Nhật ký"],["branding","Thương hiệu"],["smtp","Email SMTP"]];
 
-export function Navigation({role,active,unread}) {
-  const navLink = ([view,label]) => <Link href={view === "library" ? "/" : "/?view=" + view}
+function NavIcon({view}) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[view]} /></svg>;
+}
+
+export function Navigation({role,active,unread,folders,selectedFolder,search}) {
+  const navLink = ([view,label]) => <Link href={"/?view=" + view}
     key={view} className="navigation-link" aria-current={active === view ? "page" : undefined} prefetch={false}>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[view]} /></svg>
+    <NavIcon view={view} />
     <span>{label}</span>{view === "notifications" && unread > 0 && <small className="nav-unread" aria-label={`${unread} chưa đọc`}>{unread > 99 ? "99+" : unread}</small>}
   </Link>;
   const group = (label,items) => <details className="navigation-group" open={items.some(([view]) => active === view) || undefined}>
     <summary>{label}</summary>{items.map(navLink)}
   </details>;
   return <nav className="site-navigation" aria-label="Điều hướng">
-    {navLink(["library","Thư viện"])}{navLink(["notifications","Thông báo"])}
+    <details className="library-navigation" open={Boolean(selectedFolder) || undefined}>
+      <summary className="navigation-link" data-active={active === "library" ? "true" : undefined}>
+        <NavIcon view="library" /><span>Thư viện</span><span className="navigation-chevron" aria-hidden="true" />
+      </summary>
+      <FolderTree folders={folders} active={active === "library" ? selectedFolder : undefined} search={search} />
+    </details>
+    {navLink(["notifications","Thông báo"])}
     {role !== "employee" && navLink(["upload","Tải tài liệu lên"])}
     {role === "admin" && <>{group("Quản lý tài liệu",docs)}{group("Quản trị",admin)}</>}
   </nav>;

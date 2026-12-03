@@ -4,6 +4,7 @@ import MobileBar from "./mobile-bar";
 import MobileNavigation from "./mobile-navigation";
 import { Navigation } from "./navigation";
 import { unreadNotices } from "../lib/document-notices.mjs";
+import { libraryFolders } from "../lib/folders.mjs";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 export const roleLabel = role => roles[role] || role;
@@ -25,15 +26,16 @@ export function Avatar({user}) {
     <img src={`/api/avatar/${user.id}?v=${user.avatar_version}`} alt="" /> : user.display_name.slice(0,1).toUpperCase()}</span>;
 }
 
-export async function Shell({ user, title, active, children, cta, centeredBrand=false }) {
+export async function Shell({ user, title, active, children, cta, centeredBrand=false, library }) {
   if (!user) return <div className={centeredBrand ? "guest guest-signin" : "guest"}>
     {!centeredBrand && <header className="guest-head"><Brand /></header>}<main>
     {centeredBrand && <div className="signin-brand"><Brand /></div>}
     <div className={centeredBrand ? "signin-card" : undefined}>
       <header className="page-heading"><h1>{title}</h1></header>{children}
     </div></main></div>;
-  const unread = await unreadNotices(user.id);
-  const navigation = <Navigation role={user.role} active={active || "library"} unread={unread.count} />;
+  const [unread, folders] = await Promise.all([unreadNotices(user.id), library?.folders ?? libraryFolders(user)]);
+  const navigation = <Navigation role={user.role} active={active || "library"} unread={unread.count}
+    folders={folders} selectedFolder={library?.folder} search={library?.search} />;
   const account = <Link className="profile-link" href="/?view=account" prefetch={false}>
     <Avatar user={user} /><strong>{user.display_name}</strong></Link>;
   return <div className="app">
