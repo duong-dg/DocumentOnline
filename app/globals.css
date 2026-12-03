@@ -135,7 +135,13 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .page-info { margin: 0 0 16px; }
 .guest { min-height: 100vh; }
 .brand > span:last-child { white-space: normal; overflow-wrap: anywhere; }
-.brand-image { width: 38px; height: 38px; flex: none; object-fit: contain; }
+.brand-image { width: 66px; height: 50px; flex: none; object-fit: contain; }
+.guest-head .brand-image { width: 104px; height: 68px; }
+.form-card .brand-image { width: 104px; height: 68px; }
+@media (max-width: 760px) {
+  .mobile-header .brand-image { width: 64px; height: 44px; }
+  .guest-head .brand-image { width: 84px; height: 56px; }
+}
 .mobile-bar { display: none; }
 .notifications-list { list-style: none; margin: 14px 0; padding: 0; }
 .notifications-list li { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 8px 0; }
