@@ -143,6 +143,9 @@ td.date { white-space: nowrap; }
 .admin-list > details { padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
 .admin-list > details > form, .admin-list > details > div { margin-top: 12px; }
 summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
+.admin-action > summary { padding: 9px 0; font-weight: 650; }
+.admin-action.form-card { padding-block: 8px; }
+.admin-action-body { margin-block: 8px; }
 .danger { color: #8c2633; border-color: #ddadb5; }
 .page-info { margin: 0 0 16px; }
 .guest { min-height: 100vh; }
@@ -255,11 +258,11 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 .department-tree { list-style: none; padding-inline-start: 0; margin-block: 0; }
 .department-tree .department-tree { padding-inline-start: clamp(7px,2vw,16px); border-inline-start: 1px solid var(--line); }
 .department-tree li { padding: 6px 0; }
-.department-tree summary { padding: 5px 0; font-weight: 650; }
-.department-edit > summary > span { margin-inline-start: 8px; color: var(--accent); font-size: .8125rem; }
+.department-edit > summary { padding: 8px 0; font-weight: 650; }
+.department-edit > .admin-action { margin-inline-start: 16px; }
 .department-edit .danger { padding: 5px 10px; }
 .department-edit .muted { font-size: .8125rem; }
-.department-edit > form { margin-bottom: 10px; }
+.department-edit .admin-action-body > form { margin-bottom: 10px; }
 .catalog-delete summary::-webkit-details-marker { display: none; }
 .member-filters.settings { grid-template-columns: repeat(auto-fit,minmax(min(100%,145px),1fr)); gap: 8px; }
 .member-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-block: 10px; }

@@ -21,9 +21,9 @@ export default async function DocumentPage({ params }) {
         <strong>Phiên bản {version.version}</strong><small>{size(version.bytes)} · {day(version.uploaded_at)}</small>
       </div><FileLinks document={docId} current={version} /></div>)}
     </div></section>
-    {canUpload(user) && (user.role === "admin" || user.id === records[0].created_by) && <section className="card form-card">
-      <h2>Tải phiên bản mới</h2><form action={action("version")} method="post" encType="multipart/form-data" className="stack">
+    {canUpload(user) && (user.role === "admin" || user.id === records[0].created_by) && <details className="card form-card admin-action">
+      <summary>Tải phiên bản mới</summary><form action={action("version")} method="post" encType="multipart/form-data" className="stack admin-action-body">
         <input type="hidden" name="document" value={docId} /><FileInput /><button className="primary">Lưu phiên bản mới</button>
-      </form></section>}
+      </form></details>}
   </Shell>;
 }
