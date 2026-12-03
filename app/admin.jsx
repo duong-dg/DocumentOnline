@@ -2,6 +2,7 @@ import { action, Checks, day, Options, Permissions, roleLabel } from "./ui";
 import { rows } from "../lib/current";
 import { branding } from "../lib/branding.mjs";
 import { readBatch } from "../lib/employees.mjs";
+import LogoInput from "./logo-input";
 
 const employeeOptions = () => rows("SELECT id, display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name");
 const groupsOptions = () => rows("SELECT id,name FROM access_groups ORDER BY name");
@@ -147,7 +148,7 @@ async function brandSettings(user,params) {
     <form className="stack" action={action("branding")} method="post" encType="multipart/form-data">
       <label>Tên hiển thị<input name="name" required maxLength={100} defaultValue={brand.name} /></label>
       {brand.logo && <img src={brand.logo} className="brand-image" alt="Logo hiện tại" referrerPolicy="no-referrer" />}
-      <label>Logo mới<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" /></label>
+      <LogoInput />
       <label className="permission"><input type="checkbox" name="remove" /> Dùng lại logo cấu hình hoặc biểu tượng mặc định</label>
       <button className="primary">Lưu thương hiệu</button>
     </form></section>;
