@@ -228,6 +228,11 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 .department-tree .department-tree { padding-inline-start: clamp(7px,2vw,16px); border-inline-start: 1px solid var(--line); }
 .department-tree li { padding: 6px 0; }
 .department-tree summary { padding: 5px 0; font-weight: 650; }
+.department-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 7px 12px; }
+.department-row > details:first-child { flex: 1 1 125px; min-width: 0; }
+.department-row .danger { padding: 5px 10px; }
+.department-row .muted { font-size: .8125rem; }
+.catalog-delete summary::-webkit-details-marker { display: none; }
 .member-filters.settings { grid-template-columns: repeat(auto-fit,minmax(min(100%,145px),1fr)); gap: 8px; }
 .member-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-block: 10px; }
 .member-list { max-height: 330px; overflow: auto; scrollbar-gutter: stable; }

@@ -15,9 +15,10 @@ const field = (name, label) => <label>{label}<input name={name} required maxLeng
 const smallForm = (route, name, label, button) => <form method="post" action={action(route)} className="stack">
   {field(name, label)}<button className="primary">{button}</button></form>;
 
-function DeleteCatalog({kind,record,label,blocked}) {
-  if (blocked) return <p className="muted">{blocked}</p>;
-  return <details className="danger-box"><summary>Xóa {label}</summary>
+function DeleteCatalog({kind,record,label,blocked,visible=false}) {
+  if (blocked) return <div>{visible && <button className="danger compact" type="button" disabled>Xóa {label}</button>}
+    <p className="muted">{blocked}</p></div>;
+  return <details className={visible ? "catalog-delete" : "danger-box"}><summary className={visible ? "button danger compact" : undefined}>Xóa {label}</summary>
     <form action={action("catalog-delete")} method="post" className="stack notice-form">
       <input type="hidden" name="kind" value={kind} /><input type="hidden" name="record" value={record} />
       <label><input type="checkbox" name="confirmed" required /> Xác nhận xóa {label} này</label><button className="danger">Xóa</button>
@@ -91,7 +92,7 @@ async function departments() {
   function branch(parent) {
     const nodes = children.get(parent);
     if (!nodes) return null;
-    return <ul className="department-tree">{nodes.map(department => <li key={department.id}><details>
+    return <ul className="department-tree">{nodes.map(department => <li key={department.id}><div className="department-row"><details>
       <summary>{department.name}</summary>
       <form className="stack inline-form" action={action("department")} method="post">
         <input type="hidden" name="department" value={department.id} />
@@ -100,9 +101,9 @@ async function departments() {
           data={entries.filter(item => !item.ancestors.includes(department.id)).map(item => ({id:item.id,name:item.path}))} />
         <button>Lưu phòng ban</button>
       </form>
-      <DeleteCatalog kind="departments" record={department.id} label="phòng ban" blocked={children.has(department.id) ? "Chuyển hoặc xóa các cấp dưới trước." :
+    </details><DeleteCatalog kind="departments" record={department.id} label="phòng ban" visible blocked={children.has(department.id) ? "Chuyển hoặc xóa các cấp dưới trước." :
         department.used && "Gỡ hoặc chuyển nhân viên trước khi xóa."} />
-    </details>{branch(department.id)}</li>)}</ul>;
+    </div>{branch(department.id)}</li>)}</ul>;
   }
   return <div className="settings"><section className="card form-card"><h2>Tạo phòng ban</h2>
     <form className="stack" action={action("department")} method="post">{field("name","Tên phòng ban")}
