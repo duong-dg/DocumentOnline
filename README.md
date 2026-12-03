@@ -20,7 +20,7 @@ Cài [Docker Engine và Compose plugin cho Ubuntu](https://docs.docker.com/engin
 Từ thư mục gốc của repo, kiểm tra ổ dữ liệu đã mount đúng chỗ bằng `findmnt` trước khi tạo thư mục PostgreSQL. Ví dụ với đường dẫn mặc định:
 
 ```bash
-sudo mkdir -p /srv/document-online-new/postgres
+sudo mkdir -p /srv/document-online/postgres
 test -e .env || install -m 0600 .env.example .env
 nano .env
 ```
@@ -31,7 +31,7 @@ nano .env
 APP_BIND_IP=172.16.120.6
 APP_PORT=3100
 PUBLIC_URL=https://tailieu.congty.vn
-POSTGRES_DATA_DIR=/srv/document-online-new/postgres
+POSTGRES_DATA_DIR=/srv/document-online/postgres
 POSTGRES_PASSWORD=THAY_BANG_CHUOI_NGAU_NHIEN_1
 APP_DB_PASSWORD=THAY_BANG_CHUOI_NGAU_NHIEN_2
 ```

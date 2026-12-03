@@ -1,4 +1,4 @@
-name: document-online-new
+name: document-online
 
 x-db-env: &db-env
   PGHOST: db
@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
   migrate:
     build: .
-    image: document-online-new:local
+    image: document-online:local
     command: ["sh", "-ec", "npm run db:migrate && node scripts/provision-runtime.mjs"]
     environment:
       <<: *db-env
@@ -37,7 +37,7 @@ services:
       db:
         condition: service_healthy
   app:
-    image: document-online-new:local
+    image: document-online:local
     environment:
       <<: *db-env
       PGUSER: document_runtime
