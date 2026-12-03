@@ -4,6 +4,7 @@ import { cookieName, login, logout, origin, secure, sessionAge, sessionUser, cha
 import { actions, AppError, limit } from "../../../../lib/manage.mjs";
 import { importEmployees, stageEmployees } from "../../../../lib/employees.mjs";
 import { saveBranding } from "../../../../lib/save-branding.mjs";
+import { inboxAction } from "../../../../lib/inbox.mjs";
 
 const smallLimit = 256 * 1024;
 const multipartLimit = limit + 64 * 1024;
@@ -78,6 +79,12 @@ export async function POST(request, { params }) {
       return redirect(changed ? "/" : "/?error=password");
     }
     if (user.must_change_password) return status(403,"Cần đổi mật khẩu tạm.");
+    if (["notification-send","notification-read","notification-unread","notification-read-all"].includes(action)) {
+      if (action === "notification-send" && user.role !== "admin") return status(403,"Bạn không có quyền gửi thông báo.");
+      const form = await body(request,smallLimit);
+      if (!form) return status(413,"Biểu mẫu vượt giới hạn.");
+      return redirect(await inboxAction(user,action,form));
+    }
     if (["branding","employee-preview","employee-import"].includes(action)) {
       if (user.role !== "admin") return status(403,"Bạn không có quyền thực hiện thao tác này.");
       const form = await body(request,1100 * 1024);

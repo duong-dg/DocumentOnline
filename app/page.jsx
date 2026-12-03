@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { action, day, FileInput, FileLinks, Login, Options, Shell, size } from "./ui";
 import { adminPages } from "./admin";
+import { Account, Notifications, Tasks } from "./inbox";
 import { canUpload, folderAccess, rows, viewer } from "../lib/current";
 import { id } from "../lib/manage.mjs";
 
@@ -20,6 +21,9 @@ export default async function Page({ searchParams }) {
       <button className="primary">Lưu mật khẩu</button>
     </form></Shell>;
   const view = scalar(parameters.view);
+  if (view === "notifications") return <Shell user={user} title="Thông báo" active={view}><Notifications user={user} parameters={parameters} /></Shell>;
+  if (view === "tasks") return <Shell user={user} title="Tác vụ" active={view}><Tasks user={user} /></Shell>;
+  if (view === "account") return <Shell user={user} title="Tài khoản" active={view}><Account user={user} /></Shell>;
   if (user.role === "admin" && Object.hasOwn(adminPages, view)) {
     return <Shell user={user} title={titles[view]} active={view}>{await adminPages[view](user,parameters)}</Shell>;
   }

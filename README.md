@@ -131,3 +131,9 @@ docker compose build migrate &&
 docker compose run --rm --no-deps -T migrate &&
 docker compose up -d --no-deps --force-recreate app
 ```
+
+### Thông báo và danh mục
+
+Trên điện thoại, thanh dưới cùng mở Thư viện, Thông báo, Tác vụ và Tài khoản. Trong **Thông báo**, quản trị viên chọn nhân viên nhận tin. Số chưa đọc trên điện thoại cập nhật khi mở trang và tối đa khoảng 30 giây khi trang đang mở. Mỗi người nhận có trạng thái đọc riêng.
+
+Quản trị viên có thể xóa thư mục, phòng ban và nhóm quyền sau khi gỡ liên kết. Dời tài liệu trong **Phân quyền** hoặc **Thùng rác**, gỡ quyền ở trang thư mục, chuyển nhân viên trong **Nhân viên** và gỡ thành viên cũng như quyền được cấp cho nhóm trước khi xóa nhóm.

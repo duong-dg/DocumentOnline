@@ -9,11 +9,20 @@ const field = (name, label) => <label>{label}<input name={name} required maxLeng
 const smallForm = (route, name, label, button) => <form method="post" action={action(route)} className="stack">
   {field(name, label)}<button className="primary">{button}</button></form>;
 
+function DeleteCatalog({kind,record,label,blocked}) {
+  if (blocked) return <p className="muted">{blocked}</p>;
+  return <details className="danger-box"><summary>Xóa {label}</summary>
+    <form action={action("catalog-delete")} method="post" className="stack notice-form">
+      <input type="hidden" name="kind" value={kind} /><input type="hidden" name="record" value={record} />
+      <label><input type="checkbox" name="confirmed" required /> Xác nhận xóa {label} này</label><button className="danger">Xóa</button>
+    </form></details>;
+}
+
 async function people(user, params) {
   const [employees, departments] = await Promise.all([
     rows(`SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, d.name AS department
       FROM employees e LEFT JOIN departments d ON d.id=e.department_id ORDER BY e.username`),
-    rows("SELECT id,name FROM departments ORDER BY name")
+    rows("SELECT d.id,d.name,EXISTS(SELECT 1 FROM employees e WHERE e.department_id=d.id) AS used FROM departments d ORDER BY d.name")
   ]);
   const token = typeof params.batch === "string" ? params.batch : "";
   const batch = await readBatch(user,token);
@@ -38,65 +47,82 @@ async function people(user, params) {
       <button className="primary">Tạo tài khoản</button>
     </form></section><section className="card form-card"><h2>Phòng ban</h2>
       {smallForm("department","name","Tên phòng ban","Tạo phòng ban")}
-      {departments.length > 0 && <ul>{departments.map(dep => <li key={dep.id}>{dep.name}</li>)}</ul>}
+      {departments.length > 0 && <ul className="item-list">{departments.map(dep => <li key={dep.id}>{dep.name}
+        <DeleteCatalog kind="people" record={dep.id} label="phòng ban" blocked={dep.used && "Gỡ hoặc chuyển nhân viên trước khi xóa."} />
+      </li>)}</ul>}
     </section></div>
     <section className="card form-card"><h2>Nhân viên</h2><div className="admin-list">{employees.map(employee => <details key={employee.id}>
       <summary>{employee.display_name} · {employee.username}</summary><div><p>{roleLabel(employee.role)} · {employee.department || "Chưa gán phòng ban"} · {employee.active ? "Hoạt động" : "Đã khóa"}</p>{employee.email && <p>{employee.email}</p>}</div>
-      {employee.role !== "admin" && <form action={action("employee-update")} method="post" className="stack">
+      <form action={action("employee-update")} method="post" className="stack">
         <input type="hidden" name="employee" value={employee.id} />
         <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} initial={employee.department_id} />
         <label>Email<input name="email" type="email" defaultValue={employee.email || ""} maxLength={254} /></label>
-        <label>Mật khẩu mới<input name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" /></label>
-        <label className="permission"><input type="checkbox" name="active" defaultChecked={employee.active} />Cho phép đăng nhập</label>
+        {employee.role !== "admin" && <><label>Mật khẩu mới<input name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" /></label>
+        <label className="permission"><input type="checkbox" name="active" defaultChecked={employee.active} />Cho phép đăng nhập</label></>}
         <button>Lưu tài khoản</button>
-      </form>}
+      </form>
     </details>)}</div></section></>;
 }
 
 async function groups() {
   const [available, employees] = await Promise.all([
-    rows(`SELECT g.id,g.name,ARRAY(SELECT employee_id FROM group_members m WHERE m.group_id=g.id) AS employees
+    rows(`SELECT g.id,g.name,ARRAY(SELECT employee_id FROM group_members m WHERE m.group_id=g.id) AS employees,
+      EXISTS(SELECT 1 FROM document_group_access a WHERE a.group_id=g.id UNION ALL SELECT 1 FROM folder_group_access a WHERE a.group_id=g.id) AS granted
       FROM access_groups g ORDER BY g.name`), employeeOptions()]);
   return <div className="settings"><section className="card form-card"><h2>Tạo nhóm quyền</h2>{smallForm("group","name","Tên nhóm","Tạo nhóm")}</section>
     <section className="card form-card"><h2>Thành viên nhóm</h2><div className="admin-list">{available.map(group => <details key={group.id}>
       <summary>{group.name}</summary><form action={action("group")} method="post" className="stack">
         <input type="hidden" name="group" value={group.id} /><Checks label="Thành viên" name="employee" values={employees} enabled={group.employees} />
         <button>Lưu thành viên</button>
-      </form></details>)}</div>{!available.length && <p className="muted">Chưa có nhóm quyền.</p>}</section></div>;
+      </form><DeleteCatalog kind="groups" record={group.id} label="nhóm quyền" blocked={(group.employees.length > 0 || group.granted) && "Gỡ thành viên và quyền được cấp trước khi xóa."} />
+      </details>)}</div>{!available.length && <p className="muted">Chưa có nhóm quyền.</p>}</section></div>;
 }
 
 async function folders() {
   const [available, people, groups] = await Promise.all([
     rows(`SELECT f.id,f.name, ARRAY(SELECT employee_id FROM folder_access a WHERE a.folder_id=f.id) AS employees,
-      ARRAY(SELECT group_id FROM folder_group_access a WHERE a.folder_id=f.id) AS groups FROM folders f ORDER BY name`),
+      ARRAY(SELECT group_id FROM folder_group_access a WHERE a.folder_id=f.id) AS groups,
+      EXISTS(SELECT 1 FROM documents d WHERE d.folder_id=f.id) AS has_documents FROM folders f ORDER BY name`),
     employeeOptions(), groupsOptions()]);
   return <div className="settings"><section className="card form-card"><h2>Tạo thư mục</h2>{smallForm("folder","name","Tên thư mục","Tạo thư mục")}</section>
     <section className="card form-card"><h2>Quyền và tên thư mục</h2><div className="admin-list">{available.map(folder => <details key={folder.id}>
       <summary>{folder.name}</summary><form className="inline-form" action={action("folder")} method="post">
         <input type="hidden" name="folder" value={folder.id} /><label>Tên thư mục<input name="name" defaultValue={folder.name} required maxLength={120} /></label><button>Đổi tên</button>
-      </form><Permissions kind="folder" target={folder} people={people} groups={groups} /></details>)}</div>
+      </form><Permissions kind="folder" target={folder} people={people} groups={groups} />
+      <DeleteCatalog kind="folders" record={folder.id} label="thư mục" blocked={(folder.has_documents || folder.employees.length > 0 || folder.groups.length > 0) && "Dời tài liệu ra khỏi thư mục và gỡ quyền trước khi xóa."} />
+      </details>)}</div>
       {!available.length && <p className="muted">Chưa có thư mục.</p>}</section></div>;
 }
 
+function MoveDocument({document,folders,trash}) {
+  return <form action={action("document-move")} method="post" className="inline-form">
+    <input type="hidden" name="document" value={document.id} />{trash && <input type="hidden" name="from" value="trash" />}
+    <Options label="Thư mục" name="folder" blank="Không phân thư mục" data={folders} initial={document.folder_id} />
+    <button>Lưu vị trí</button>
+  </form>;
+}
+
 async function access(user) {
-  const [documents, people, groups] = await Promise.all([
-    rows(`SELECT d.id, CASE WHEN can_view_document($1,d.id) THEN title END AS title,
+  const [documents, people, groups, folders] = await Promise.all([
+    rows(`SELECT d.id,d.folder_id, CASE WHEN can_view_document($1,d.id) THEN title END AS title,
       ARRAY(SELECT employee_id FROM document_access a WHERE a.document_id=d.id) AS employees,
       ARRAY(SELECT group_id FROM document_group_access a WHERE a.document_id=d.id) AS groups
-      FROM documents d WHERE trashed_at IS NULL ORDER BY id DESC`, [user.id]), employeeOptions(), groupsOptions()]);
+      FROM documents d WHERE trashed_at IS NULL ORDER BY id DESC`, [user.id]), employeeOptions(), groupsOptions(), rows("SELECT id,name FROM folders ORDER BY name")]);
   return <section className="card form-card"><p className="muted">Quyền trực tiếp và quyền từ thư mục hoặc nhóm cùng có hiệu lực.</p>
     {!documents.length && <p className="muted">Chưa có tài liệu.</p>}
     <div className="admin-list">{documents.map(doc => <details key={doc.id}><summary>{doc.title || "Hồ sơ #" + doc.id}</summary>
+      <MoveDocument document={doc} folders={folders} />
       <Permissions kind="document" target={doc} people={people} groups={groups} />
       <form action={action("trash")} method="post"><input type="hidden" name="document" value={doc.id} /><button className="danger">Đưa vào thùng rác</button></form>
     </details>)}</div></section>;
 }
 
 async function trash() {
-  const documents = await rows("SELECT id, trashed_at FROM documents WHERE trashed_at IS NOT NULL ORDER BY trashed_at DESC");
-  return <section className="card form-card">{documents.length ? <div className="admin-list">{documents.map(doc => <form key={doc.id} className="inline-form" action={action("trash")} method="post">
+  const [documents,folders] = await Promise.all([rows("SELECT id,folder_id,trashed_at FROM documents WHERE trashed_at IS NOT NULL ORDER BY trashed_at DESC"),rows("SELECT id,name FROM folders ORDER BY name")]);
+  return <section className="card form-card">{documents.length ? <div className="admin-list">{documents.map(doc => <details key={doc.id}><summary>Hồ sơ #{doc.id} · {day(doc.trashed_at)}</summary>
+    <form className="inline-form" action={action("trash")} method="post">
     <input type="hidden" name="document" value={doc.id} /><input type="hidden" name="restore" value="1" />
-    <span>Hồ sơ #{doc.id} · {day(doc.trashed_at)}</span><button>Khôi phục</button></form>)}</div> : <p>Thùng rác trống.</p>}</section>;
+    <button>Khôi phục</button></form><MoveDocument document={doc} folders={folders} trash /></details>)}</div> : <p>Thùng rác trống.</p>}</section>;
 }
 
 const events = {
@@ -104,7 +130,8 @@ const events = {
   folder_rename:"Đổi tên thư mục", folder_create:"Tạo thư mục", department_create:"Tạo phòng ban", employee_create:"Tạo tài khoản",
   employee_update:"Cập nhật tài khoản", group_members:"Đổi thành viên nhóm", group_create:"Tạo nhóm", folder_permissions:"Cấp quyền thư mục",
   document_permissions:"Cấp quyền tài liệu", trash:"Đưa vào thùng rác", restore:"Khôi phục",
-  employee_import:"Nhập nhân viên", branding_update:"Đổi thương hiệu", password_change:"Đổi mật khẩu tạm"
+  employee_import:"Nhập nhân viên", branding_update:"Đổi thương hiệu", password_change:"Đổi mật khẩu tạm",
+  notification_send:"Gửi thông báo", folder_delete:"Xóa thư mục", group_delete:"Xóa nhóm quyền", department_delete:"Xóa phòng ban", document_move:"Chuyển thư mục"
 };
 async function audit() {
   const recent = await rows(`SELECT a.id, a.action, a.document_id, a.occurred_at, host(a.client_ip) AS ip, e.username FROM audit_events a

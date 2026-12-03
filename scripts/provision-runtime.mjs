@@ -25,10 +25,13 @@ try {
       GRANT UPDATE ON branding_settings, employee_imports TO document_runtime;
       GRANT UPDATE (name) ON folders TO document_runtime;
       GRANT UPDATE (trashed_at) ON documents TO document_runtime;
+      GRANT UPDATE (folder_id) ON documents TO document_runtime;
+      GRANT SELECT, INSERT ON notifications TO document_runtime;
+      GRANT UPDATE (read_at) ON notifications TO document_runtime;
       GRANT UPDATE (id) ON folders, documents, access_groups TO document_runtime;
       GRANT UPDATE ON login_attempts TO document_runtime;
       GRANT DELETE ON sessions, login_attempts, document_access, document_group_access,
-        folder_access, folder_group_access, group_members, employee_imports TO document_runtime;
+        folder_access, folder_group_access, group_members, employee_imports, folders, departments, access_groups TO document_runtime;
       GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO document_runtime;
       GRANT EXECUTE ON FUNCTION can_view_document(bigint,bigint) TO document_runtime;
     `);

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { branding } from "../lib/branding.mjs";
-import MobileMenu from "./mobile-menu";
+import MobileBar from "./mobile-bar";
+import { query } from "../lib/db.mjs";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 const nav = [["library","Thư viện","▤"],["upload","Tải tài liệu lên","+"],["folders","Thư mục","▱"],
@@ -19,10 +20,12 @@ async function Brand() {
   </Link>;
 }
 
-export function Shell({ user, title, active, children, cta }) {
+export async function Shell({ user, title, active, children, cta }) {
   if (!user) return <div className="guest"><header className="guest-head"><Brand /></header><main>
     <header className="page-heading"><h1>{title}</h1></header>{children}</main></div>;
-  const navigation = <nav aria-label="Điều hướng">{nav.map(([view,label,glyph], index) => {
+  const { rows:[unread] } = await query("SELECT count(*)::int AS count FROM notifications WHERE recipient_id=$1 AND read_at IS NULL",[user.id]);
+  const navigation = <nav aria-label="Điều hướng"><Link href="/?view=notifications" prefetch={false} aria-current={active === "notifications" ? "page" : undefined}>
+    <span aria-hidden="true">♧</span>Thông báo{unread.count ? ` (${unread.count})` : ""}</Link>{nav.map(([view,label,glyph], index) => {
       if ((index === 1 && user.role === "employee") || (index > 1 && user.role !== "admin")) return null;
       return <Link key={view} href={view === "library" ? "/" : "/?view=" + view}
         aria-current={active === view ? "page" : undefined} prefetch={false}><span aria-hidden="true">{glyph}</span>{label}</Link>;
@@ -33,8 +36,9 @@ export function Shell({ user, title, active, children, cta }) {
     </div>;
   return <div className="app">
     <aside className="sidebar"><Brand />{navigation}{account}</aside>
-    <header className="mobile-header"><Brand /><MobileMenu>{navigation}{account}</MobileMenu></header>
+    <header className="mobile-header"><Brand /></header>
     <main><header className="page-heading"><h1>{title}</h1>{cta}</header>{children}</main>
+    <MobileBar active={active || "library"} initialCount={unread.count} />
   </div>;
 }
 

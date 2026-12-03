@@ -1,0 +1,46 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+
+const items = [
+  { key:"library", label:"Thư viện", url:"/", path:"M4 3h16v18H4z M8 7h8m-8 4h8m-8 4h5" },
+  { key:"notifications", label:"Thông báo", url:"/?view=notifications", path:"M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10z M10 22h4" },
+  { key:"tasks", label:"Tác vụ", url:"/?view=tasks", path:"M8 4H4v6h6V6m4-2h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z M6 6l2 2 4-5" },
+  { key:"account", label:"Tài khoản", url:"/?view=account", path:"M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-1a8 6 0 0 1 16 0v1" }
+];
+
+export default function MobileBar({active,initialCount}) {
+  const [count,setCount] = useState(initialCount);
+  useEffect(() => setCount(initialCount),[initialCount]);
+  useEffect(() => {
+    const stop = new AbortController();
+    const refresh = async () => {
+      if (document.hidden || window.innerWidth > 760) return;
+      try {
+        const response = await fetch("/api/notifications/unread",{signal:stop.signal,cache:"no-store"});
+        if (response.ok && !stop.signal.aborted) setCount((await response.json()).count);
+      } catch {}
+    };
+    const timer = setInterval(refresh,30000);
+    document.addEventListener("visibilitychange",refresh);
+    window.addEventListener("focus",refresh);
+    return () => {
+      stop.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange",refresh);
+      window.removeEventListener("focus",refresh);
+    };
+  },[]);
+  return <nav aria-label="Điều hướng điện thoại" className="mobile-bar">
+    {items.map(item => <Link key={item.key} href={item.url} prefetch={false}
+      aria-current={active === item.key ? "page" : undefined}
+      aria-label={item.key === "notifications" && count ? `Thông báo, ${count} chưa đọc` : undefined}>
+      <span className="mobile-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item.path} /></svg>
+        {item.key === "notifications" && count > 0 && <span className="notification-count" aria-hidden="true">{count > 99 ? "99+" : count}</span>}
+      </span>
+      <span>{item.label}</span>
+    </Link>)}
+  </nav>;
+}
