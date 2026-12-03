@@ -8,8 +8,7 @@ import { secure } from "../lib/auth.mjs";
 import { canUpload, folderAccess, rows, viewer } from "../lib/current";
 import { id } from "../lib/manage.mjs";
 import { folderPaths, libraryFolders } from "../lib/folders.mjs";
-import MobileFolders from "./mobile-folders";
-import FolderTree from "./folder-tree";
+import FolderStrip from "./folder-strip";
 
 export const dynamic = "force-dynamic";
 const titles = { upload:"Tải tài liệu lên", people:"Nhân viên", departments:"Phòng ban", groups:"Nhóm quyền", folders:"Thư mục",
@@ -59,7 +58,7 @@ export default async function Page({ searchParams }) {
   const folder = id(scalar(parameters.folder));
   const [documents, folders] = await Promise.all([
     rows(`${folderPaths}, term AS (SELECT ${searchText("$3::text")} AS needle)
-      SELECT d.id,d.title,d.created_by,f.path AS folder,v.file_name,v.media_type,v.uploaded_at,v.bytes
+      SELECT d.id,d.title,d.created_by,v.file_name,v.media_type,v.uploaded_at,v.bytes
       FROM documents d LEFT JOIN folder_paths f ON d.folder_id=f.id JOIN LATERAL (
         SELECT version,file_name,media_type,uploaded_at,octet_length(file_content) AS bytes
         FROM document_versions WHERE document_id=d.id ORDER BY version DESC LIMIT 1
@@ -70,22 +69,19 @@ export default async function Page({ searchParams }) {
   ]);
   return <Shell user={user} title="Thư viện tài liệu" active="library"
     cta={canUpload(user) ? <Link className="primary button" href="/?view=upload">Tải tài liệu lên</Link> : null}>
-    <div className={folders.length ? "library-with-tree" : undefined}>
-      {folders.length > 0 && <>
-        <FolderTree folders={folders} active={folder} search={search} />
-        <MobileFolders key={folder || "root"} folders={folders} active={folder} search={search} />
-      </>}
+    {folders.length > 0 && <FolderStrip folders={folders} active={folder} search={search} />}
     <section className="card library" aria-label="Danh sách tài liệu"><div className="library-tools">
-      <form method="get" action="/" className="filters"><label className="search-input"><span className="sr-only">Tìm tài liệu</span>
-        <input type="search" name="q" maxLength={200} placeholder="Tìm theo tiêu đề hoặc tên tệp" defaultValue={search} /></label>
-        {folders.length > 0 && <select name="folder" aria-label="Lọc theo thư mục" defaultValue={folder || ""}>
+      <form method="get" action="/" className="filters">
+        <select name="folder" aria-label="Lọc theo thư mục" defaultValue={folder || ""}>
           <option value="">Tất cả thư mục</option>
           {folders.map(entry => <option key={entry.id} value={entry.id}>{entry.path}</option>)}
-        </select>}
+        </select>
+        <label className="search-input"><span className="sr-only">Tìm tài liệu</span>
+          <input type="search" name="q" maxLength={200} placeholder="Tìm theo tiêu đề hoặc tên tệp" defaultValue={search} /></label>
         <button>Tìm kiếm</button>{(search || folder) && <Link className="reset" href="/">Xóa bộ lọc</Link>}
       </form><p className="result-count">{documents.length}{documents.length === 200 ? " tài liệu đang hiển thị" : " tài liệu"}</p>
     </div>{documents.length ? <div className="table-scroll"><table><thead><tr><th scope="col">Tài liệu</th>
-      <th scope="col" className="metadata">Thư mục</th><th scope="col" className="metadata">Cập nhật</th><th scope="col"><span className="sr-only">Thao tác</span></th>
+      <th scope="col" className="metadata">Cập nhật</th><th scope="col"><span className="sr-only">Thao tác</span></th>
     </tr></thead><tbody>{documents.map(doc => {
       const pdf = doc.media_type === "application/pdf";
       const admin = user.role === "admin";
@@ -95,7 +91,7 @@ export default async function Page({ searchParams }) {
           {doc.file_name.split(".").at(-1).toUpperCase()}</span><div className="file-title">
           <a className="library-open" href={fileAddress(doc.id)} target={pdf ? "_blank" : undefined} rel={pdf ? "noopener" : undefined}>{doc.title}</a>
           <small>{size(doc.bytes)}</small>
-        </div></div></td><td className="metadata">{doc.folder || "—"}</td><td className="metadata">{day(doc.uploaded_at)}</td>
+        </div></div></td><td className="metadata">{day(doc.uploaded_at)}</td>
         <td><div className="actions library-row-actions">
           <a className="button secondary compact" href={fileAddress(doc.id,{download:true})}>Tải xuống</a>
           {(admin || canReplace) && <Link className="button secondary compact" href={"/documents/" + doc.id} prefetch={false}>{admin ? "Lịch sử" : "Cập nhật tệp"}</Link>}
@@ -104,6 +100,5 @@ export default async function Page({ searchParams }) {
     })}</tbody></table></div> :
       <div className="empty"><h2>{search || folder ? "Không tìm thấy tài liệu" : "Chưa có tài liệu"}</h2>
       <p>{search || folder ? "Thử đổi từ khóa hoặc thư mục." : "Tài liệu được cấp quyền sẽ xuất hiện tại đây."}</p></div>}</section>
-    </div>
   </Shell>;
 }

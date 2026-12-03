@@ -2,13 +2,14 @@
 
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
+import AdminDialog from "./admin-dialog";
 
-export default function NotificationItem({id, read, title, metadata, body, documentUrl}) {
+export default function NotificationItem({id, title, metadata, body, documentUrl}) {
   const router = useRouter();
   const updating = useRef(false);
 
   async function markRead() {
-    if (read || updating.current) return;
+    if (updating.current) return;
     updating.current = true;
     try {
       const response = await fetch("/api/action/notification-read", {
@@ -24,18 +25,16 @@ export default function NotificationItem({id, read, title, metadata, body, docum
     }
   }
 
-  return <li className={read ? "" : "unread"}>
-    <details onToggle={event => { if (event.currentTarget.open) void markRead(); }}>
-      <summary><strong>{title}</strong>{!read && <span className="unread-label">Chưa đọc</span>}</summary>
-      <p>{body}</p>
-    </details>
+  return <li className="unread">
+    <strong>{title}</strong>
     <small>{metadata}</small>
     <div className="actions notice-item-actions">
-      {documentUrl && <a className="button secondary compact" href={documentUrl} target="_blank" rel="noopener"
-        onClick={() => void markRead()} onAuxClick={event => { if (event.button === 1) void markRead(); }}>Mở tài liệu</a>}
-      <form method="post" action={read ? "/api/action/notification-unread" : "/api/action/notification-read"}>
+      {documentUrl ? <a className="button secondary compact" href={documentUrl} target="_blank" rel="noopener"
+        onClick={() => void markRead()} onAuxClick={event => { if (event.button === 1) void markRead(); }}>Mở tài liệu</a> :
+        <AdminDialog label="Xem thông báo" title={title} context={metadata} onClose={markRead}><p>{body}</p></AdminDialog>}
+      <form method="post" action="/api/action/notification-read">
         <input type="hidden" name="notification" value={id} />
-        <button className="compact">{read ? "Đánh dấu chưa đọc" : "Đánh dấu đã đọc"}</button>
+        <button className="compact">Đánh dấu đã đọc</button>
       </form>
     </div>
   </li>;

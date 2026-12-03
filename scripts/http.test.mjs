@@ -63,7 +63,8 @@ test("Luồng cài mới: đăng nhập, ACL, nhóm, tìm kiếm, lịch sử, t
 
   await ok("permissions", {folder:"1", group:"1"}, admin);
   const folderLibrary = await html("/?folder=1&q=HO+SO+BI+MAT", reader);
-  assert.match(folderLibrary, /aria-label="Cây thư mục"/);
+  assert.match(folderLibrary, /aria-label="Thư mục tài liệu"/);
+  assert.match(folderLibrary, /class="folder-tabs"/);
   assert.match(folderLibrary, /<select name="folder" aria-label="Lọc theo thư mục"/);
   assert.match(folderLibrary, /href="\/api\/documents\/1\/file"[^>]*>Hồ sơ bí mật<\/a>/);
   const accentedFilename = await html("/?folder=1&q=m%E1%BA%ABu.pdf", reader);

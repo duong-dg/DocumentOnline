@@ -8,9 +8,9 @@ import { rows, canUpload } from "../lib/current";
 export async function Notifications({user,parameters}) {
   const page = typeof parameters.page === "string" && /^[1-9][0-9]{0,3}$/.test(parameters.page) ? Number(parameters.page) : 1;
   const [items,recipients] = await Promise.all([
-    rows(`SELECT n.id,n.title,n.body,n.created_at,n.read_at,n.document_id,e.display_name AS sender
+    rows(`SELECT n.id,n.title,n.body,n.created_at,n.document_id,e.display_name AS sender
       FROM notifications n JOIN employees e ON e.id=n.sender_id
-      WHERE n.recipient_id=$1 AND ${visibleNotice}
+      WHERE n.recipient_id=$1 AND n.read_at IS NULL AND ${visibleNotice}
       ORDER BY n.id DESC LIMIT 31 OFFSET $2`,[user.id,(page-1)*30]),
     user.role === "admin" ? rows("SELECT id,display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name") : []
   ]);
@@ -26,9 +26,9 @@ export async function Notifications({user,parameters}) {
       </form></details></section>}
     <section className="card form-card"><header className="inbox-heading"><h2>Hộp thông báo</h2>
       <form method="post" action={action("notification-read-all")}><button className="compact">Đã đọc tất cả</button></form></header>
-      {!items.length && <p className="page-info">Không có thông báo trong danh sách này.</p>}
+      {!items.length && <p className="page-info">Không có thông báo chưa đọc.</p>}
       <ul className="notifications-list">{items.slice(0,30).map(item => <NotificationItem key={item.id} id={item.id}
-        read={Boolean(item.read_at)} title={item.title} metadata={`${item.sender} · ${day(item.created_at)}`}
+        title={item.title} metadata={`${item.sender} · ${day(item.created_at)}`}
         body={item.body} documentUrl={item.document_id ? fileAddress(item.document_id) : undefined} />)}</ul>
       <div className="actions">{page>1 && <Link className="button secondary" href={url(page-1)}>Trang trước</Link>}
       {items.length>30 && <Link className="button secondary" href={url(page+1)}>Trang sau</Link>}</div>
