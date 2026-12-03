@@ -44,7 +44,6 @@ export async function Shell({ user, title, active, children, cta }) {
 
 export function Login({ error }) {
   return <Shell title="Đăng nhập">{error && <p role="alert" className="message error">Đăng nhập không thành công. Kiểm tra thông tin hoặc thử lại sau.</p>}
-    <p className="intro">Dùng tài khoản do quản trị viên cấp để vào thư viện nội bộ.</p>
     <form action={action("login")} method="post" className="stack login-form">
       <label>Tên đăng nhập<input name="username" required maxLength={40} autoComplete="username" /></label>
       <label>Mật khẩu<input name="password" type="password" required maxLength={128} autoComplete="current-password" /></label>
