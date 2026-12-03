@@ -6,7 +6,7 @@ import Link from "next/link";
 const items = [
   { key:"library", label:"Thư viện", url:"/", path:"M4 3h16v18H4z M8 7h8m-8 4h8m-8 4h5" },
   { key:"notifications", label:"Thông báo", url:"/?view=notifications", path:"M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10z M10 22h4" },
-  { key:"tasks", label:"Tác vụ", url:"/?view=tasks", path:"M8 4H4v6h6V6m4-2h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z M6 6l2 2 4-5" },
+  { key:"tasks", label:"Menu", url:"/?view=tasks", path:"M4 6h16M4 12h16M4 18h16" },
   { key:"account", label:"Tài khoản", url:"/?view=account", path:"M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-1a8 6 0 0 1 16 0v1" }
 ];
 

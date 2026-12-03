@@ -31,7 +31,7 @@ export default async function Page({ searchParams }) {
       <button className="primary">Lưu mật khẩu</button>
     </form></Shell>;
   if (view === "notifications") return <Shell user={user} title="Thông báo" active={view}><Notifications user={user} parameters={parameters} /></Shell>;
-  if (view === "tasks") return <Shell user={user} title="Tác vụ" active={view}><Tasks user={user} /></Shell>;
+  if (view === "tasks") return <Shell user={user} title="Menu" active={view}><Tasks user={user} /></Shell>;
   if (view === "account") return <Shell user={user} title="Tài khoản" active={view}><Account user={user} parameters={parameters} /></Shell>;
   if (user.role === "admin" && Object.hasOwn(adminPages, view)) {
     return <Shell user={user} title={titles[view]} active={view}>{await adminPages[view](user,parameters)}</Shell>;

@@ -213,13 +213,13 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 button:disabled { opacity: .6; cursor: not-allowed; }
 .app-workspace .back-link { margin-top: 0; }
 @media (max-width: 760px) {
-  .topbar { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); min-height: 56px; padding: 3px 10px; gap: 6px; border-bottom: 2px solid #de9314; }
+  .topbar { grid-template-columns: 48px minmax(0, 2fr) minmax(0, 1.35fr); min-height: 56px; padding: 3px 10px; gap: 8px; border-bottom: 2px solid #de9314; }
   .topbar h1 { text-align: center; }
   .top-account { display: block; min-width: 0; }
   .top-account .avatar { width: 28px; height: 28px; }
-  .top-account .profile-link { padding: 3px 0; min-height: 43px; }
+  .top-account .profile-link { flex-direction: row-reverse; padding: 3px 0; min-height: 43px; }
   .top-account .profile-link strong { font-size: .75rem; }
-  .top-logo { display: flex; justify-content: flex-end; min-width: 0; }
+  .top-logo { display: flex; justify-content: flex-start; min-width: 0; }
   .top-logo .brand-image { width: 48px; height: 34px; }
   .app-workspace > main { padding-top: 16px; }
 }

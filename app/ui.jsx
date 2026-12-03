@@ -47,7 +47,7 @@ export async function Shell({ user, title, active, children, cta, centeredBrand=
         {user.role === "admin" && <>{group("Quản lý tài liệu",documentNav)}{group("Quản trị",adminNav)}</>}
       </nav></aside>
     <div className="app-workspace"><header className="topbar">
-      <div className="top-account">{account}</div><h1>{title}</h1><span className="top-logo"><Brand iconOnly /></span>
+      <span className="top-logo"><Brand iconOnly /></span><h1>{title}</h1><div className="top-account">{account}</div>
     </header><main>{cta && <div className="workspace-actions">{cta}</div>}{children}</main></div>
     <MobileBar active={active || "library"} initialCount={unread.count} />
   </div>;
