@@ -105,7 +105,8 @@ td.date { white-space: nowrap; }
 .login-form { margin-top: 22px; }
 .login-form .primary { width: 100%; }
 .guest-signin { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: center; padding: 20px 14px; }
-.guest-signin main { width: min(100%, 440px); margin: 0; padding: clamp(24px, 6vw, 38px); }
+.guest-signin main { width: min(100%, 440px); margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.signin-card { padding: clamp(24px, 6vw, 38px); border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 14px 40px #5b0e1610; }
 .guest-signin .page-heading { justify-content: center; margin: 5px 0 0; text-align: center; }
 .guest-signin .page-heading h1 { font-size: clamp(1.65rem, 4vw, 2rem); }
 .signin-brand { display: flex; justify-content: center; text-align: center; margin-bottom: 16px; }

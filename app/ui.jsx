@@ -29,7 +29,9 @@ export async function Shell({ user, title, active, children, cta, centeredBrand=
   if (!user) return <div className={centeredBrand ? "guest guest-signin" : "guest"}>
     {!centeredBrand && <header className="guest-head"><Brand /></header>}<main>
     {centeredBrand && <div className="signin-brand"><Brand /></div>}
-    <header className="page-heading"><h1>{title}</h1></header>{children}</main></div>;
+    <div className={centeredBrand ? "signin-card" : undefined}>
+      <header className="page-heading"><h1>{title}</h1></header>{children}
+    </div></main></div>;
   const { rows:[unread] } = await query("SELECT count(*)::int AS count FROM notifications WHERE recipient_id=$1 AND read_at IS NULL",[user.id]);
   const link = ([view,label,glyph]) => <Link key={view} href={view === "library" ? "/" : "/?view=" + view}
     aria-current={active === view ? "page" : undefined} prefetch={false}><span aria-hidden="true">{glyph}</span>{label}</Link>;
