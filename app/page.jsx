@@ -43,7 +43,8 @@ export default async function Page({ searchParams }) {
       <form method="post" action={action("upload")} encType="multipart/form-data" className="stack">
         <label>Tiêu đề<input name="title" maxLength={200} required /></label>
         <Options name="folder" label="Thư mục" blank="Không phân thư mục" data={folders} />
-        <FileInput /><div className="actions"><button className="primary">Tải lên</button><Link className="button secondary" href="/">Hủy</Link></div>
+        <FileInput /><label className="permission"><input type="checkbox" name="notify" value="1" defaultChecked /> Thông báo cho người có quyền xem</label>
+        <div className="actions"><button className="primary">Tải lên</button><Link className="button secondary" href="/">Hủy</Link></div>
       </form></section></Shell>;
   }
   const search = scalar(parameters.q).trim().slice(0, 200);

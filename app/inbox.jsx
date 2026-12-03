@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { action, Avatar, Checks, day, roleLabel } from "./ui";
 import LogoInput from "./logo-input";
+import { visibleNotice } from "../lib/document-notices.mjs";
 import { rows, canUpload } from "../lib/current";
 
 export async function Notifications({user,parameters}) {
   const filter = parameters.unread === "1";
   const page = typeof parameters.page === "string" && /^[1-9][0-9]{0,3}$/.test(parameters.page) ? Number(parameters.page) : 1;
   const [items,recipients] = await Promise.all([
-    rows(`SELECT n.id,n.title,n.body,n.created_at,n.read_at,e.display_name AS sender
+    rows(`SELECT n.id,n.title,n.body,n.created_at,n.read_at,n.document_id,e.display_name AS sender
       FROM notifications n JOIN employees e ON e.id=n.sender_id
-      WHERE n.recipient_id=$1 AND (NOT $2 OR n.read_at IS NULL)
+      WHERE n.recipient_id=$1 AND (NOT $2 OR n.read_at IS NULL) AND ${visibleNotice}
       ORDER BY n.id DESC LIMIT 31 OFFSET $3`,[user.id,filter,(page-1)*30]),
     user.role === "admin" ? rows("SELECT id,display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name") : []
   ]);
@@ -30,6 +31,7 @@ export async function Notifications({user,parameters}) {
       <ul className="notifications-list">{items.slice(0,30).map(item => <li key={item.id} className={item.read_at ? "" : "unread"}>
         <strong>{item.title}</strong>{!item.read_at && <span className="unread-label">Chưa đọc</span>}
         <small>{item.sender} · {day(item.created_at)}</small><p>{item.body}</p>
+        {item.document_id && <p><Link href={"/documents/" + item.document_id} prefetch={false}>Mở tài liệu</Link></p>}
         <form method="post" action={action(item.read_at ? "notification-unread" : "notification-read")}>
           <input type="hidden" name="notification" value={item.id} /><button className="compact">{item.read_at ? "Đánh dấu chưa đọc" : "Đánh dấu đã đọc"}</button>
         </form></li>)}</ul>

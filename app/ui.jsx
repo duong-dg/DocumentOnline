@@ -3,7 +3,7 @@ import { branding } from "../lib/branding.mjs";
 import MobileBar from "./mobile-bar";
 import MobileNavigation from "./mobile-navigation";
 import { Navigation } from "./navigation";
-import { query } from "../lib/db.mjs";
+import { unreadNotices } from "../lib/document-notices.mjs";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 export const roleLabel = role => roles[role] || role;
@@ -32,7 +32,7 @@ export async function Shell({ user, title, active, children, cta, centeredBrand=
     <div className={centeredBrand ? "signin-card" : undefined}>
       <header className="page-heading"><h1>{title}</h1></header>{children}
     </div></main></div>;
-  const { rows:[unread] } = await query("SELECT count(*)::int AS count FROM notifications WHERE recipient_id=$1 AND read_at IS NULL",[user.id]);
+  const unread = await unreadNotices(user.id);
   const navigation = <Navigation role={user.role} active={active || "library"} unread={unread.count} />;
   const account = <Link className="profile-link" href="/?view=account" prefetch={false}>
     <Avatar user={user} /><strong>{user.display_name}</strong></Link>;
