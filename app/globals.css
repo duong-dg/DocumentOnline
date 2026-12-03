@@ -228,6 +228,9 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .profile-avatar .avatar, .account-identity .avatar { width: 54px; height: 54px; font-size: 1.25rem; }
 .account-identity { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
 .account-identity h2 { margin-bottom: 3px; }
+.account-action { border-top: 1px solid var(--line); }
+.account-action summary { padding: 12px 0 2px; font-weight: 650; }
+.account-action form { margin-top: 12px; }
 .return-to-login { margin-top: 12px; }
 button:disabled { opacity: .6; cursor: not-allowed; }
 .app-workspace .back-link { margin-top: 0; }

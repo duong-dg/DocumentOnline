@@ -65,23 +65,24 @@ export function Account({user,parameters}) {
   return <>
     {Object.hasOwn(saved,parameters.saved) && <p className="message success" role="status">{saved[parameters.saved]}</p>}
     {parameters.error === "password" && <p className="message error" role="alert">Kiểm tra mật khẩu hiện tại. Mật khẩu mới phải khác mật khẩu cũ và khớp với ô xác nhận.</p>}
-    <div className="settings"><section className="card form-card stack"><div className="account-identity"><Avatar user={user} />
+    <section className="card form-card stack"><div className="account-identity"><Avatar user={user} />
       <div><h2>{user.display_name}</h2><p>{user.username} · {roleLabel(user.role)}</p>
       <small>Email công ty: {user.email || "Chưa được cấp"}</small></div></div>
-      {user.can_edit_profile && <form className="stack" action={action("profile")} method="post">
+      {user.can_edit_profile && <details className="account-action"><summary>Sửa tên hiển thị</summary><form className="stack" action={action("profile")} method="post">
         <label>Họ tên hiển thị<input name="display_name" maxLength={120} defaultValue={user.display_name} required /></label><button>Lưu thông tin</button>
-      </form>}
-      <form className="stack profile-avatar" action={action("avatar")} method="post" encType="multipart/form-data">
+      </form></details>}
+      <details className="account-action"><summary>Thay ảnh đại diện</summary>
+      <form className="stack" action={action("avatar")} method="post" encType="multipart/form-data">
         <LogoInput name="avatar" label="Ảnh đại diện mới" />
         {user.avatar_version && <label className="permission"><input type="checkbox" name="remove" /> Gỡ ảnh đại diện</label>}
         <button>Lưu ảnh đại diện</button>
-      </form></section><section className="card form-card"><h2>Đổi mật khẩu</h2>
+      </form></details><details className="account-action" open={parameters.error === "password" || undefined}><summary>Đổi mật khẩu</summary>
       <form className="stack" action={action("account-password")} method="post">
         <label>Mật khẩu hiện tại<input type="password" name="current" autoComplete="current-password" maxLength={128} required /></label>
         <label>Mật khẩu mới<input type="password" name="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
         <label>Nhập lại mật khẩu<input type="password" name="repeat" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
         <button className="primary">Đổi mật khẩu</button>
-      </form></section></div>
+      </form></details></section>
     <form method="post" action={action("logout")}><button>Đăng xuất</button></form>
   </>;
 }
