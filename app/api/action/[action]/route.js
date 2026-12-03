@@ -102,6 +102,10 @@ export async function POST(request, { params }) {
       if (action === "smtp-verify") return redirect("/?view=smtp&status=" + (await verifySmtp() ? "verified" : "verify-error"));
       const form = await body(request,action === "avatar" ? 1100 * 1024 : 8192);
       if (!form) return status(413,"Dữ liệu vượt giới hạn.");
+      if (action === "profile" && !user.can_edit_profile) return status(403,"Bạn chưa có quyền tự sửa hồ sơ.");
+      if (action === "avatar" && form.has("employee") && user.role !== "admin") {
+        return status(403,"Bạn chưa có quyền đổi ảnh đại diện này.");
+      }
       if (action === "profile") return redirect(await updateProfile(user,form));
       if (action === "avatar") return redirect(await updateAvatar(user,form));
       if (action === "employee-delete") return redirect(await deleteEmployee(user,form));

@@ -65,9 +65,9 @@ export function Account({user,parameters}) {
     {parameters.error === "password" && <p className="message error" role="alert">Kiểm tra mật khẩu hiện tại. Mật khẩu mới phải khác mật khẩu cũ và khớp với ô xác nhận.</p>}
     <div className="settings"><section className="card form-card stack"><div><h2>Thông tin cá nhân</h2>
       <p>{user.username} · {roleLabel(user.role)}</p><small>Email công ty: {user.email || "Chưa được cấp"}</small></div>
-      <form className="stack" action={action("profile")} method="post">
+      {user.can_edit_profile && <form className="stack" action={action("profile")} method="post">
         <label>Họ tên hiển thị<input name="display_name" maxLength={120} defaultValue={user.display_name} required /></label><button>Lưu thông tin</button>
-      </form>
+      </form>}
       <form className="stack profile-avatar" action={action("avatar")} method="post" encType="multipart/form-data">
         <Avatar user={user} /><LogoInput name="avatar" label="Ảnh đại diện mới" />
         {user.avatar_version && <label className="permission"><input type="checkbox" name="remove" /> Gỡ ảnh đại diện</label>}

@@ -28,7 +28,7 @@ function DeleteCatalog({kind,record,label,blocked,visible=false}) {
 
 async function people(user, params) {
   const [employees, departments] = await Promise.all([
-    rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, md5(e.avatar) AS avatar_version, d.path AS department
+    rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, e.can_edit_profile, md5(e.avatar) AS avatar_version, d.path AS department
       FROM employees e LEFT JOIN department_paths d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`),
     rows(`${departmentPaths} SELECT id,path AS name FROM department_paths ORDER BY path`)
   ]);
@@ -59,6 +59,9 @@ async function people(user, params) {
       <summary>{employee.display_name} · {employee.username}</summary><div><p>{roleLabel(employee.role)} · {employee.department || "Chưa gán phòng ban"} · {employee.active ? "Hoạt động" : "Đã khóa"}</p>{employee.email && <p>{employee.email}</p>}</div>
       <form action={action("employee-update")} method="post" className="stack">
         <input type="hidden" name="employee" value={employee.id} />
+        <input type="hidden" name="profile_policy" value="1" />
+        <label>Họ tên hiển thị<input name="display_name" defaultValue={employee.display_name} required maxLength={120} /></label>
+        <label className="permission"><input type="checkbox" name="can_edit_profile" defaultChecked={employee.can_edit_profile} /> Cho phép tự đổi tên hiển thị</label>
         <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} initial={employee.department_id} />
         <label>Email<input name="email" type="email" defaultValue={employee.email || ""} maxLength={254} /></label>
         {employee.role !== "admin" && <><label>Mật khẩu mới<input name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" /></label>

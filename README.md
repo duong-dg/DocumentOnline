@@ -144,7 +144,7 @@ Trong **Thư mục**, tạo thư mục cấp ngoài như **Quyết định**. Ch
 
 ### Hồ sơ, ảnh đại diện và khôi phục mật khẩu
 
-Người dùng mở **Tài khoản** để đổi tên hiển thị, ảnh đại diện và mật khẩu. Email khôi phục được quản trị viên chỉnh trong **Nhân viên**. Nếu xóa một tài khoản nhân viên, hệ thống kết thúc phiên đăng nhập và thu hồi quyền của tài khoản đó. Tài liệu đã đăng, tên đăng nhập lịch sử và nhật ký được giữ. Tài khoản quản trị viên được bảo vệ khỏi thao tác xóa.
+Người dùng mở **Tài khoản** để đổi ảnh đại diện và mật khẩu. Tên hiển thị chỉ tự sửa được khi admin bật **Cho phép tự đổi tên hiển thị** cho tài khoản đó trong **Nhân viên**. Email khôi phục do admin quản lý. Nếu xóa một tài khoản nhân viên, hệ thống kết thúc phiên đăng nhập và thu hồi quyền của tài khoản đó. Tài liệu đã đăng, tên đăng nhập lịch sử và nhật ký được giữ. Tài khoản quản trị viên được bảo vệ khỏi thao tác xóa.
 
 Để bật khôi phục qua email, cấu hình `PUBLIC_URL` HTTPS và tạo một lần khóa 32 byte trong `.env`. Giữ khóa này khi sao lưu hoặc chuyển VM. Nếu thay khóa, cần nhập lại mật khẩu SMTP.
 
