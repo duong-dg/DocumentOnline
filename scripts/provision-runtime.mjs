@@ -14,6 +14,7 @@ try {
     await client.query(command.sql);
     await client.query(`
       GRANT USAGE ON SCHEMA public TO document_runtime;
+      GRANT SELECT ON schema_migrations TO document_runtime;
       GRANT SELECT ON employees, sessions, departments, folders, documents, document_versions,
         document_access, document_group_access, folder_access, folder_group_access, group_members,
         access_groups, login_attempts, audit_events, branding_settings, employee_imports TO document_runtime;

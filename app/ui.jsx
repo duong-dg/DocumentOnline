@@ -47,8 +47,11 @@ export async function Shell({ user, title, active, children, cta, centeredBrand=
         {user.role === "admin" && <>{group("Quản lý tài liệu",documentNav)}{group("Quản trị",adminNav)}</>}
       </nav></aside>
     <div className="app-workspace"><header className="topbar">
-      <span className="top-logo"><Brand iconOnly /></span><h1>{title}</h1><div className="top-account">{account}</div>
-    </header><main>{cta && <div className="workspace-actions">{cta}</div>}{children}</main></div>
+      <span className="top-logo"><Brand /></span><h1 className="desktop-page-title">{title}</h1><div className="top-account">{account}</div>
+      <Link className="top-menu" href="/?view=tasks" prefetch={false} aria-current={active === "tasks" ? "page" : undefined}>
+        <span aria-hidden="true">☰</span> Menu
+      </Link>
+    </header><main><h1 className="mobile-page-title">{title}</h1>{cta && <div className="workspace-actions">{cta}</div>}{children}</main></div>
     <MobileBar active={active || "library"} initialCount={unread.count} />
   </div>;
 }
