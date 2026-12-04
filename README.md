@@ -28,6 +28,8 @@ Trong **Tờ trình → Báo cáo**, xem số hồ sơ theo trạng thái, lọc
 
 Trong **Quản trị chung → Nhật ký**, chọn **Tải tệp tờ trình** hoặc nhập mã tờ trình để tra các lượt máy chủ cấp tệp tải xuống. Bản ghi có thời gian, người tải, mã tờ trình và số tệp, kể cả sau khi tệp được gỡ. Xem ảnh trực tiếp và yêu cầu chỉ đọc thông tin tệp không tạo lượt tải.
 
+Từ lần gửi duyệt đầu tiên sau khi cập nhật, hệ thống lưu danh sách tệp theo từng lượt gửi. Khi thay hoặc gỡ tệp, người lập vẫn tải lại đúng tệp cũ trong **Lịch sử xử lý → Nội dung lúc gửi**. Người duyệt và người theo dõi tải các tệp đang có trong hồ sơ. Các tệp lịch sử được tính vào dung lượng sao lưu.
+
 Trong **Tờ trình → Quản lý mẫu**, quản trị viên có thể lưu tên mẫu, tiêu đề gợi ý và nội dung soạn sẵn. Khi lập tờ trình, chọn mẫu và bấm **Điền mẫu** trước khi nhập nội dung. Sửa hoặc ngưng dùng mẫu chỉ áp dụng cho lần tạo mới. Tờ trình đã lưu giữ tên mẫu và nội dung của mình.
 
 Trong **Trường nhập liệu**, thêm tối đa 12 trường cho mỗi mẫu, gồm văn bản ngắn hoặc dài, số, ngày, danh sách chọn và Có/Không. Có thể lưu nháp khi chưa điền trường bắt buộc. Hệ thống kiểm tra các trường này trước khi gửi duyệt. Hồ sơ lưu riêng định nghĩa trường và giá trị của từng lần gửi. Bản in hiển thị các giá trị hiện hành.

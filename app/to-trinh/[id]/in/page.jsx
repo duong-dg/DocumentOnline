@@ -28,7 +28,7 @@ export default async function ProposalPrintPage({params}) {
       WHERE r.proposal_id=$1 AND can_view_proposal($2,r.proposal_id) ORDER BY r.stage`,[proposal,user.id]),
     proposalHistory(proposal,user.id),
     rows(`SELECT id,file_name FROM proposal_attachments
-      WHERE proposal_id=$1 AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposal,user.id])
+      WHERE proposal_id=$1 AND removed_at IS NULL AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposal,user.id])
   ]);
   return <main className="proposal-print">
     <div className="actions proposal-print-controls">

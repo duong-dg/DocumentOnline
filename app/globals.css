@@ -200,7 +200,7 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .proposal-files form { margin-inline-start: auto; }
 .proposal-thumbnail { display: block; width: 64px; height: 52px; border: 1px solid var(--line); border-radius: 8px; object-fit: contain; }
 .proposal-review-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 10px; }
-.proposal-history li { border-top: 1px solid var(--line); padding-block: 10px; }
+.proposal-history > li { border-top: 1px solid var(--line); padding-block: 10px; }
 .proposal-history { margin-top: 12px; }
 .proposal-history details { margin-top: 5px; }
 .proposal-overview {
@@ -280,12 +280,12 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .proposal-editor-section h2 { margin: 0; }
 .proposal-editor-footer { display: flex; justify-content: end; border-top: 1px solid var(--line); padding-top: 16px; }
 .proposal-timeline .proposal-history { border-left: 2px solid var(--line); margin-left: 4px; padding-left: 14px; }
-.proposal-timeline .proposal-history li { position: relative; border: 0; }
-.proposal-timeline .proposal-history li::before {
+.proposal-timeline .proposal-history > li { position: relative; border: 0; }
+.proposal-timeline .proposal-history > li::before {
   content: ""; position: absolute; inset-inline-start: -20px; top: 17px; width: 10px; height: 10px;
   border-radius: 50%; border: 2px solid white; background: #a5877a;
 }
-.proposal-timeline .proposal-history li:first-child::before { background: var(--accent); }
+.proposal-timeline .proposal-history > li:first-child::before { background: var(--accent); }
 .proposal-print { width: min(100%, 860px); padding: 16px; margin: 0 auto; }
 .proposal-print-controls { margin-bottom: 12px; justify-content: space-between; }
 .proposal-print-sheet { padding: clamp(16px, 4vw, 42px); border: 1px solid var(--line); border-radius: 12px; background: white; overflow-wrap: anywhere; }

@@ -62,7 +62,7 @@ export default async function ProposalPage({params,searchParams}) {
   const missingFields = item.form_fields.filter((field,index)=>field.required && !item.form_values[index]).map(field=>field.label);
   const [files,events,route,following,reviewers,watchers] = await Promise.all([
     rows(`SELECT id,file_name,media_type,octet_length(file_content) AS bytes FROM proposal_attachments
-      WHERE proposal_id=$1 AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposalId,user.id]),
+      WHERE proposal_id=$1 AND removed_at IS NULL AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposalId,user.id]),
     proposalHistory(proposalId,user.id),
     rows(`SELECT e.id,e.display_name,r.stage FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
       WHERE r.proposal_id=$1 AND can_view_proposal($2,r.proposal_id) ORDER BY r.stage`,[proposalId,user.id]),
@@ -197,6 +197,12 @@ export default async function ProposalPage({params,searchParams}) {
           {event.submission_title && <details><summary>Nội dung lúc gửi</summary>
             <strong>{event.submission_title}</strong><p className="proposal-copy">{event.submission_body}</p>
             {event.submission_values && <ProposalFieldValues fields={item.form_fields} values={event.submission_values} />}
+            {event.submission_files?.length > 0 && <section>
+              <strong>Tệp đã gửi</strong>
+              <ul>{event.submission_files.map(file=><li key={file.id}>
+                <a href={`/api/proposals/${proposalId}/attachments/${file.id}?submission=${event.id}`}>{file.name}</a>
+              </li>)}</ul>
+            </section>}
           </details>}
         </li>)}</ol>
       </section>

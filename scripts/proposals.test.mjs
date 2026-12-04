@@ -596,4 +596,42 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   await expect(await request(privateFile,{cookie:author}),404);
   assert.match(await html(privateAudit,admin),new RegExp(`<td>${authorName}</td><td>Tải tệp tờ trình</td>`));
   assert.doesNotMatch(await html(privateAudit,admin),/tep-ban-nhap\.pdf/);
+
+  const versionDraft = await post("proposal-create",{title:"Tệp theo lượt gửi",body:"Bản nội dung",reviewer},author);
+  await expect(versionDraft,303);
+  const versionPath = new URL(versionDraft.headers.get("location")).pathname;
+  const versionId = versionPath.split("/").at(-1);
+  const uploadVersion = async content => {
+    const form = new FormData();
+    form.set("proposal",versionId);
+    form.set("file",new Blob([content]),"bao-gia-cap-nhat.pdf");
+    await expect(await post("proposal-attach",form,author),303);
+    return (await html(versionPath,author)).match(/href="(\/api\/proposals\/\d+\/attachments\/\d+)"/)?.[1];
+  };
+  const archivedFile = await uploadVersion(bytes);
+  assert.ok(archivedFile);
+  await expect(await post("proposal-submit",{proposal:versionId},author),303);
+  const recordedFile = (await html(versionPath,author)).match(/href="(\/api\/proposals\/\d+\/attachments\/\d+\?submission=\d+)"/)?.[1];
+  assert.ok(recordedFile?.startsWith(archivedFile+"?submission="));
+  await expect(await request(recordedFile,{cookie:admin}),404);
+  await expect(await post("proposal-return",{proposal:versionId,revision:"1",note:"Cập nhật báo giá mới"},admin),303);
+  await expect(await post("proposal-remove-file",{proposal:versionId,attachment:archivedFile.split("/").at(-1)},author),303);
+  await expect(await request(archivedFile,{cookie:author}),404);
+  assert.equal(await (await request(recordedFile,{cookie:author})).text(),bytes);
+
+  const newBytes = "%PDF-1.4\nRevised fixture";
+  const currentFile = await uploadVersion(newBytes);
+  assert.ok(currentFile && currentFile !== archivedFile);
+  await expect(await post("proposal-submit",{proposal:versionId},author),303);
+  const versionHistory = await html(versionPath,author);
+  assert.ok(versionHistory.includes(recordedFile));
+  const currentArchive = [...versionHistory.matchAll(/href="(\/api\/proposals\/\d+\/attachments\/\d+\?submission=\d+)"/g)]
+    .map(match=>match[1]).find(url=>url.startsWith(currentFile+"?submission="));
+  assert.ok(currentArchive);
+  const wrongRound = archivedFile+"?"+currentArchive.split("?")[1];
+  await expect(await request(wrongRound,{cookie:author}),404);
+  await expect(await request(recordedFile,{cookie:admin,method:"HEAD"}),404);
+  assert.equal(await (await request(currentFile,{cookie:admin})).text(),newBytes);
+  assert.equal(await (await request(recordedFile,{cookie:author})).text(),bytes);
+  assert.doesNotMatch(await html(versionPath,admin),/\?submission=/);
 });
