@@ -26,6 +26,8 @@ Tìm tờ trình theo mã như `TT-000123` hoặc tiêu đề có dấu hay khô
 
 Trong **Tờ trình → Báo cáo**, xem số hồ sơ theo trạng thái, lọc theo ngày cập nhật và tình trạng quá hạn. Báo cáo chỉ tính các tờ trình tài khoản hiện tại có quyền xem. **Xuất Excel** dùng cùng bộ lọc, tối đa 2.000 hồ sơ mỗi tệp, gồm thông tin tra cứu và tiến độ. Nội dung chi tiết và tệp đính kèm vẫn được truy cập trong từng hồ sơ.
 
+Trong **Quản trị chung → Nhật ký**, chọn **Tải tệp tờ trình** hoặc nhập mã tờ trình để tra các lượt máy chủ cấp tệp tải xuống. Bản ghi có thời gian, người tải, mã tờ trình và số tệp, kể cả sau khi tệp được gỡ. Xem ảnh trực tiếp và yêu cầu chỉ đọc thông tin tệp không tạo lượt tải.
+
 Trong **Tờ trình → Quản lý mẫu**, quản trị viên có thể lưu tên mẫu, tiêu đề gợi ý và nội dung soạn sẵn. Khi lập tờ trình, chọn mẫu và bấm **Điền mẫu** trước khi nhập nội dung. Sửa hoặc ngưng dùng mẫu chỉ áp dụng cho lần tạo mới. Tờ trình đã lưu giữ tên mẫu và nội dung của mình.
 
 Trong **Trường nhập liệu**, thêm tối đa 12 trường cho mỗi mẫu, gồm văn bản ngắn hoặc dài, số, ngày, danh sách chọn và Có/Không. Có thể lưu nháp khi chưa điền trường bắt buộc. Hệ thống kiểm tra các trường này trước khi gửi duyệt. Hồ sơ lưu riêng định nghĩa trường và giá trị của từng lần gửi. Bản in hiển thị các giá trị hiện hành.

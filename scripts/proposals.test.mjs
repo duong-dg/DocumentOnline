@@ -8,8 +8,8 @@ const origin = process.env.PUBLIC_URL || base;
 const password = process.env.TEST_ADMIN_PASSWORD;
 if (!base || !password) throw Error("Cần TEST_APP_URL và TEST_ADMIN_PASSWORD của môi trường kiểm thử.");
 
-function request(path,{cookie,form}={}) {
-  return fetch(base+path,{method:form ? "POST" : "GET",body:form,redirect:"manual",
+function request(path,{cookie,form,method=form ? "POST" : "GET"}={}) {
+  return fetch(base+path,{method,body:form,redirect:"manual",
     headers:{...(cookie ? {cookie} : {}),...(form ? {origin} : {})}});
 }
 const post = (name,values,cookie) => request("/api/action/"+name,{cookie,
@@ -135,11 +135,22 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.match(await html("/?view=notifications",admin),/Có tờ trình chờ duyệt/);
   await expect(await request(path,{cookie:outsider}),404);
   await expect(await request(file,{cookie:outsider}),404);
+  const auditQuery = "/?view=audit&scope=proposal-download&proposal="+code;
+  const head = await request(file,{cookie:admin,method:"HEAD"});
+  await expect(head,200);
+  assert.match(head.headers.get("content-disposition"),/^attachment/);
+  assert.equal(await head.text(),"");
+  assert.match(await html(auditQuery,admin),/Chưa có hoạt động phù hợp/);
   const allowedFile = await request(file,{cookie:admin});
   assert.equal(await allowedFile.text(),bytes);
   assert.match(allowedFile.headers.get("cache-control"),/private.*no-store/);
   assert.equal(allowedFile.headers.get("cross-origin-resource-policy"),"same-origin");
   assert.match(allowedFile.headers.get("content-disposition"),/^attachment/);
+  const attachmentNumber = file.split("/").at(-1);
+  const auditPage = (await html(auditQuery,admin)).replaceAll("<!-- -->","");
+  assert.match(auditPage,new RegExp(`<td>admin</td><td>Tải tệp tờ trình</td><td>[^<]+</td><td>${code} · Tệp #${attachmentNumber}</td>`));
+  assert.equal((auditPage.match(/<td>Tải tệp tờ trình<\/td>/g) ?? []).length,1);
+  assert.doesNotMatch(await html(auditQuery,outsider),new RegExp(`${code} · Tệp`));
   await expect(await post("proposal-approve",{proposal},author),400);
   await expect(await post("proposal-return",{proposal,revision:"1"},admin),400);
   await expect(await post("proposal-return",{proposal,revision:"1",note:"Bổ sung báo giá"},admin),303);
@@ -226,6 +237,7 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const imageResponse = await request(preview,{cookie:outsider});
   assert.equal(imageResponse.headers.get("content-type"),"image/png");
   assert.deepEqual(Buffer.from(await imageResponse.arrayBuffer()),png);
+  assert.match(await html("/?view=audit&scope=proposal-download&proposal="+item,admin),/Chưa có hoạt động phù hợp/);
   await expect(await decide("approve",outsider,"1"),400);
   await expect(await request(nextPath,{cookie:second}),404);
   await expect(await request(nextFile,{cookie:second}),404);
@@ -570,4 +582,18 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   await expect(await post("proposal-withdraw",withdraw,outsider),400);
   await expect(await post("proposal-withdraw",withdraw,author),303);
   await expect(await request(privacyPath,{cookie:outsider}),404);
+  const privateUpload = new FormData();
+  privateUpload.set("proposal",privacy);
+  privateUpload.set("file",new Blob([bytes]),"tep-ban-nhap.pdf");
+  await expect(await post("proposal-attach",privateUpload,author),303);
+  const privateFile = (await html(privacyPath,author)).match(/href="(\/api\/proposals\/\d+\/attachments\/\d+)"/)?.[1];
+  assert.ok(privateFile);
+  const privateAudit = "/?view=audit&scope=proposal-download&proposal="+privacy;
+  await expect(await request(privateFile,{cookie:admin}),404);
+  assert.match(await html(privateAudit,admin),/Chưa có hoạt động phù hợp/);
+  await expect(await request(privateFile,{cookie:author}),200);
+  await expect(await post("proposal-remove-file",{proposal:privacy,attachment:privateFile.split("/").at(-1)},author),303);
+  await expect(await request(privateFile,{cookie:author}),404);
+  assert.match(await html(privateAudit,admin),new RegExp(`<td>${authorName}</td><td>Tải tệp tờ trình</td>`));
+  assert.doesNotMatch(await html(privateAudit,admin),/tep-ban-nhap\.pdf/);
 });

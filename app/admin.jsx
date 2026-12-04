@@ -10,7 +10,7 @@ import { departmentPaths } from "../lib/departments.mjs";
 import MemberPicker from "./member-picker";
 import AdminDialog from "./admin-dialog";
 import { moduleEnabled } from "../lib/modules.mjs";
-import { proposalReviewers } from "../lib/proposals.mjs";
+import { proposalCode, proposalReviewers, proposalSearchId } from "../lib/proposals.mjs";
 
 const employeeOptions = () => rows("SELECT id, display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name");
 const groupsOptions = () => rows("SELECT id,name FROM access_groups ORDER BY name");
@@ -315,16 +315,42 @@ const events = {
   employee_import:"Nhập nhân viên", branding_update:"Đổi thương hiệu", password_change:"Đổi mật khẩu tạm",
   notification_send:"Gửi thông báo", folder_delete:"Xóa thư mục", group_delete:"Xóa nhóm quyền", department_delete:"Xóa phòng ban", document_move:"Chuyển thư mục",
   profile_update:"Cập nhật hồ sơ", avatar_update:"Đổi ảnh đại diện", employee_delete:"Xóa tài khoản", smtp_update:"Cập nhật SMTP", password_reset:"Đặt lại mật khẩu",
-  proposal_template_create:"Tạo mẫu tờ trình", proposal_template_update:"Cập nhật mẫu tờ trình", proposal_report_export:"Xuất báo cáo tờ trình"
+  proposal_template_create:"Tạo mẫu tờ trình", proposal_template_update:"Cập nhật mẫu tờ trình", proposal_report_export:"Xuất báo cáo tờ trình",
+  proposal_attachment_download:"Tải tệp tờ trình"
 };
-async function audit() {
-  const recent = await rows(`SELECT a.id, a.action, a.document_id, a.occurred_at, host(a.client_ip) AS ip, e.username FROM audit_events a
-    LEFT JOIN employees e ON e.id=a.actor_id ORDER BY a.occurred_at DESC, a.id DESC LIMIT 100`);
-  return <AdminTable title="Hoạt động gần đây" columns={["Thời gian","Người dùng","Thao tác","IP đăng nhập","Hồ sơ"]}
+async function audit(user,params) {
+  const search = typeof params.proposal === "string" ? params.proposal.trim().slice(0,30) : "";
+  const proposal = proposalSearchId(search);
+  const onlyDownloads = params.scope === "proposal-download";
+  const invalidCode = Boolean(search && !proposal);
+  const recent = invalidCode ? [] : await rows(`SELECT a.id,a.action,a.document_id,a.proposal_id,a.proposal_attachment_id,
+    a.occurred_at,host(a.client_ip) AS ip,e.username FROM audit_events a LEFT JOIN employees e ON e.id=a.actor_id
+    WHERE (NOT $1::boolean OR a.action='proposal_attachment_download')
+      AND ($2::bigint IS NULL OR a.proposal_id=$2)
+    ORDER BY a.occurred_at DESC,a.id DESC LIMIT 100`,[onlyDownloads || Boolean(proposal),proposal]);
+  return <>
+    {moduleEnabled("proposals") && <section className="card admin-tools">
+      <form className="filters" method="get" action="/">
+        <input type="hidden" name="view" value="audit" />
+        <select name="scope" aria-label="Loại hoạt động" defaultValue={onlyDownloads ? "proposal-download" : ""}>
+          <option value="">Tất cả hoạt động</option><option value="proposal-download">Tải tệp tờ trình</option>
+        </select>
+        <label className="search-input"><span className="sr-only">Mã tờ trình</span>
+          <input name="proposal" type="search" placeholder="Mã tờ trình, ví dụ TT-000123" maxLength={30} defaultValue={search} />
+        </label>
+        <button>Lọc</button>
+        {(search || onlyDownloads) && <a className="reset" href="/?view=audit">Xóa bộ lọc</a>}
+      </form>
+      {invalidCode && <p className="message error" role="alert">Mã tờ trình chưa đúng định dạng.</p>}
+    </section>}
+    <AdminTable title={onlyDownloads || proposal ? "Lượt tải tệp tờ trình gần đây" : "Hoạt động gần đây"}
+    columns={["Thời gian","Người dùng","Thao tác","IP đăng nhập","Hồ sơ"]}
     toolbar={<a className="button secondary compact" href={action("login")} target="_blank" rel="noopener">Kiểm tra IP</a>}
-    empty={recent.length ? null : "Chưa có hoạt động."}>{recent.map(event => <tr key={event.id}>
-      <td>{day(event.occurred_at)}</td><td>{event.username || "—"}</td><td>{events[event.action] || event.action}</td><td>{event.ip || "—"}</td><td>{event.document_id || "—"}</td>
-    </tr>)}</AdminTable>;
+    empty={recent.length ? null : "Chưa có hoạt động phù hợp."}>{recent.map(event => <tr key={event.id}>
+      <td>{day(event.occurred_at)}</td><td>{event.username || "—"}</td><td>{events[event.action] || event.action}</td><td>{event.ip || "—"}</td>
+      <td>{event.proposal_id ? <>{proposalCode(event.proposal_id)} · Tệp #{event.proposal_attachment_id}</> : event.document_id || "—"}</td>
+    </tr>)}</AdminTable>
+  </>;
 }
 async function brandSettings(user,params) {
   const brand = await branding();
