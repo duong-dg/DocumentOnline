@@ -10,6 +10,7 @@ import { departmentPaths } from "../lib/departments.mjs";
 import MemberPicker from "./member-picker";
 import AdminDialog from "./admin-dialog";
 import { moduleEnabled } from "../lib/modules.mjs";
+import { proposalReviewers } from "../lib/proposals.mjs";
 
 const employeeOptions = () => rows("SELECT id, display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name");
 const groupsOptions = () => rows("SELECT id,name FROM access_groups ORDER BY name");
@@ -139,10 +140,13 @@ async function people(user, params) {
 }
 
 async function departments() {
-  const entries = await rows(`${departmentPaths} SELECT d.*,EXISTS(SELECT 1 FROM employees e WHERE e.department_id=d.id) AS used,
+  const proposals = moduleEnabled("proposals");
+  const [entries,reviewers] = await Promise.all([rows(`${departmentPaths} SELECT d.*,base.proposal_reviewer_id,EXISTS(SELECT 1 FROM employees e WHERE e.department_id=d.id) AS used,
     EXISTS(SELECT 1 FROM folder_department_access a WHERE a.department_id=d.id
       UNION ALL SELECT 1 FROM document_department_access a WHERE a.department_id=d.id) AS granted
-    FROM department_paths d ORDER BY d.path`);
+    FROM department_paths d JOIN departments base ON base.id=d.id ORDER BY d.path`), proposals ? proposalReviewers() : []]);
+  const reviewLead = department => proposals && <Options name="proposal_reviewer_id" label="Người duyệt tờ trình của phòng ban"
+    blank="Theo phòng ban cấp trên" initial={department?.proposal_reviewer_id} data={reviewers} />;
   const children = new Map();
   for (const department of entries) {
     const peers = children.get(department.parent_id) || [];
@@ -161,6 +165,7 @@ async function departments() {
           <label>Tên phòng ban<input name="name" required maxLength={120} defaultValue={department.name} /></label>
           <Options name="parent" label="Cấp trên" blank="Cấp ngoài cùng" initial={department.parent_id}
             data={entries.filter(item => !item.ancestors.includes(department.id)).map(item => ({id:item.id,name:item.path}))} />
+          {reviewLead(department)}
           <button>Lưu phòng ban</button>
         </form>
         <DeleteCatalog kind="departments" record={department.id} label="phòng ban" visible blocked={children.has(department.id) ? "Chuyển hoặc xóa các cấp dưới trước." :
@@ -173,6 +178,7 @@ async function departments() {
       <AdminDialog label="Tạo phòng ban" primary>
         <form className="stack" action={action("department")} method="post">{field("name","Tên phòng ban")}
           <Options name="parent" label="Cấp trên" blank="Cấp ngoài cùng" data={options} />
+          {reviewLead(null)}
           <button className="primary">Tạo phòng ban</button>
         </form>
       </AdminDialog>

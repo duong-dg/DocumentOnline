@@ -21,6 +21,11 @@ function TemplateForm({template,reviewers,watchers}) {
     <FieldBuilder initial={template?.form_fields ?? []} types={proposalFieldTypes} limit={maxProposalFields} />
     <label>Hạn xử lý mỗi cấp (giờ)<input name="review_hours" type="number" min={1} max={720} step={1}
       defaultValue={template?.review_hours ?? ""} placeholder="Không đặt hạn" /></label>
+    <label className="permission"><input name="use_department_reviewer" type="checkbox" value="1" defaultChecked={template?.use_department_reviewer} />
+      Dùng người duyệt của phòng ban làm cấp đầu tiên</label>
+    <label className="permission"><input name="lock_review_route" type="checkbox" value="1" defaultChecked={template?.lock_review_route} />
+      Khóa luồng duyệt theo mẫu</label>
+    <p className="muted">Khi dùng người duyệt phòng ban, các cấp chọn bên dưới xử lý sau cấp phòng ban.</p>
     <ProposalRouting reviewers={reviewers} watchers={watchers} steps={template?.reviewer_ids} following={template?.watcher_ids} required={false} />
     <label className="permission"><input name="active" type="checkbox" value="1" defaultChecked={template?.active ?? true} /> Cho phép sử dụng</label>
     <button className="primary">Lưu mẫu</button>
@@ -43,6 +48,8 @@ export default async function ProposalTemplatesPage({searchParams}) {
       {templates.length ? <ul>{templates.map(template => <li key={template.id}>
         <div><strong>{template.name}</strong><small>{template.active ? "Đang sử dụng" : "Đã ngưng dùng"}
           {template.reviewer_ids.length > 0 && ` · ${template.reviewer_ids.length} cấp duyệt mặc định`}
+          {template.use_department_reviewer && " · Duyệt theo phòng ban"}
+          {template.lock_review_route && " · Luồng bắt buộc"}
           {template.review_hours && ` · ${template.review_hours} giờ mỗi cấp`}</small></div>
         <AdminDialog label="Sửa" title="Sửa mẫu tờ trình" context={template.name}><TemplateForm template={template} reviewers={reviewers} watchers={watchers} /></AdminDialog>
       </li>)}</ul> : <p className="empty muted">Chưa có mẫu tờ trình.</p>}

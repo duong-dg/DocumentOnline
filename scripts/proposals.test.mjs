@@ -329,4 +329,49 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.match(paper,/1250000\.5/);
   assert.doesNotMatch(paper,/1200000\.5/);
   await expect(await request(filledPath,{cookie:outsider}),404);
+
+  const rootDepartment = "Khối thử nghiệm "+suffix;
+  const childDepartment = "Bộ phận thử nghiệm "+suffix;
+  const option = (markup,label) => [...markup.matchAll(/<option value="(\d+)"[^>]*>([^<]*)<\/option>/g)].find(match=>match[2]===label)?.[1];
+  const member = (markup,name) => [...markup.matchAll(/name="watcher" value="(\d+)"[^>]*\/><span>([^<]*)<\/span>/g)]
+    .find(match=>match[2]===name+" · "+name)?.[1];
+  const authorId = member(await html("/to-trinh/tao",outsider),authorName);
+  assert.ok(authorId);
+  await expect(await post("department",{name:rootDepartment,proposal_reviewer_id:watcherId},admin),400);
+  await expect(await post("department",{name:rootDepartment,proposal_reviewer_id:reviewer},admin),303);
+  const rootId = option(await html("/?view=departments",admin),rootDepartment);
+  assert.ok(rootId);
+  await expect(await post("department",{name:childDepartment,parent:rootId},admin),303);
+  const childId = option(await html("/?view=departments",admin),rootDepartment+" / "+childDepartment);
+  assert.ok(childId);
+  await expect(await post("employee-update",{employee:authorId,department:childId,active:"on"},admin),303);
+
+  const mandatory = {name:"Quy trình khóa "+suffix,title:"Đề xuất theo phòng ban",body:"Cơ cấu phòng ban",active:"1",
+    use_department_reviewer:"1",lock_review_route:"1",reviewer:secondId};
+  await expect(await post("proposal-template-save",{...mandatory,use_department_reviewer:"0",reviewer:""},admin),400);
+  await expect(await post("proposal-template-save",mandatory,admin),303);
+  const mandatoryId = option(await html("/to-trinh/tao",author),mandatory.name);
+  assert.ok(mandatoryId);
+  const createLocked = await html("/to-trinh/tao?template="+mandatoryId,author);
+  assert.match(createLocked,/Luồng duyệt bắt buộc/);
+  assert.doesNotMatch(createLocked,/name="second_reviewer"/);
+  const forced = {title:"Hồ sơ khóa duyệt "+suffix,body:"Luồng phải đúng cấu hình",template:mandatoryId,
+    template_form_version:"0",department_reviewer_snapshot:reviewer,reviewer:thirdId};
+  await expect(await post("proposal-create",forced,outsider),400);
+  await expect(await post("proposal-create",{...forced,department_reviewer_snapshot:thirdId},author),400);
+  const lockedResponse = await post("proposal-create",forced,author);
+  await expect(lockedResponse,303);
+  const lockedPath = new URL(lockedResponse.headers.get("location")).pathname;
+  const lockedId = lockedPath.split("/").at(-1);
+  const editLocked = {proposal:lockedId,title:forced.title,body:"Đã chỉnh nội dung",reviewer:thirdId,second_reviewer:thirdId};
+  await expect(await post("proposal-edit",editLocked,author),303);
+  await expect(await post("proposal-template-save",{...mandatory,template:mandatoryId,reviewer:thirdId},admin),303);
+  await expect(await post("proposal-create",forced,author),400);
+  await expect(await post("proposal-submit",{proposal:lockedId},author),303);
+  await expect(await request(lockedPath,{cookie:third}),404);
+  assert.match(await html(lockedPath,admin),/Luồng duyệt bắt buộc theo mẫu/);
+  await expect(await post("proposal-delegate",{proposal:lockedId,revision:"1",delegate:thirdId,note:"Thử thay người duyệt"},admin),400);
+  await expect(await post("proposal-approve",{proposal:lockedId,revision:"1"},admin),303);
+  await expect(await post("proposal-approve",{proposal:lockedId,revision:"1"},second),303);
+  assert.match(await html(lockedPath,author),/Đã duyệt/);
 });

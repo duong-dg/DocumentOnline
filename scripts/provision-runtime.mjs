@@ -36,9 +36,11 @@ try {
       GRANT SELECT, INSERT ON proposal_templates TO document_runtime;
       GRANT UPDATE (name,title,body,active,reviewer_ids,watcher_ids,review_hours) ON proposal_templates TO document_runtime;
       GRANT UPDATE (form_fields,form_version) ON proposal_templates TO document_runtime;
+      GRANT UPDATE (use_department_reviewer,lock_review_route) ON proposal_templates TO document_runtime;
       GRANT UPDATE ON branding_settings, employee_imports TO document_runtime;
       GRANT UPDATE (name) ON folders TO document_runtime;
       GRANT UPDATE (name, parent_id) ON departments TO document_runtime;
+      GRANT UPDATE (proposal_reviewer_id) ON departments TO document_runtime;
       GRANT UPDATE (trashed_at) ON documents TO document_runtime;
       GRANT UPDATE (folder_id) ON documents TO document_runtime;
       GRANT UPDATE (all_active) ON documents, folders TO document_runtime;

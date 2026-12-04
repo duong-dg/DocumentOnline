@@ -2,16 +2,22 @@ import { action, Checks, FileInput, Options } from "../ui";
 import { maxReviewStages } from "../../lib/proposals.mjs";
 import { ProposalFieldInputs } from "./custom-fields";
 
-export function ProposalRouting({reviewers,watchers,steps=[],following=[],required=true}) {
+export function ProposalRouting({reviewers,watchers,steps=[],following=[],required=true,departmentLead,lockedNames}) {
   const available = new Set(reviewers.map(person=>person.id));
   const viewable = new Set(watchers.map(person=>person.id));
   const pick = stage => available.has(steps[stage]) ? steps[stage] : "";
   const unavailable = steps.some(person=>!available.has(person)) || following.some(person=>!viewable.has(person));
   return <>
     <input type="hidden" name="watchers_provided" value="1" />
-    {unavailable && <p className="message error" role="status">Một số tài khoản đã lưu không còn khả dụng. Hãy kiểm tra và chọn lại trước khi lưu.</p>}
-    <Options name="reviewer" label="Người duyệt cấp 1" blank={required ? "Chọn người duyệt" : "Người lập tự chọn"} data={reviewers}
-      initial={pick(0)} required={required} />
+    {unavailable && <p className="message error" role="status">{lockedNames ?
+      "Luồng đã khóa có tài khoản không còn khả dụng. Liên hệ quản trị viên." :
+      "Một số tài khoản đã lưu không còn khả dụng. Hãy kiểm tra và chọn lại trước khi lưu."}</p>}
+    {lockedNames ? <section aria-label="Luồng duyệt bắt buộc"><strong>Luồng duyệt bắt buộc</strong>
+      <ol>{lockedNames.map((name,index)=><li key={steps[index]}>{name}</li>)}</ol></section> : <>
+    {departmentLead ? <p><strong>Cấp 1 theo phòng ban</strong> · {departmentLead.name}
+      <input type="hidden" name="reviewer" value={departmentLead.id} /></p> :
+      <Options name="reviewer" label="Người duyệt cấp 1" blank={required ? "Chọn người duyệt" : "Người lập tự chọn"} data={reviewers}
+        initial={pick(0)} required={required} />}
     <details open={steps.length > 1 || undefined}><summary>Thêm cấp duyệt</summary>
       <div className="stack admin-action-body">
         <Options name="second_reviewer" label="Người duyệt cấp 2" blank="Chỉ duyệt một cấp" data={reviewers} initial={pick(1)} />
@@ -21,6 +27,7 @@ export function ProposalRouting({reviewers,watchers,steps=[],following=[],requir
         <small>Chọn theo thứ tự, mỗi cấp một người khác nhau.</small>
       </div>
     </details>
+    </>}
     <details open={following.length > 0 || undefined}><summary>Người theo dõi{following.length > 0 ? ` (${following.length})` : ""}</summary>
       <div className="admin-action-body stack">
         <p className="muted">Có quyền xem hồ sơ và tệp sau khi gửi duyệt. Chọn tối đa 30 người không nằm trong luồng duyệt.</p>
@@ -30,17 +37,18 @@ export function ProposalRouting({reviewers,watchers,steps=[],following=[],requir
   </>;
 }
 
-export function ProposalEditor({ reviewers, watchers, proposal, template, route=[], following=[] }) {
+export function ProposalEditor({ reviewers, watchers, proposal, template, route=[], following=[], departmentLead, lockedNames }) {
   return <form className="stack" method="post" action={action(proposal ? "proposal-edit" : "proposal-create")}
     encType={proposal ? undefined : "multipart/form-data"}>
     {proposal && <input type="hidden" name="proposal" value={proposal.id} />}
     {!proposal && template && <>
       <input type="hidden" name="template" value={template.id} />
       <input type="hidden" name="template_form_version" value={template.form_version} />
+      {departmentLead && <input type="hidden" name="department_reviewer_snapshot" value={departmentLead.id} />}
     </>}
     <label>Tiêu đề<input name="title" required maxLength={200} defaultValue={proposal?.title ?? template?.title} /></label>
-    <ProposalRouting reviewers={reviewers} watchers={watchers}
-      steps={proposal ? route.map(step=>step.id) : template?.reviewer_ids}
+    <ProposalRouting reviewers={reviewers} watchers={watchers} departmentLead={departmentLead} lockedNames={lockedNames}
+      steps={proposal ? route.map(step=>step.id) : [...(departmentLead ? [departmentLead.id] : []),...(template?.reviewer_ids ?? [])]}
       following={proposal ? following : template?.watcher_ids} />
     {template?.review_hours && <p className="muted">Hạn xử lý theo mẫu · {template.review_hours} giờ cho mỗi cấp.</p>}
     <label>Nội dung<textarea name="body" required rows={8} maxLength={12000} defaultValue={proposal?.body ?? template?.body} /></label>

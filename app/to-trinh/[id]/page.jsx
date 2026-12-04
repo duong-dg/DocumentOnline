@@ -41,7 +41,9 @@ export default async function ProposalPage({params,searchParams}) {
   ]);
   const reviewing = item.status === "submitted" && route[item.review_stage-1]?.id === user.id;
   const assigned = new Set([item.author_id,...route.map(person=>person.id),...following.map(person=>person.id)]);
-  const delegates = reviewing ? (await proposalReviewers(user)).filter(person=>!assigned.has(person.id)) : [];
+  const fixedStage = item.review_route_locked || (item.review_stage === 1 && item.department_reviewer_id !== null);
+  const delegates = reviewing && !fixedStage ? (await proposalReviewers(user)).filter(person=>!assigned.has(person.id)) : [];
+  const departmentLead = item.department_reviewer_id ? {id:item.department_reviewer_id,name:route[0]?.display_name} : undefined;
   const reference = <input type="hidden" name="proposal" value={proposalId} />;
   return <Shell user={user} title="Chi tiết tờ trình" active="proposals">
     <div className="admin-toolbar proposal-detail-tools">
@@ -63,6 +65,8 @@ export default async function ProposalPage({params,searchParams}) {
             {item.template_name && <small>Mẫu · {item.template_name}</small>}
           </div>
           {following.length > 0 && <small>Người theo dõi · {following.map(person=>person.display_name).join(", ")}</small>}
+          {item.review_route_locked && <small>Luồng duyệt bắt buộc theo mẫu</small>}
+          {departmentLead && <small>Cấp 1 theo phòng ban · {departmentLead.name}</small>}
           {item.review_due_at ? <p className={item.overdue ? "proposal-overdue" : "muted"}>
             {item.overdue ? "Quá hạn từ" : "Hạn xử lý cấp hiện tại"} · {day(item.review_due_at)}
           </p> : editable && item.review_hours && <small>Hạn bắt đầu khi đến lượt duyệt · {item.review_hours} giờ mỗi cấp</small>}
@@ -71,7 +75,8 @@ export default async function ProposalPage({params,searchParams}) {
             <ProposalFieldValues fields={item.form_fields} values={item.form_values} /></section>}
           {editable && <details className="admin-action" open={missingFields.length > 0 || undefined}><summary>Chỉnh sửa tờ trình</summary>
             <div className="admin-action-body"><ProposalEditor reviewers={reviewers} watchers={watchers} proposal={item}
-              route={route} following={following.map(person=>person.id)} /></div>
+              route={route} following={following.map(person=>person.id)} departmentLead={departmentLead}
+              lockedNames={item.review_route_locked ? route.map(step=>step.display_name) : undefined} /></div>
           </details>}
           {editable && <form method="post" action={action("proposal-submit")} className="stack">
             {reference}
