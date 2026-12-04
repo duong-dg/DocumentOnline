@@ -2,7 +2,7 @@ import { action, Avatar, Checks, day, Options, Permissions, roleLabel } from "./
 import { rows } from "../lib/current";
 import { branding } from "../lib/branding.mjs";
 import { readBatch } from "../lib/employees.mjs";
-import { folderOptions, folderPaths } from "../lib/folders.mjs";
+import { folderOptions, folderPaths, uploadFolders } from "../lib/folders.mjs";
 import LogoInput from "./logo-input";
 import { smtpEnabled, smtpSettings } from "../lib/smtp.mjs";
 import { secure } from "../lib/auth.mjs";
@@ -198,9 +198,28 @@ async function groups() {
   </AdminTable>;
 }
 
-async function folders() {
+function CreateFolder({parents, admin}) {
+  return <AdminDialog label="Tạo thư mục" primary>
+    <form action={action("folder")} method="post" className="stack">{field("name","Tên thư mục")}
+      <Options name="parent" label="Thư mục cha" blank={admin ? "Cấp ngoài cùng" : "Chọn thư mục cha"}
+        data={parents.filter(folder => folder.depth < 8)} required={!admin} />
+      <button className="primary">Tạo thư mục</button>
+    </form>
+  </AdminDialog>;
+}
+
+async function folders(user) {
+  if (user.role !== "admin") {
+    const available = await uploadFolders(user);
+    return <AdminTable title="Thư mục có thể sử dụng" columns={["Đường dẫn thư mục","Quyền từ thư mục cha"]}
+      empty={available.length ? null : "Chưa có thư mục được cấp quyền sử dụng."}
+      toolbar={available.some(folder => folder.depth < 8) && <CreateFolder parents={available} />}>
+      {available.map(folder => <tr key={folder.id}><td>{folder.name}</td><td>{folder.inherit_parent_permissions ? "Có" : "—"}</td></tr>)}
+    </AdminTable>;
+  }
   const [available, people, groups, departments] = await Promise.all([
-    rows(`${folderPaths} SELECT f.id,f.name,f.path,base.all_active, ARRAY(SELECT employee_id FROM folder_access a WHERE a.folder_id=f.id) AS employees,
+    rows(`${folderPaths} SELECT f.id,f.name,f.path,f.parent_id,cardinality(f.ancestors) AS depth,base.all_active,base.inherit_parent_permissions,
+      ARRAY(SELECT employee_id FROM folder_access a WHERE a.folder_id=f.id) AS employees,
       ARRAY(SELECT group_id FROM folder_group_access a WHERE a.folder_id=f.id) AS groups,
       ARRAY(SELECT department_id FROM folder_department_access a WHERE a.folder_id=f.id) AS departments,
       EXISTS(SELECT 1 FROM documents d WHERE d.folder_id=f.id) AS has_documents,
@@ -208,12 +227,7 @@ async function folders() {
       FROM folder_paths f JOIN folders base ON base.id=f.id ORDER BY f.path`),
     employeeOptions(), groupsOptions(), departmentOptions()]);
   return <AdminTable title="Quyền và tên thư mục" columns={["Đường dẫn thư mục","Thao tác"]} empty={available.length ? null : "Chưa có thư mục."}
-    toolbar={<AdminDialog label="Tạo thư mục" primary>
-      <form action={action("folder")} method="post" className="stack">{field("name","Tên thư mục")}
-        <Options name="parent" label="Thư mục cha" blank="Cấp ngoài cùng" data={available.map(folder => ({id:folder.id,name:folder.path}))} />
-        <button className="primary">Tạo thư mục</button>
-      </form>
-    </AdminDialog>}>
+    toolbar={<CreateFolder parents={available.map(folder => ({...folder,name:folder.path}))} admin />}>
     {available.map(folder => <tr key={folder.id}><td>{folder.path}</td><td>
       <AdminDialog label="Quản lý" title="Quản lý thư mục" context={folder.path}>
         <AdminAction title="Cấp quyền xem">

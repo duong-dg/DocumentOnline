@@ -5,9 +5,9 @@ import { Account, Notifications, Tasks } from "./inbox";
 import { RecoveryPage } from "./recovery";
 import { smtpEnabled, smtpSettings } from "../lib/smtp.mjs";
 import { secure } from "../lib/auth.mjs";
-import { canUpload, folderAccess, rows, viewer } from "../lib/current";
+import { canUpload, rows, viewer } from "../lib/current";
 import { id } from "../lib/manage.mjs";
-import { folderPaths, libraryFolders } from "../lib/folders.mjs";
+import { folderPaths, libraryFolders, uploadFolders } from "../lib/folders.mjs";
 import FolderStrip from "./folder-strip";
 
 export const dynamic = "force-dynamic";
@@ -35,12 +35,11 @@ export default async function Page({ searchParams }) {
   if (view === "notifications") return <Shell user={user} title="Thông báo" active={view}><Notifications user={user} parameters={parameters} /></Shell>;
   if (view === "tasks") return <Shell user={user} title="Menu" active={view}><Tasks user={user} /></Shell>;
   if (view === "account") return <Shell user={user} title="Tài khoản" active={view}><Account user={user} parameters={parameters} /></Shell>;
-  if (user.role === "admin" && Object.hasOwn(adminPages, view)) {
+  if ((user.role === "admin" && Object.hasOwn(adminPages, view)) || (view === "folders" && canUpload(user))) {
     return <Shell user={user} title={titles[view]} active={view}>{await adminPages[view](user,parameters)}</Shell>;
   }
   if (view === "upload" && canUpload(user)) {
-    const folders = await rows(`${folderPaths} SELECT f.id,p.path AS name FROM folders f JOIN folder_paths p ON p.id=f.id
-      WHERE $2='admin' OR ${folderAccess} ORDER BY p.path`, [user.id, user.role]);
+    const folders = await uploadFolders(user);
     return <Shell user={user} title={titles.upload} active="upload"><section className="card upload-card">
       <form method="post" action={action("upload")} encType="multipart/form-data" className="stack upload-form">
         <div className="upload-fields">

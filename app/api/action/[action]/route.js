@@ -168,7 +168,7 @@ export async function POST(request, { params }) {
     }
     if (!Object.hasOwn(actions, action)) return status(404, "Không tìm thấy thao tác.");
     const upload = action === "upload" || action === "version";
-    if (upload ? user.role === "employee" : user.role !== "admin") return status(403, "Bạn không có quyền thực hiện thao tác này.");
+    if ((upload || action === "folder") ? user.role === "employee" : user.role !== "admin") return status(403, "Bạn không có quyền thực hiện thao tác này.");
     if (upload && activeUploads >= 3) return status(503, "Đang xử lý nhiều tệp. Hãy thử lại.");
     if (upload) {
       activeUploads++;

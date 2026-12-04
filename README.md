@@ -149,7 +149,7 @@ Quản trị viên có thể xóa thư mục, phòng ban và nhóm quyền sau k
 
 ### Cây thư mục
 
-Trong **Thư mục**, tạo thư mục cấp ngoài như **Quyết định**. Chọn nó làm thư mục cha để tạo **Thưởng** hoặc **Cảnh cáo**. Cây thư mục trong thư viện hiển thị tài liệu ở thư mục được chọn và các nhánh con. Quyền xem ở từng thư mục vẫn được cấp riêng. Admin cần dọn hết thư mục con, tài liệu và quyền trước khi xóa thư mục cha.
+Trong **Thư mục**, quản trị viên có thể tạo thư mục cấp ngoài như **Quyết định**. Người có quyền tải lên có thể tạo thư mục con trong các thư mục được cấp quyền sử dụng. Thư mục con mới mặc định kế thừa quyền xem từ thư mục cha. Khi quyền ở cha thay đổi, các nhánh đang kế thừa nhận thay đổi ngay. Quản trị viên có thể bật, tắt kế thừa và cấp quyền bổ sung cho từng thư mục. Thư mục có sẵn giữ thiết lập quyền hiện tại sau khi cập nhật.
 
 ### Hồ sơ, ảnh đại diện và khôi phục mật khẩu
 

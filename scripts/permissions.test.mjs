@@ -32,6 +32,17 @@ test("Quyền PostgreSQL mặc định từ chối, cấp theo người dùng ho
     await client.query("DELETE FROM document_group_access WHERE document_id = $1", [doc]);
     await client.query("INSERT INTO folder_group_access VALUES ($1, $2)", [folder, group]);
     assert.equal(await allowed(), true);
+    const child = await add("INSERT INTO folders(name,parent_id) VALUES ('Child',$1) RETURNING id",[folder]);
+    const grandchild = await add(`INSERT INTO folders(name,parent_id,inherit_parent_permissions)
+      VALUES ('Grandchild',$1,true) RETURNING id`,[child]);
+    await client.query("UPDATE documents SET folder_id=$1 WHERE id=$2",[grandchild,doc]);
+    assert.equal(await allowed(), false);
+    await client.query("UPDATE folders SET inherit_parent_permissions=true WHERE id=$1",[child]);
+    assert.equal(await allowed(), true);
+    await client.query("DELETE FROM folder_group_access WHERE folder_id=$1",[folder]);
+    assert.equal(await allowed(), false);
+    await client.query("UPDATE folders SET all_active=true WHERE id=$1",[folder]);
+    assert.equal(await allowed(), true);
     await client.query("UPDATE employees SET active = false WHERE id = $1", [employee]);
     assert.equal(await allowed(), false);
     await client.query("UPDATE employees SET active = true WHERE id = $1", [employee]);

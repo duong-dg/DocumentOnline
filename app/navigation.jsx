@@ -14,7 +14,7 @@ const paths = {
   branding:"M12 3l9 9-9 9-9-9z M12 8l4 4-4 4-4-4z",
   smtp:"M3 5h18v14H3z M3 7l9 6 9-6"
 };
-const docs = [["folders","Thư mục"],["access","Phân quyền"],["trash","Thùng rác"]];
+const docs = [["access","Phân quyền"],["trash","Thùng rác"]];
 const admin = [["people","Nhân viên"],["departments","Phòng ban"],["groups","Nhóm quyền"],
   ["audit","Nhật ký"],["branding","Thương hiệu"],["smtp","Email SMTP"]];
 
@@ -35,6 +35,7 @@ export function Navigation({role,active,unread}) {
     {navLink(["library","Thư viện"])}
     {navLink(["notifications","Thông báo"])}
     {role !== "employee" && navLink(["upload","Tải tài liệu lên"])}
+    {role !== "employee" && navLink(["folders","Thư mục"])}
     {role === "admin" && <>{group("Quản lý tài liệu",docs)}{group("Quản trị",admin)}</>}
   </nav>;
 }

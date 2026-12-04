@@ -78,6 +78,8 @@ test("Luồng cài mới: đăng nhập, ACL, nhóm, tìm kiếm, lịch sử, t
   assert.deepEqual(await mobileTabs("/",admin),uploadTabs);
   assert.deepEqual(await mobileTabs("/?view=upload",writer),uploadTabs);
   assert.deepEqual(await mobileTabs("/?view=upload",reader),standardTabs);
+  assert.match(await html("/?view=folders",writer), /Thư mục có thể sử dụng/);
+  assert.doesNotMatch(await html("/?view=folders",reader), /Thư mục có thể sử dụng/);
   assert.equal((await form("folder", { name:"Bị từ chối" }, reader)).status, 403);
   assert.equal((await request("/api/action/register", { body:new URLSearchParams(), cookie:admin })).status, 404);
   await ok("folder", { name:"Hồ sơ nội bộ" }, admin);

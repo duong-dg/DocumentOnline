@@ -39,10 +39,12 @@ export async function Notifications({user,parameters}) {
 export function Tasks({user}) {
   return <section className="card form-card"><div className="actions">
     <Link className="button secondary" href="/">Tìm tài liệu</Link>
-    {canUpload(user) && <Link className="button secondary" href="/?view=upload">Tải tài liệu lên</Link>}
+    {canUpload(user) && <>
+      <Link className="button secondary" href="/?view=upload">Tải tài liệu lên</Link>
+      <Link className="button secondary" href="/?view=folders">Thư mục</Link>
+    </>}
     {user.role === "admin" && <>
       <Link className="button secondary" href="/?view=notifications">Gửi thông báo</Link>
-      <Link className="button secondary" href="/?view=folders">Thư mục</Link>
       <Link className="button secondary" href="/?view=people">Nhân viên</Link>
       <Link className="button secondary" href="/?view=departments">Phòng ban</Link>
       <Link className="button secondary" href="/?view=groups">Nhóm quyền</Link>

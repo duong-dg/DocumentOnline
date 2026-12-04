@@ -63,9 +63,9 @@ export function FileInput() {
     <p id="file-help" className="muted">PDF, Word, Excel, PowerPoint, OpenDocument, TXT hoặc CSV. Tối đa 20 MB.</p></div>;
 }
 
-export function Options({ data, blank, initial, name, label }) {
-  return <label>{label}<select name={name} defaultValue={initial || ""}>
-    <option value="">{blank}</option>{data.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+export function Options({ data, blank, initial, name, label, required=false }) {
+  return <label>{label}<select name={name} defaultValue={initial || ""} required={required}>
+    <option value="" disabled={required}>{blank}</option>{data.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
   </select></label>;
 }
 
@@ -80,6 +80,10 @@ export function Permissions({ kind, target, people, groups, departments }) {
   return <form className="stack" method="post" action={action("permissions")}>
     <input type="hidden" name={kind} value={target.id} />
     <input type="hidden" name="permission_scopes" value="1" />
+    {kind === "folder" && target.parent_id && <>
+      <input type="hidden" name="folder_inheritance" value="1" />
+      <label className="permission"><input type="checkbox" name="inherit_parent_permissions" value="1" defaultChecked={target.inherit_parent_permissions} /> Kế thừa quyền xem từ thư mục cha</label>
+    </>}
     <label className="permission"><input type="checkbox" name="all_active" value="1" defaultChecked={target.all_active} /> Tất cả nhân viên đang hoạt động</label>
     <Checks label="Phòng ban và các cấp dưới" name="department" values={departments} enabled={target.departments} />
     <Checks label="Nhóm quyền bổ sung" name="group" values={groups} enabled={target.groups} />
