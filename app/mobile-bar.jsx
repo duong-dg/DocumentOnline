@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 const items = [
-  { key:"library", label:"Thư viện", url:"/", path:"M4 3h16v18H4z M8 7h8m-8 4h8m-8 4h5" },
   { key:"notifications", label:"Thông báo", url:"/?view=notifications", path:"M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10z M10 22h4" },
   { key:"account", label:"Tài khoản", url:"/?view=account", path:"M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-1a8 6 0 0 1 16 0v1" }
 ];
 const upload = { key:"upload", label:"Tải lên", url:"/?view=upload", path:"M4 15v5h16v-5 M12 16V4m-4 4 4-4 4 4" };
+const proposals = { key:"proposals", label:"Tờ trình", url:"/to-trinh", path:"M5 3h10l4 4v14H5z M8 13l3 3 5-6" };
 
-export default function MobileBar({active,initialCount,showUpload}) {
+export default function MobileBar({active,initialCount,showUpload,libraryUrl,showProposals}) {
   const [count,setCount] = useState(initialCount);
   useEffect(() => setCount(initialCount),[initialCount]);
   useEffect(() => {
@@ -33,7 +33,12 @@ export default function MobileBar({active,initialCount,showUpload}) {
     };
   },[]);
   return <nav aria-label="Điều hướng điện thoại" className="mobile-bar">
-    {(showUpload ? [items[0],upload,...items.slice(1)] : items).map(item => <Link key={item.key} href={item.url} prefetch={false}
+    {[
+      ...(libraryUrl ? [{key:"library",label:"Thư viện",url:libraryUrl,path:"M4 3h16v18H4z M8 7h8m-8 4h8m-8 4h5"}] : []),
+      ...(showUpload ? [upload] : []),
+      ...(showProposals ? [proposals] : []),
+      ...items
+    ].map(item => <Link key={item.key} href={item.url} prefetch={false}
       aria-current={active === item.key ? "page" : undefined}
       aria-label={item.key === "notifications" && count ? `Thông báo, ${count} chưa đọc` : undefined}>
       <span className="mobile-icon">

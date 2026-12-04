@@ -4,13 +4,14 @@ import LogoInput from "./logo-input";
 import NotificationItem from "./notification-item";
 import { visibleNotice } from "../lib/document-notices.mjs";
 import { rows, canUpload } from "../lib/current";
+import { documentsPath, moduleEnabled } from "../lib/modules.mjs";
 
 export async function Notifications({user,parameters}) {
   const page = typeof parameters.page === "string" && /^[1-9][0-9]{0,3}$/.test(parameters.page) ? Number(parameters.page) : 1;
   const [items,recipients] = await Promise.all([
-    rows(`SELECT n.id,n.title,n.body,n.created_at,n.document_id,e.display_name AS sender
+    rows(`SELECT n.id,n.title,n.body,n.created_at,n.document_id,n.proposal_id,e.display_name AS sender
       FROM notifications n JOIN employees e ON e.id=n.sender_id
-      WHERE n.recipient_id=$1 AND n.read_at IS NULL AND ${visibleNotice}
+      WHERE n.recipient_id=$1 AND n.read_at IS NULL AND ${visibleNotice()}
       ORDER BY n.id DESC LIMIT 31 OFFSET $2`,[user.id,(page-1)*30]),
     user.role === "admin" ? rows("SELECT id,display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name") : []
   ]);
@@ -29,7 +30,8 @@ export async function Notifications({user,parameters}) {
       {!items.length && <p className="page-info">Không có thông báo chưa đọc.</p>}
       <ul className="notifications-list">{items.slice(0,30).map(item => <NotificationItem key={item.id} id={item.id}
         title={item.title} metadata={`${item.sender} · ${day(item.created_at)}`}
-        body={item.body} documentUrl={item.document_id ? fileAddress(item.document_id) : undefined} />)}</ul>
+        body={item.body} documentUrl={item.document_id ? fileAddress(item.document_id) : undefined}
+        proposalUrl={item.proposal_id ? "/to-trinh/" + item.proposal_id : undefined} />)}</ul>
       <div className="actions">{page>1 && <Link className="button secondary" href={url(page-1)}>Trang trước</Link>}
       {items.length>30 && <Link className="button secondary" href={url(page+1)}>Trang sau</Link>}</div>
     </section>
@@ -38,8 +40,9 @@ export async function Notifications({user,parameters}) {
 
 export function Tasks({user}) {
   return <section className="card form-card"><div className="actions">
-    <Link className="button secondary" href="/">Tìm tài liệu</Link>
-    {canUpload(user) && <>
+    {moduleEnabled("documents") && <Link className="button secondary" href={documentsPath()}>Tìm tài liệu</Link>}
+    {moduleEnabled("proposals") && <Link className="button secondary" href="/to-trinh">Tờ trình</Link>}
+    {moduleEnabled("documents") && canUpload(user) && <>
       <Link className="button secondary" href="/?view=upload">Tải tài liệu lên</Link>
       <Link className="button secondary" href="/?view=folders">Thư mục</Link>
     </>}
@@ -47,9 +50,11 @@ export function Tasks({user}) {
       <Link className="button secondary" href="/?view=notifications">Gửi thông báo</Link>
       <Link className="button secondary" href="/?view=people">Nhân viên</Link>
       <Link className="button secondary" href="/?view=departments">Phòng ban</Link>
+      {moduleEnabled("documents") && <>
       <Link className="button secondary" href="/?view=groups">Nhóm quyền</Link>
       <Link className="button secondary" href="/?view=access">Phân quyền</Link>
       <Link className="button secondary" href="/?view=trash">Thùng rác</Link>
+      </>}
       <Link className="button secondary" href="/?view=audit">Nhật ký</Link>
       <Link className="button secondary" href="/?view=branding">Thương hiệu</Link>
       <Link className="button secondary" href="/?view=smtp">Email SMTP</Link>

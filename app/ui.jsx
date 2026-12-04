@@ -5,6 +5,7 @@ import MobileNavigation from "./mobile-navigation";
 import { Navigation } from "./navigation";
 import { unreadNotices } from "../lib/document-notices.mjs";
 import { canUpload } from "../lib/current";
+import { documentsPath, moduleEnabled } from "../lib/modules.mjs";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 export const roleLabel = role => roles[role] || role;
@@ -43,7 +44,9 @@ export async function Shell({ user, title, active, children, cta, centeredBrand=
       <span className="top-logo"><Brand /></span><h1 className="desktop-page-title">{title}</h1><div className="top-account">{account}</div>
       <MobileNavigation>{navigation}</MobileNavigation>
     </header><main><h1 className="mobile-page-title">{title}</h1>{cta && <div className="workspace-actions">{cta}</div>}{children}</main></div>
-    <MobileBar active={active || "library"} initialCount={unread.count} showUpload={canUpload(user)} />
+    <MobileBar active={active || "library"} initialCount={unread.count}
+      libraryUrl={moduleEnabled("documents") ? documentsPath() : undefined}
+      showUpload={moduleEnabled("documents") && canUpload(user)} showProposals={moduleEnabled("proposals")} />
   </div>;
 }
 
@@ -57,8 +60,8 @@ export function Login({ error, reset, canRecover }) {
     </form>{canRecover && <p className="return-to-login"><Link href="/?view=forgot">Quên mật khẩu?</Link></p>}</Shell>;
 }
 
-export function FileInput() {
-  return <div className="file-field"><label>Tệp tài liệu<input type="file" name="file" required aria-describedby="file-help"
+export function FileInput({required=true} = {}) {
+  return <div className="file-field"><label>{required ? "Tệp tài liệu" : "Tệp đính kèm (tùy chọn)"}<input type="file" name="file" required={required} aria-describedby="file-help"
     accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.txt,.csv" /></label>
     <p id="file-help" className="muted">PDF, Word, Excel, PowerPoint, OpenDocument, TXT hoặc CSV. Tối đa 20 MB.</p></div>;
 }

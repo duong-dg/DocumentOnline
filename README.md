@@ -2,6 +2,18 @@
 
 Next.js App Router, PostgreSQL 17 và Docker Compose. Bản cài mới cho mạng nội bộ.
 
+## Bật phân hệ Tờ trình
+
+Thêm hai biến vào `.env` của từng đơn vị rồi chạy các bước cập nhật và migration bên dưới. Khi chưa cấu hình, app tiếp tục mở Thư viện tài liệu.
+
+| Gói | ENABLED_MODULES | DEFAULT_MODULE |
+| --- | --- | --- |
+| Tài liệu | `documents` | `documents` |
+| Tờ trình | `proposals` | `proposals` |
+| Tài liệu và Tờ trình | `documents,proposals` | `documents` hoặc `proposals` |
+
+Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản trị viên có thể bật **Cho phép duyệt tờ trình** cho từng tài khoản. Quản trị viên cũng có thể được chọn làm người duyệt. Người lập chọn một người duyệt khác mình, soạn nháp, đính kèm tệp và gửi duyệt. Người được giao có thể duyệt hoặc trả lại kèm ý kiến. Nội dung mỗi lần gửi và lịch sử xử lý được lưu. Quyền mở hồ sơ và tệp thuộc người lập và người được giao duyệt.
+
 ## Chức năng và phạm vi quyền
 
 - Quản trị viên cấp tài khoản, tạo phòng ban, quản lý nhóm, cấp quyền, xem nhật ký và khôi phục tài liệu. Hệ thống không có chức năng đăng ký công khai.

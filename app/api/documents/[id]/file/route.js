@@ -1,10 +1,12 @@
 import { audit, transaction } from "../../../../../lib/db.mjs";
 import { cookieName, sessionUser } from "../../../../../lib/auth.mjs";
 import { id } from "../../../../../lib/manage.mjs";
+import { moduleEnabled } from "../../../../../lib/modules.mjs";
 
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY" };
 
 export async function GET(request, { params }) {
+  if (!moduleEnabled("documents")) return new Response("Không tìm thấy tệp.",{status:404,headers});
   const doc = id((await params).id);
   const user = await sessionUser(request.cookies.get(cookieName())?.value);
   if (!user) return new Response("Cần đăng nhập.", { status: 401, headers });

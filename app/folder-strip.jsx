@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { documentsPath } from "../lib/modules.mjs";
 
 export default function FolderStrip({folders,active,search}) {
   const locations = new Map(folders.map(folder => [folder.id,folder]));
@@ -9,7 +10,7 @@ export default function FolderStrip({folders,active,search}) {
     const params = new URLSearchParams();
     if (folder) params.set("folder",folder);
     if (search) params.set("q",search);
-    return params.size ? "/?" + params : "/";
+    return params.size ? "/?" + params : documentsPath();
   };
 
   return <nav className="card folder-strip" aria-label="Thư mục tài liệu">

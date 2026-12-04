@@ -8,6 +8,8 @@ import { inboxAction } from "../../../../lib/inbox.mjs";
 import { deleteEmployee, updateAvatar, updateProfile } from "../../../../lib/account.mjs";
 import { finishReset, requestReset } from "../../../../lib/recovery.mjs";
 import { saveSmtp, verifySmtp } from "../../../../lib/smtp.mjs";
+import { documentActions, homePath, moduleEnabled } from "../../../../lib/modules.mjs";
+import { changeProposal } from "../../../../lib/proposals.mjs";
 
 const smallLimit = 256 * 1024;
 const multipartLimit = limit + 64 * 1024;
@@ -105,7 +107,7 @@ export async function POST(request, { params }) {
       }
       if (!next) return redirect("/?error=login");
       await logout(token, await sessionUser(token));
-      return saveCookie(redirect("/"), next, sessionAge);
+      return saveCookie(redirect(homePath()), next, sessionAge);
     }
     const user = await sessionUser(token);
     if (!user) return status(401, "Cần đăng nhập.");
@@ -117,9 +119,25 @@ export async function POST(request, { params }) {
       const form = await body(request,8192);
       const password = String(form?.get("password") || "");
       const changed = password === form?.get("repeat") && await changeInitialPassword(user,token,password);
-      return redirect(changed ? "/" : "/?error=password");
+      return redirect(changed ? homePath() : "/?error=password");
     }
     if (user.must_change_password) return status(403,"Cần đổi mật khẩu tạm.");
+    if (action.startsWith("proposal-")) {
+      const operation = action.slice("proposal-".length);
+      if (!moduleEnabled("proposals") ||
+          !["create","edit","attach","remove-file","submit","approve","return","withdraw"].includes(operation)) {
+        return status(404,"Không tìm thấy thao tác.");
+      }
+      if (operation === "create" || operation === "attach") {
+        if (activeUploads >= 3) return status(503,"Đang xử lý nhiều tệp. Hãy thử lại.");
+        activeUploads++;
+        acceptsFile = true;
+      }
+      const form = await body(request,acceptsFile ? multipartLimit : smallLimit);
+      if (!form) return status(413,"Dữ liệu gửi lên vượt giới hạn.");
+      return redirect(await changeProposal(user,operation,form));
+    }
+    if (documentActions.has(action) && !moduleEnabled("documents")) return status(404,"Không tìm thấy thao tác.");
     if (["profile","avatar","account-password","employee-delete","smtp-save","smtp-verify"].includes(action)) {
       const adminOnly = ["employee-delete","smtp-save","smtp-verify"].includes(action);
       if (adminOnly && user.role !== "admin") return status(403,"Bạn không có quyền thực hiện thao tác này.");

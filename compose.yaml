@@ -43,6 +43,8 @@ services:
       PGUSER: document_runtime
       PGPASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
       PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL in .env}
+      ENABLED_MODULES: "${ENABLED_MODULES:-documents}"
+      DEFAULT_MODULE: "${DEFAULT_MODULE:-}"
       BRAND_NAME: ${BRAND_NAME:-Document Online}
       BRAND_LOGO_URL: ${BRAND_LOGO_URL:-}
       TRUST_PROXY_HEADERS: "${TRUST_PROXY_HEADERS:-0}"

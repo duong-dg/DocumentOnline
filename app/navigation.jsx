@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { documentsPath, moduleEnabled } from "../lib/modules.mjs";
 
 const paths = {
   library:"M5 4h14v16H5z M9 8h6m-6 4h6m-6 4h4",
+  proposals:"M5 3h10l4 4v14H5z M8 13l3 3 5-6",
   notifications:"M18 8a6 6 0 0 0-12 0c0 6-2 7-3 9h18c-1-2-3-3-3-9z M10 21h4",
   upload:"M4 15v5h16v-5 M12 16V4m-4 4 4-4 4 4",
   folders:"M3 6h7l2 2h9v12H3z",
@@ -23,7 +25,7 @@ function NavIcon({view}) {
 }
 
 export function Navigation({role,active,unread}) {
-  const navLink = ([view,label]) => <Link href={view === "library" ? "/" : "/?view=" + view}
+  const navLink = ([view,label]) => <Link href={view === "library" ? documentsPath() : view === "proposals" ? "/to-trinh" : "/?view=" + view}
     key={view} className={view === "upload" ? "navigation-link navigation-upload" : "navigation-link"} aria-current={active === view ? "page" : undefined} prefetch={false}>
     <NavIcon view={view} />
     <span>{label}</span>{view === "notifications" && unread > 0 && <small className="nav-unread" aria-label={`${unread} chưa đọc`}>{unread > 99 ? "99+" : unread}</small>}
@@ -32,10 +34,11 @@ export function Navigation({role,active,unread}) {
     <summary>{label}</summary>{items.map(navLink)}
   </details>;
   return <nav className="site-navigation" aria-label="Điều hướng">
-    {navLink(["library","Thư viện"])}
+    {moduleEnabled("documents") && navLink(["library","Thư viện"])}
+    {moduleEnabled("proposals") && navLink(["proposals","Tờ trình"])}
     {navLink(["notifications","Thông báo"])}
-    {role !== "employee" && navLink(["upload","Tải tài liệu lên"])}
-    {role !== "employee" && navLink(["folders","Thư mục"])}
-    {role === "admin" && <>{group("Quản lý tài liệu",docs)}{group("Quản trị",admin)}</>}
+    {moduleEnabled("documents") && role !== "employee" && navLink(["upload","Tải tài liệu lên"])}
+    {moduleEnabled("documents") && role !== "employee" && navLink(["folders","Thư mục"])}
+    {role === "admin" && <>{moduleEnabled("documents") && group("Quản lý tài liệu",docs)}{group("Quản trị",moduleEnabled("documents") ? admin : admin.filter(([view])=>view!=="groups"))}</>}
   </nav>;
 }

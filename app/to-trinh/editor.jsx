@@ -1,0 +1,14 @@
+import { action, FileInput, Options } from "../ui";
+
+export function ProposalEditor({ reviewers, proposal }) {
+  return <form className="stack" method="post" action={action(proposal ? "proposal-edit" : "proposal-create")}
+    encType={proposal ? undefined : "multipart/form-data"}>
+    {proposal && <input type="hidden" name="proposal" value={proposal.id} />}
+    <label>Tiêu đề<input name="title" required maxLength={200} defaultValue={proposal?.title} /></label>
+    <Options name="reviewer" label="Người duyệt" blank="Chọn người duyệt" data={reviewers}
+      initial={proposal?.reviewer_id} required />
+    <label>Nội dung<textarea name="body" required rows={8} maxLength={12000} defaultValue={proposal?.body} /></label>
+    {!proposal && <FileInput required={false} />}
+    <button className="primary">{proposal ? "Lưu thay đổi" : "Lưu bản nháp"}</button>
+  </form>;
+}

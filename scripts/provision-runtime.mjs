@@ -24,6 +24,10 @@ try {
       GRANT UPDATE (department_id, active, password_hash, email) ON employees TO document_runtime;
       GRANT UPDATE (must_change_password, display_name, deleted_at, avatar, avatar_media_type) ON employees TO document_runtime;
       GRANT UPDATE (can_edit_profile, role) ON employees TO document_runtime;
+      GRANT UPDATE (can_review_proposals) ON employees TO document_runtime;
+      GRANT SELECT, INSERT ON proposals, proposal_attachments, proposal_events TO document_runtime;
+      GRANT UPDATE (title, body, reviewer_id, status, updated_at) ON proposals TO document_runtime;
+      GRANT DELETE ON proposal_attachments TO document_runtime;
       GRANT UPDATE ON branding_settings, employee_imports TO document_runtime;
       GRANT UPDATE (name) ON folders TO document_runtime;
       GRANT UPDATE (name, parent_id) ON departments TO document_runtime;

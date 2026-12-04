@@ -161,6 +161,29 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .admin-action-body { margin-block: 8px; }
 .admin-tools { padding: clamp(16px, 3vw, 24px); margin-bottom: 18px; }
 .admin-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
+.proposal-list > header, .proposal-pagination { padding: 16px 18px; }
+.proposal-list ul, .proposal-files, .proposal-history { list-style: none; margin: 0; padding: 0; }
+.proposal-list li, .proposal-files li { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.proposal-list li { justify-content: space-between; }
+.proposal-list li a, .proposal-files li a { overflow-wrap: anywhere; font-weight: 650; }
+.proposal-status { flex-shrink: 0; padding: 3px 8px; border-radius: 8px; background: #f0eae7; font-size: .8125rem; font-weight: 650; }
+.proposal-status.status-submitted { background: #f9eedb; color: var(--accent-dark); }
+.proposal-status.status-approved { background: #e2f4e9; color: #12533c; }
+.proposal-status.status-returned { background: #fbe9ec; color: #8c2633; }
+.proposal-detail { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.proposal-detail h2 { min-width: 0; overflow-wrap: anywhere; }
+.proposal-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.proposal-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.proposal-files li { flex-wrap: wrap; padding-inline: 0; }
+.proposal-files form { margin-inline-start: auto; }
+.proposal-history li { border-top: 1px solid var(--line); padding-block: 10px; }
+.proposal-history { margin-top: 12px; }
+.proposal-history details { margin-top: 5px; }
+.stack textarea { width: 100%; border: 1px solid #d2c0b9; border-radius: 8px; padding: 9px 12px; font: inherit; resize: vertical; }
+@media (max-width: 760px) {
+  .proposal-detail { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .proposal-list > header, .proposal-list li, .proposal-pagination { padding-inline: 12px; }
+}
 .admin-table > .admin-toolbar { padding: 16px 18px; }
 .admin-table td { overflow-wrap: anywhere; }
 .admin-table td:last-child:has(> button[aria-haspopup], > .admin-row-actions) { width: 1%; white-space: nowrap; }

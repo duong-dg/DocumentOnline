@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import AdminDialog from "./admin-dialog";
 
-export default function NotificationItem({id, title, metadata, body, documentUrl}) {
+export default function NotificationItem({id, title, metadata, body, documentUrl, proposalUrl}) {
   const router = useRouter();
   const updating = useRef(false);
 
@@ -14,7 +14,7 @@ export default function NotificationItem({id, title, metadata, body, documentUrl
     try {
       const response = await fetch("/api/action/notification-read", {
         method: "POST",
-        body: new URLSearchParams({notification:id}),
+        body: new URLSearchParams({notification:id}), keepalive:true,
         redirect: "manual"
       });
       if (response.type === "opaqueredirect") router.refresh();
@@ -29,8 +29,8 @@ export default function NotificationItem({id, title, metadata, body, documentUrl
     <strong>{title}</strong>
     <small>{metadata}</small>
     <div className="actions notice-item-actions">
-      {documentUrl ? <a className="button secondary compact" href={documentUrl} target="_blank" rel="noopener"
-        onClick={() => void markRead()} onAuxClick={event => { if (event.button === 1) void markRead(); }}>Mở tài liệu</a> :
+      {documentUrl || proposalUrl ? <a className="button secondary compact" href={documentUrl || proposalUrl} target="_blank" rel="noopener"
+        onClick={() => void markRead()} onAuxClick={event => { if (event.button === 1) void markRead(); }}>{proposalUrl ? "Mở tờ trình" : "Mở tài liệu"}</a> :
         <AdminDialog label="Xem thông báo" title={title} context={metadata} onClose={markRead}><p>{body}</p></AdminDialog>}
       <form method="post" action="/api/action/notification-read">
         <input type="hidden" name="notification" value={id} />

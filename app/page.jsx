@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
 import { action, day, fileAddress, FileInput, Login, Options, Shell, size } from "./ui";
 import { adminPages } from "./admin";
 import { Account, Notifications, Tasks } from "./inbox";
@@ -9,6 +10,7 @@ import { canUpload, rows, viewer } from "../lib/current";
 import { id } from "../lib/manage.mjs";
 import { folderPaths, libraryFolders, uploadFolders } from "../lib/folders.mjs";
 import FolderStrip from "./folder-strip";
+import { documentsPath, documentViews, homePath, moduleEnabled } from "../lib/modules.mjs";
 
 export const dynamic = "force-dynamic";
 const titles = { upload:"Tải tài liệu lên", people:"Nhân viên", departments:"Phòng ban", groups:"Nhóm quyền", folders:"Thư mục",
@@ -35,6 +37,7 @@ export default async function Page({ searchParams }) {
   if (view === "notifications") return <Shell user={user} title="Thông báo" active={view}><Notifications user={user} parameters={parameters} /></Shell>;
   if (view === "tasks") return <Shell user={user} title="Menu" active={view}><Tasks user={user} /></Shell>;
   if (view === "account") return <Shell user={user} title="Tài khoản" active={view}><Account user={user} parameters={parameters} /></Shell>;
+  if (documentViews.has(view) && !moduleEnabled("documents")) notFound();
   if ((user.role === "admin" && Object.hasOwn(adminPages, view)) || (view === "folders" && canUpload(user))) {
     return <Shell user={user} title={titles[view]} active={view}>{await adminPages[view](user,parameters)}</Shell>;
   }
@@ -49,9 +52,12 @@ export default async function Page({ searchParams }) {
         <FileInput />
         <div className="upload-footer">
           <label className="permission"><input type="checkbox" name="notify" value="1" defaultChecked /> Thông báo cho người có quyền xem</label>
-          <div className="actions"><Link className="button secondary" href="/">Hủy</Link><button className="primary">Tải lên</button></div>
+          <div className="actions"><Link className="button secondary" href={documentsPath()}>Hủy</Link><button className="primary">Tải lên</button></div>
         </div>
       </form></section></Shell>;
+  }
+  if (!moduleEnabled("documents") || (!view && !parameters.folder && !parameters.q && homePath() === "/to-trinh" && parameters.module !== "documents")) {
+    redirect("/to-trinh");
   }
   const search = scalar(parameters.q).trim().slice(0, 200);
   const folder = id(scalar(parameters.folder));
@@ -71,13 +77,14 @@ export default async function Page({ searchParams }) {
     {folders.length > 0 && <FolderStrip folders={folders} active={folder} search={search} />}
     <section className="card library" aria-label="Danh sách tài liệu"><div className="library-tools">
       <form method="get" action="/" className="filters">
+        {homePath() === "/to-trinh" && <input type="hidden" name="module" value="documents" />}
         <select name="folder" aria-label="Lọc theo thư mục" defaultValue={folder || ""}>
           <option value="">Tất cả thư mục</option>
           {folders.map(entry => <option key={entry.id} value={entry.id}>{entry.path}</option>)}
         </select>
         <label className="search-input"><span className="sr-only">Tìm tài liệu</span>
           <input type="search" name="q" maxLength={200} placeholder="Tìm theo tiêu đề hoặc tên tệp" defaultValue={search} /></label>
-        <button>Tìm kiếm</button>{(search || folder) && <Link className="reset" href="/">Xóa bộ lọc</Link>}
+        <button>Tìm kiếm</button>{(search || folder) && <Link className="reset" href={documentsPath()}>Xóa bộ lọc</Link>}
       </form><p className="result-count">{documents.length}{documents.length === 200 ? " tài liệu đang hiển thị" : " tài liệu"}</p>
     </div>{documents.length ? <div className="table-scroll"><table><thead><tr><th scope="col">Tài liệu</th>
       <th scope="col" className="metadata">Cập nhật</th><th scope="col"><span className="sr-only">Thao tác</span></th>

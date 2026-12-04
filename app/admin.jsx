@@ -9,6 +9,7 @@ import { secure } from "../lib/auth.mjs";
 import { departmentPaths } from "../lib/departments.mjs";
 import MemberPicker from "./member-picker";
 import AdminDialog from "./admin-dialog";
+import { moduleEnabled } from "../lib/modules.mjs";
 
 const employeeOptions = () => rows("SELECT id, display_name || ' · ' || username AS name FROM employees WHERE active ORDER BY display_name");
 const groupsOptions = () => rows("SELECT id,name FROM access_groups ORDER BY name");
@@ -51,7 +52,7 @@ function DeleteCatalog({kind,record,label,blocked,visible=false}) {
 
 async function people(user, params) {
   const [employees, departments, groups] = await Promise.all([
-    rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, e.can_edit_profile,
+    rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, e.can_edit_profile,e.can_review_proposals,
       md5(e.avatar) AS avatar_version, d.path AS department, ARRAY(SELECT group_id FROM group_members WHERE employee_id=e.id) AS groups
       FROM employees e LEFT JOIN department_paths d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`),
     departmentOptions(), groupsOptions()
@@ -98,10 +99,14 @@ async function people(user, params) {
           <AdminDialog label="Phân quyền" context={employee.display_name}>
             <form action={action("employee-permissions")} method="post" className="stack">
               <input type="hidden" name="employee" value={employee.id} />
-              {employee.role === "admin" ? <p>Vai trò · {roleLabel(employee.role)}</p> : <RoleSelect initial={employee.role} />}
+              {employee.role === "admin" || !moduleEnabled("documents") ? <p>Vai trò · {roleLabel(employee.role)}</p> : <RoleSelect initial={employee.role} />}
               <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} initial={employee.department_id} />
-              <Checks label="Nhóm quyền" name="group" values={groups} enabled={employee.groups} />
+              {moduleEnabled("documents") && <Checks label="Nhóm quyền" name="group" values={groups} enabled={employee.groups} />}
               <label className="permission"><input type="checkbox" name="can_edit_profile" defaultChecked={employee.can_edit_profile} /> Cho phép tự đổi tên hiển thị</label>
+              {moduleEnabled("proposals") && employee.role !== "admin" && <>
+                <input type="hidden" name="proposal_review_policy" value="1" />
+                <label className="permission"><input type="checkbox" name="can_review_proposals" defaultChecked={employee.can_review_proposals} /> Cho phép duyệt tờ trình</label>
+              </>}
               <button className="primary">Lưu phân quyền</button>
             </form>
           </AdminDialog>
