@@ -30,6 +30,12 @@ case "${1:-}" in
         (SELECT COALESCE(sum(octet_length(file_content)),0) FROM document_versions) AS file_bytes,
         (SELECT count(*) FROM document_access) AS direct_grants,
         (SELECT count(*) FROM folder_group_access) AS folder_group_grants;
+      SELECT
+        (SELECT count(*) FROM proposals) AS proposals,
+        (SELECT count(*) FROM proposal_events WHERE event = $$submitted$$) AS proposal_submissions,
+        (SELECT count(*) FROM proposal_comments) AS proposal_comments,
+        (SELECT count(*) FROM proposal_attachments) AS proposal_attachments,
+        (SELECT COALESCE(sum(octet_length(file_content)),0) FROM proposal_attachments) AS proposal_attachment_bytes;
     '
     docker compose run --rm --no-deps -T -e "PGDATABASE=$name" migrate node --test scripts/permissions.test.mjs
     ;;

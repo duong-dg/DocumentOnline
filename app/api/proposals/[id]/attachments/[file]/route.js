@@ -3,7 +3,12 @@ import { id } from "../../../../../../lib/manage.mjs";
 import { moduleEnabled } from "../../../../../../lib/modules.mjs";
 import { previewImageTypes } from "../../../../../../lib/upload-image.mjs";
 
-const headers = { "Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff" };
+const headers = {
+  "Cache-Control":"private, no-store",
+  "Cross-Origin-Resource-Policy":"same-origin",
+  "Content-Security-Policy":"sandbox; default-src 'none'; frame-ancestors 'none'",
+  "X-Content-Type-Options":"nosniff"
+};
 const missing = () => new Response("Không tìm thấy tệp.",{status:404,headers});
 
 export async function GET(request,{params}) {

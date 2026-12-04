@@ -5,7 +5,7 @@ import { moduleEnabled } from "../../../../lib/modules.mjs";
 import { proposalCode, proposalStatuses } from "../../../../lib/proposals.mjs";
 import { proposalReportFilters, reportExportLimit, reportRows } from "../../../../lib/proposal-report.mjs";
 
-const noStore = { "Cache-Control":"private, no-store" };
+const noStore = { "Cache-Control":"private, no-store", "Cross-Origin-Resource-Policy":"same-origin" };
 const date = new Intl.DateTimeFormat("vi-VN",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Ho_Chi_Minh"});
 const fail = (code,message) => new Response(message,{status:code,headers:{...noStore,"Content-Type":"text/plain; charset=utf-8"}});
 let exportsInProgress = 0;

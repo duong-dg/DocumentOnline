@@ -135,7 +135,11 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.match(await html("/?view=notifications",admin),/Có tờ trình chờ duyệt/);
   await expect(await request(path,{cookie:outsider}),404);
   await expect(await request(file,{cookie:outsider}),404);
-  assert.equal(await (await request(file,{cookie:admin})).text(),bytes);
+  const allowedFile = await request(file,{cookie:admin});
+  assert.equal(await allowedFile.text(),bytes);
+  assert.match(allowedFile.headers.get("cache-control"),/private.*no-store/);
+  assert.equal(allowedFile.headers.get("cross-origin-resource-policy"),"same-origin");
+  assert.match(allowedFile.headers.get("content-disposition"),/^attachment/);
   await expect(await post("proposal-approve",{proposal},author),400);
   await expect(await post("proposal-return",{proposal,revision:"1"},admin),400);
   await expect(await post("proposal-return",{proposal,revision:"1",note:"Bổ sung báo giá"},admin),303);
@@ -203,6 +207,8 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const comment = {proposal:item,request_id:randomUUID(),message:"Đã bổ sung báo giá mới"};
   await expect(await post("proposal-comment",comment,author),400);
   await expect(await send(),303);
+  comment.submission = (await html(nextPath,author)).match(/name="submission" value="(\d+)"/)?.[1];
+  assert.ok(comment.submission);
   await expect(await post("proposal-comment",comment,second),400);
   await expect(await post("proposal-comment",comment,author),303);
   await expect(await post("proposal-comment",{...comment,message:"Tin gửi trùng không lưu"},author),303);
@@ -532,4 +538,36 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   await expect(fromLocked,303);
   const latestRoute = await html(new URL(fromLocked.headers.get("location")).pathname,author);
   assert.doesNotMatch(latestRoute.replaceAll("<!-- -->",""),/Cấp 3 · Theo điều kiện/);
+
+  const privacyDraft = await post("proposal-create",{title:"Kiểm tra riêng tư qua lượt gửi",body:"Nội dung nội bộ lượt đầu",reviewer},author);
+  await expect(privacyDraft,303);
+  const privacyPath = new URL(privacyDraft.headers.get("location")).pathname;
+  const privacy = privacyPath.split("/").at(-1);
+  await expect(await post("proposal-submit",{proposal:privacy},author),303);
+  const oldSubmission = (await html(privacyPath,author)).match(/name="submission" value="(\d+)"/)?.[1];
+  assert.ok(oldSubmission);
+  const oldComment = {proposal:privacy,submission:oldSubmission,request_id:randomUUID(),message:"Trao đổi riêng của lượt đầu"};
+  await expect(await post("proposal-comment",oldComment,author),303);
+  await expect(await post("proposal-return",{proposal:privacy,revision:"1",note:"Ý kiến riêng của lượt đầu"},admin),303);
+  await expect(await post("proposal-edit",{proposal:privacy,title:"Kiểm tra riêng tư qua lượt gửi",
+    body:"Nội dung đã chia sẻ ở lượt mới",reviewer,watcher:watcherId},author),303);
+  await expect(await post("proposal-submit",{proposal:privacy},author),303);
+  const watcherView = await html(privacyPath,outsider);
+  assert.match(watcherView,/Nội dung đã chia sẻ ở lượt mới/);
+  assert.doesNotMatch(watcherView,/Nội dung nội bộ lượt đầu|Trao đổi riêng của lượt đầu|Ý kiến riêng của lượt đầu/);
+  assert.doesNotMatch(await html(privacyPath+"/in",outsider),/Ý kiến riêng của lượt đầu/);
+  assert.match(await html(privacyPath,author),/Trao đổi riêng của lượt đầu/);
+  assert.match(await html(privacyPath+"/in",author),/Ý kiến riêng của lượt đầu/);
+  await expect(await post("proposal-comment",{...oldComment,request_id:randomUUID()},author),400);
+  const currentSubmission = watcherView.match(/name="submission" value="(\d+)"/)?.[1];
+  assert.ok(currentSubmission && currentSubmission !== oldSubmission);
+  await expect(await post("proposal-comment",{proposal:privacy,submission:currentSubmission,request_id:randomUUID(),
+    message:"Trao đổi dành cho lượt mới"},outsider),303);
+  assert.match(await html(privacyPath,admin),/Trao đổi dành cho lượt mới/);
+  const withdraw = {proposal:privacy,revision:"2",stage:"1"};
+  await expect(await post("proposal-withdraw",{...withdraw,revision:"1"},author),400);
+  await expect(await post("proposal-withdraw",{...withdraw,stage:"2"},author),400);
+  await expect(await post("proposal-withdraw",withdraw,outsider),400);
+  await expect(await post("proposal-withdraw",withdraw,author),303);
+  await expect(await request(privacyPath,{cookie:outsider}),404);
 });

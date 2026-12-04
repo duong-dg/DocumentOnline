@@ -30,7 +30,9 @@ Trong **Tờ trình → Quản lý mẫu**, quản trị viên có thể lưu t�
 
 Trong **Trường nhập liệu**, thêm tối đa 12 trường cho mỗi mẫu, gồm văn bản ngắn hoặc dài, số, ngày, danh sách chọn và Có/Không. Có thể lưu nháp khi chưa điền trường bắt buộc. Hệ thống kiểm tra các trường này trước khi gửi duyệt. Hồ sơ lưu riêng định nghĩa trường và giá trị của từng lần gửi. Bản in hiển thị các giá trị hiện hành.
 
-Sau khi gửi tờ trình, mọi người có quyền xem hồ sơ có thể dùng mục **Trao đổi** để hỏi và phản hồi. Hệ thống lưu người gửi và thời gian. Thông báo chỉ gửi cho người đang được phép xem. Một hồ sơ chỉ tạo một thông báo trao đổi chưa đọc cho mỗi người nhận tại một thời điểm.
+Sau khi gửi tờ trình, mọi người có quyền xem hồ sơ có thể dùng mục **Trao đổi** để hỏi và phản hồi. Hệ thống lưu người gửi và thời gian. Người duyệt và người theo dõi xem lịch sử xử lý và trao đổi của lượt gửi hiện tại. Người lập có thể tra lại các lượt trước. Biểu mẫu trao đổi mở từ lượt cũ cần tải lại khi hồ sơ đã gửi duyệt lần mới. Thông báo chỉ gửi cho người đang được phép xem.
+
+Khi nâng cấp từ phiên bản chưa lưu lượt gửi cho từng trao đổi, các tin cũ của hồ sơ đã gửi nhiều lần chỉ hiển thị với người lập vì không có dữ liệu để xác định chắc chắn tin thuộc lượt nào.
 
 Mỗi mẫu cũng có thể đặt danh sách duyệt, người theo dõi mặc định và hạn từ 1 đến 720 giờ cho mỗi cấp. Người lập có thể sửa danh sách gợi ý trước khi lưu. Tờ trình lưu riêng luồng đã chọn và số giờ của mẫu tại thời điểm lập. Đồng hồ bắt đầu khi hồ sơ đến từng cấp, và bắt đầu lại khi chuyển cấp. Trong danh sách, chọn **Quá hạn** để lọc các hồ sơ chờ duyệt đã qua hạn.
 
@@ -131,7 +133,7 @@ bash scripts/database-backup.sh backup /srv/backups/document-online
 bash scripts/database-backup.sh verify /srv/backups/document-online/TEN_TEP.dump
 ```
 
-Lệnh `verify` phục hồi vào **cơ sở dữ liệu kiểm tra riêng**, đối chiếu số tài khoản, hồ sơ, phiên bản và byte tệp, sau đó chạy lại bài kiểm thử quyền trước khi xóa database kiểm tra. Khi phục hồi vào môi trường thay thế, chạy `pg_restore` lên database trống, chạy provisioning quyền runtime, rồi xác nhận đăng nhập, quyền xem và phiên bản trước khi chuyển NPM.
+Lệnh `verify` phục hồi vào **cơ sở dữ liệu kiểm tra riêng** và in số tài khoản, tài liệu, phiên bản, tờ trình, lượt gửi, trao đổi, tệp đính kèm và tổng byte để đối chiếu. Sau đó lệnh chạy lại bài kiểm thử quyền trước khi xóa database kiểm tra. Khi phục hồi vào môi trường thay thế, chạy `pg_restore` lên database trống, chạy provisioning quyền runtime, rồi xác nhận đăng nhập, quyền xem và phiên bản trước khi chuyển NPM.
 
 ## Kiểm thử kỹ thuật
 

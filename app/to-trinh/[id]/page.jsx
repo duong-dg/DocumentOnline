@@ -9,6 +9,7 @@ import { previewImageTypes } from "../../../lib/upload-image.mjs";
 import { ProposalEditor } from "../editor";
 import { ProposalFieldValues } from "../custom-fields";
 import { reminderAvailable } from "../../../lib/proposal-reminders.mjs";
+import { proposalHistory } from "../../../lib/proposal-history.mjs";
 import Discussion from "./discussion";
 import AdminDialog from "../../admin-dialog";
 
@@ -62,9 +63,7 @@ export default async function ProposalPage({params,searchParams}) {
   const [files,events,route,following,reviewers,watchers] = await Promise.all([
     rows(`SELECT id,file_name,media_type,octet_length(file_content) AS bytes FROM proposal_attachments
       WHERE proposal_id=$1 AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposalId,user.id]),
-    rows(`SELECT h.*,COALESCE(e.display_name,'Hệ thống') AS display_name,recipient.display_name AS delegate FROM proposal_events h LEFT JOIN employees e ON e.id=h.actor_id
-      LEFT JOIN employees recipient ON recipient.id=h.delegate_id
-      WHERE h.proposal_id=$1 AND can_view_proposal($2,h.proposal_id) ORDER BY h.id DESC`,[proposalId,user.id]),
+    proposalHistory(proposalId,user.id),
     rows(`SELECT e.id,e.display_name,r.stage FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
       WHERE r.proposal_id=$1 AND can_view_proposal($2,r.proposal_id) ORDER BY r.stage`,[proposalId,user.id]),
     rows(`SELECT e.id,e.display_name FROM proposal_watchers w JOIN employees e ON e.id=w.employee_id
@@ -133,7 +132,11 @@ export default async function ProposalPage({params,searchParams}) {
               <input type="hidden" name="stage" value={item.review_stage} />
               <button>Nhắc duyệt</button>
             </form> : <small>Đã nhắc · {day(item.review_reminded_at)}. Có thể nhắc lại sau 24 giờ.</small>}
-            <form method="post" action={action("proposal-withdraw")}>{reference}<button>Thu hồi về bản nháp</button></form>
+            <form method="post" action={action("proposal-withdraw")}>
+              {reference}<input type="hidden" name="revision" value={item.review_revision} />
+              <input type="hidden" name="stage" value={item.review_stage} />
+              <button>Thu hồi về bản nháp</button>
+            </form>
           </div>}
           {reviewing && <section id="xu-ly" className="stack proposal-decision" aria-labelledby="decision-title">
             <h2 id="decision-title">Xử lý tờ trình</h2>
@@ -164,7 +167,7 @@ export default async function ProposalPage({params,searchParams}) {
             </form>
           </details>}
         </section>
-        {item.status !== "draft" && <Discussion proposal={proposalId} user={user} before={filters.comment_before} />}
+        {item.status !== "draft" && <Discussion proposal={proposalId} user={user} before={filters.comment_before} author={author} />}
         <section className="card admin-tools stack">
           <h2>Tệp đính kèm</h2>
           {files.length ? <ul className="proposal-files">{files.map(file => {
@@ -185,7 +188,7 @@ export default async function ProposalPage({params,searchParams}) {
         </section>
       </div>
       <section className="card admin-tools proposal-timeline">
-        <h2>Lịch sử xử lý</h2>
+        <h2>{author ? "Lịch sử xử lý" : "Lịch sử lượt gửi hiện tại"}</h2>
         <ol className="proposal-history">{events.map(event => <li key={event.id}>
           <strong>{event.review_stage ? `${proposalEvents[event.event]} cấp ${event.review_stage}` : proposalEvents[event.event]}</strong>
           <small>{event.display_name} · {day(event.occurred_at)}</small>
