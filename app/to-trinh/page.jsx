@@ -48,6 +48,7 @@ export default async function ProposalsPage({searchParams}) {
     return query.size ? "/to-trinh?" + query : "/to-trinh";
   };
   return <Shell user={user} title="Tờ trình" active="proposals">
+    {params.delegated === "1" && <p className="message success" role="status">Đã bàn giao lượt duyệt.</p>}
     <section className="card proposal-list">
       <header className="admin-toolbar">
         <nav className="actions" aria-label="Danh sách tờ trình">

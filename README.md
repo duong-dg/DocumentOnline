@@ -24,6 +24,8 @@ Trong **Tờ trình → Quản lý mẫu**, quản trị viên có thể lưu t�
 
 Mỗi mẫu cũng có thể đặt danh sách duyệt, người theo dõi mặc định và hạn từ 1 đến 720 giờ cho mỗi cấp. Người lập có thể sửa danh sách gợi ý trước khi lưu. Tờ trình lưu riêng luồng đã chọn và số giờ của mẫu tại thời điểm lập. Đồng hồ bắt đầu khi hồ sơ đến từng cấp, và bắt đầu lại khi chuyển cấp. Trong danh sách, chọn **Quá hạn** để lọc các hồ sơ chờ duyệt đã qua hạn.
 
+Người đang giữ lượt duyệt có thể **Bàn giao lượt duyệt** cho người có quyền duyệt nằm ngoài luồng và danh sách theo dõi hiện tại. Cấp duyệt và hạn vẫn tiếp tục. Người nhận mới và người lập nhận thông báo. Lịch sử ghi người bàn giao, người nhận và lý do. Quyền xem và xử lý của người bàn giao kết thúc khi lượt duyệt được chuyển.
+
 ## Chức năng và phạm vi quyền
 
 - Quản trị viên cấp tài khoản, tạo phòng ban, quản lý nhóm, cấp quyền, xem nhật ký và khôi phục tài liệu. Hệ thống không có chức năng đăng ký công khai.

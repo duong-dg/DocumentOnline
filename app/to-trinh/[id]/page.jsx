@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { action, day, FileInput, Shell, size } from "../../ui";
+import { action, day, FileInput, Options, Shell, size } from "../../ui";
 import { rows, viewer } from "../../../lib/current";
 import { id } from "../../../lib/manage.mjs";
 import { moduleEnabled } from "../../../lib/modules.mjs";
@@ -25,8 +25,9 @@ export default async function ProposalPage({params}) {
   const [files,events,route,following,reviewers,watchers] = await Promise.all([
     rows(`SELECT id,file_name,media_type,octet_length(file_content) AS bytes FROM proposal_attachments
       WHERE proposal_id=$1 AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposalId,user.id]),
-    rows(`SELECT h.*,e.display_name FROM proposal_events h JOIN employees e ON e.id=h.actor_id
-      WHERE proposal_id=$1 AND can_view_proposal($2,proposal_id) ORDER BY h.id DESC`,[proposalId,user.id]),
+    rows(`SELECT h.*,e.display_name,recipient.display_name AS delegate FROM proposal_events h JOIN employees e ON e.id=h.actor_id
+      LEFT JOIN employees recipient ON recipient.id=h.delegate_id
+      WHERE h.proposal_id=$1 AND can_view_proposal($2,h.proposal_id) ORDER BY h.id DESC`,[proposalId,user.id]),
     rows(`SELECT e.id,e.display_name,r.stage FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
       WHERE r.proposal_id=$1 AND can_view_proposal($2,r.proposal_id) ORDER BY r.stage`,[proposalId,user.id]),
     rows(`SELECT e.id,e.display_name FROM proposal_watchers w JOIN employees e ON e.id=w.employee_id
@@ -35,6 +36,8 @@ export default async function ProposalPage({params}) {
     editable ? proposalWatcherOptions(user) : []
   ]);
   const reviewing = item.status === "submitted" && route[item.review_stage-1]?.id === user.id;
+  const assigned = new Set([item.author_id,...route.map(person=>person.id),...following.map(person=>person.id)]);
+  const delegates = reviewing ? (await proposalReviewers(user)).filter(person=>!assigned.has(person.id)) : [];
   const reference = <input type="hidden" name="proposal" value={proposalId} />;
   return <Shell user={user} title="Chi tiết tờ trình" active="proposals">
     <div className="admin-toolbar proposal-detail-tools">
@@ -72,6 +75,15 @@ export default async function ProposalPage({params}) {
             <div className="actions"><button className="primary" formAction={action("proposal-approve")}>Duyệt</button>
               <button formAction={action("proposal-return")}>Trả lại</button></div>
           </form>}
+          {delegates.length > 0 && <details className="admin-action"><summary>Bàn giao lượt duyệt</summary>
+            <form className="stack admin-action-body" method="post" action={action("proposal-delegate")}>
+              {reference}<input type="hidden" name="revision" value={item.review_revision} />
+              <Options name="delegate" label="Người nhận bàn giao" blank="Chọn người có quyền duyệt" data={delegates} required />
+              <label>Lý do bàn giao<textarea name="note" rows={3} required maxLength={2000} /></label>
+              <p className="muted">Người nhận tiếp tục xử lý ở cấp hiện tại và giữ cùng hạn xử lý.</p>
+              <button>Bàn giao lượt duyệt</button>
+            </form>
+          </details>}
         </section>
         <section className="card admin-tools stack">
           <h2>Tệp đính kèm</h2>
@@ -97,6 +109,7 @@ export default async function ProposalPage({params}) {
         <ol className="proposal-history">{events.map(event => <li key={event.id}>
           <strong>{event.review_stage ? `${proposalEvents[event.event]} cấp ${event.review_stage}` : proposalEvents[event.event]}</strong>
           <small>{event.display_name} · {day(event.occurred_at)}</small>
+          {event.delegate && <small>Người nhận · {event.delegate}</small>}
           {event.note && <p className="proposal-copy">{event.note}</p>}
           {event.submission_title && <details><summary>Nội dung lúc gửi</summary>
             <strong>{event.submission_title}</strong><p className="proposal-copy">{event.submission_body}</p>

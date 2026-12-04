@@ -24,8 +24,9 @@ export default async function ProposalPrintPage({params}) {
     branding(),
     rows(`SELECT r.stage,e.display_name FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
       WHERE r.proposal_id=$1 AND can_view_proposal($2,r.proposal_id) ORDER BY r.stage`,[proposal,user.id]),
-    rows(`SELECT h.id,h.event,h.review_stage,h.note,h.occurred_at,e.display_name
+    rows(`SELECT h.id,h.event,h.review_stage,h.note,h.occurred_at,e.display_name,recipient.display_name AS delegate
       FROM proposal_events h JOIN employees e ON e.id=h.actor_id
+      LEFT JOIN employees recipient ON recipient.id=h.delegate_id
       WHERE h.proposal_id=$1 AND can_view_proposal($2,h.proposal_id) ORDER BY h.id`,[proposal,user.id]),
     rows(`SELECT id,file_name FROM proposal_attachments
       WHERE proposal_id=$1 AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposal,user.id])
@@ -49,6 +50,7 @@ export default async function ProposalPrintPage({params}) {
         {events.map(event=><li key={event.id}>
           <strong>{event.review_stage ? `${proposalEvents[event.event]} cấp ${event.review_stage}` : proposalEvents[event.event]}</strong>
           <span> · {event.display_name} · {day(event.occurred_at)}</span>
+          {event.delegate && <p>Người nhận · {event.delegate}</p>}
           {event.note && <p className="proposal-copy">{event.note}</p>}
         </li>)}
       </ol></section>
