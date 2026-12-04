@@ -468,4 +468,47 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const rejectionReport = new ExcelJS.Workbook();
   await rejectionReport.xlsx.load(await rejectedExport.arrayBuffer());
   assert.equal(rejectionReport.worksheets[0].getRow(2).getCell(6).value,"Đã từ chối");
+
+  const copyAddress = "/to-trinh/tao?copy="+rejectedId;
+  assert.match(rejectedDetail,/Tạo từ tờ trình này/);
+  assert.doesNotMatch(await html(rejectedPath,admin),/Tạo từ tờ trình này/);
+  await expect(await request(copyAddress,{cookie:admin}),404);
+  await expect(await request("/to-trinh/tao?copy=bad",{cookie:author}),404);
+  const copyEditor = await html(copyAddress,author);
+  assert.match(copyEditor,new RegExp(`name="copy_source" value="${rejectedId}"`));
+  assert.match(copyEditor,/Nội dung đề xuất/);
+  assert.doesNotMatch(copyEditor,/Vượt phạm vi ngân sách đã duyệt/);
+  const newCopy = {copy_source:rejectedId,title:"Đề xuất sửa đổi "+suffix,body:"Nội dung đã điều chỉnh",reviewer};
+  await expect(await post("proposal-create",{...newCopy,reviewer:secondId},admin),400);
+  const copied = await post("proposal-create",newCopy,author);
+  await expect(copied,303);
+  const copyPath = new URL(copied.headers.get("location")).pathname;
+  assert.notEqual(copyPath,rejectedPath);
+  const copyDetail = await html(copyPath,author);
+  assert.match(copyDetail.replaceAll("<!-- -->",""),new RegExp("Tờ trình gốc "+rejectedCode));
+  assert.match(copyDetail,/status-draft/);
+  assert.doesNotMatch(copyDetail,/Vượt phạm vi ngân sách đã duyệt/);
+  assert.match(await html(rejectedPath,author),/Đã từ chối/);
+  await expect(await post("proposal-submit",{proposal:copyPath.split("/").at(-1)},author),303);
+  await expect(await request(copyPath,{cookie:outsider}),404);
+  assert.doesNotMatch(await html(copyPath,admin),/Tờ trình gốc/);
+
+  const expiredCopy = "/to-trinh/tao?copy="+proposal;
+  assert.match(await html(expiredCopy,author),/Chọn mẫu thay thế/);
+  assert.doesNotMatch(await html(expiredCopy,author),/action="\/api\/action\/proposal-create"/);
+  await expect(await post("proposal-create",{...newCopy,copy_source:proposal},author),400);
+  const replacement = await html(expiredCopy+"&template="+conditionalId,author);
+  assert.match(replacement,/Đã cập nhật báo giá/);
+  assert.doesNotMatch(replacement,/bao-gia\.pdf/);
+  await expect(await post("proposal-create",{...conditionalForm,copy_source:proposal,template_form_version:"1"},author),303);
+
+  const sameTemplate = await html("/to-trinh/tao?copy="+conditionalProposal,author);
+  assert.match(sameTemplate,/name="custom_0" value="9999999999999999\.000001"/);
+  assert.match(sameTemplate,/name="template_form_version" value="1"/);
+  await expect(await post("proposal-create",{...newCopy,copy_source:conditionalProposal},author),400);
+  const fromLocked = await post("proposal-create",{...conditionalForm,copy_source:conditionalProposal,
+    template_form_version:"1",custom_0:rule.threshold},author);
+  await expect(fromLocked,303);
+  const latestRoute = await html(new URL(fromLocked.headers.get("location")).pathname,author);
+  assert.doesNotMatch(latestRoute.replaceAll("<!-- -->",""),/Cấp 3 · Theo điều kiện/);
 });

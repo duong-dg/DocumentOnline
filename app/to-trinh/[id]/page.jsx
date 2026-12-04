@@ -84,6 +84,7 @@ export default async function ProposalPage({params,searchParams}) {
       <Link href="/to-trinh">Về danh sách tờ trình</Link>
       <div className="actions">
         {item.status !== "draft" && <a className="button compact" href="#trao-doi">Trao đổi</a>}
+        {author && <Link className="button compact" href={`/to-trinh/tao?copy=${proposalId}`}>Tạo từ tờ trình này</Link>}
         <Link className="button compact" href={`/to-trinh/${proposalId}/in`} target="_blank" rel="noopener" prefetch={false}>In / PDF</Link>
       </div>
     </div>
@@ -95,6 +96,7 @@ export default async function ProposalPage({params,searchParams}) {
           <h2>{item.title}</h2>
           <div className="proposal-meta"><small>Người lập · {item.author}</small>
             {item.template_name && <small>Mẫu · {item.template_name}</small>}
+            {author && item.copied_from_id && <small><Link href={`/to-trinh/${item.copied_from_id}`}>Tờ trình gốc {proposalCode(item.copied_from_id)}</Link></small>}
           </div>
         </div>
         <span className={`proposal-status status-${item.status}`}>{

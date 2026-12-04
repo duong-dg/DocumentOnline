@@ -37,10 +37,11 @@ export function ProposalRouting({reviewers,watchers,steps=[],following=[],requir
   </>;
 }
 
-export function ProposalEditor({ reviewers, watchers, proposal, template, route=[], following=[], departmentLead, lockedNames }) {
+export function ProposalEditor({ reviewers, watchers, proposal, template, copy, copyValues, route=[], following=[], departmentLead, lockedNames }) {
   return <form className="stack" method="post" action={action(proposal ? "proposal-edit" : "proposal-create")}
     encType={proposal ? undefined : "multipart/form-data"}>
     {proposal && <input type="hidden" name="proposal" value={proposal.id} />}
+    {copy && <input type="hidden" name="copy_source" value={copy.id} />}
     {!proposal && template && <>
       <input type="hidden" name="template" value={template.id} />
       <input type="hidden" name="template_form_version" value={template.form_version} />
@@ -48,9 +49,9 @@ export function ProposalEditor({ reviewers, watchers, proposal, template, route=
     </>}
     <section className="stack proposal-editor-section">
       <h2>Nội dung hồ sơ</h2>
-      <label>Tiêu đề<input name="title" required maxLength={200} defaultValue={proposal?.title ?? template?.title} /></label>
-      <label>Nội dung<textarea name="body" required rows={8} maxLength={12000} defaultValue={proposal?.body ?? template?.body} /></label>
-      <ProposalFieldInputs fields={proposal?.form_fields ?? template?.form_fields} values={proposal?.form_values} />
+      <label>Tiêu đề<input name="title" required maxLength={200} defaultValue={proposal?.title ?? copy?.title ?? template?.title} /></label>
+      <label>Nội dung<textarea name="body" required rows={8} maxLength={12000} defaultValue={proposal?.body ?? copy?.body ?? template?.body} /></label>
+      <ProposalFieldInputs fields={proposal?.form_fields ?? template?.form_fields} values={proposal?.form_values ?? copyValues} />
       {!proposal && <FileInput required={false} allowImages />}
     </section>
     <section className="stack proposal-editor-section">

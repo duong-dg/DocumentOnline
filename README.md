@@ -18,6 +18,8 @@ Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản tr�
 
 Người duyệt có thể **Trả lại để sửa** hoặc **Từ chối**. Cả hai thao tác yêu cầu lý do. Từ chối kết thúc luồng duyệt của hồ sơ, thông báo cho người lập và người theo dõi, đồng thời lưu lý do trong chi tiết và bản in. Báo cáo và Excel có trạng thái **Đã từ chối**.
 
+Người lập có thể chọn **Tạo từ tờ trình này** để dùng lại tiêu đề, nội dung và các giá trị còn khớp với mẫu gốc đang hoạt động. Bản nháp mới áp dụng cấu hình hiện tại của mẫu. Nếu mẫu gốc ngưng dùng, người lập chọn mẫu thay thế trước khi lưu. Tệp, lịch sử và người theo dõi của hồ sơ gốc cần được xử lý riêng. Liên kết về tờ trình gốc hiển thị cho người lập.
+
 Người lập có thể thêm tối đa 30 người theo dõi, khác người lập và người duyệt. Họ xem hồ sơ cùng tệp đính kèm trong tab **Theo dõi** sau khi hồ sơ được gửi. Mỗi hồ sơ có tối đa 10 tệp. Tài liệu tối đa 20 MB mỗi tệp. Ảnh PNG, JPEG và WebP tối đa 10 MB mỗi tệp và có thể xem trực tiếp trong hồ sơ.
 
 Tìm tờ trình theo mã như `TT-000123` hoặc tiêu đề có dấu hay không dấu. Dùng bộ lọc trạng thái và tab **Đã xử lý** để tra lại hồ sơ đã duyệt hoặc trả lại. Nút **In / PDF** trong chi tiết mở bản in có nội dung, luồng duyệt, lịch sử và danh sách tệp đính kèm. Bản in vẫn yêu cầu quyền xem hồ sơ.
