@@ -46,17 +46,23 @@ export function ProposalEditor({ reviewers, watchers, proposal, template, route=
       <input type="hidden" name="template_form_version" value={template.form_version} />
       {departmentLead && <input type="hidden" name="department_reviewer_snapshot" value={departmentLead.id} />}
     </>}
-    <label>Tiêu đề<input name="title" required maxLength={200} defaultValue={proposal?.title ?? template?.title} /></label>
-    <ProposalRouting reviewers={reviewers} watchers={watchers} departmentLead={departmentLead} lockedNames={lockedNames}
-      steps={proposal ? route.map(step=>step.id) : [...(departmentLead ? [departmentLead.id] : []),...(template?.reviewer_ids ?? [])]}
-      following={proposal ? following : template?.watcher_ids} />
-    {(proposal?.review_conditions ?? template?.review_conditions)?.length > 0 && <p className="muted">
-      Mẫu có cấp duyệt theo điều kiện. Lưu bản nháp để xem luồng duyệt ứng với dữ liệu đã nhập.
-    </p>}
-    {template?.review_hours && <p className="muted">Hạn xử lý theo mẫu · {template.review_hours} giờ cho mỗi cấp.</p>}
-    <label>Nội dung<textarea name="body" required rows={8} maxLength={12000} defaultValue={proposal?.body ?? template?.body} /></label>
-    <ProposalFieldInputs fields={proposal?.form_fields ?? template?.form_fields} values={proposal?.form_values} />
-    {!proposal && <FileInput required={false} allowImages />}
-    <button className="primary">{proposal ? "Lưu thay đổi" : "Lưu bản nháp"}</button>
+    <section className="stack proposal-editor-section">
+      <h2>Nội dung hồ sơ</h2>
+      <label>Tiêu đề<input name="title" required maxLength={200} defaultValue={proposal?.title ?? template?.title} /></label>
+      <label>Nội dung<textarea name="body" required rows={8} maxLength={12000} defaultValue={proposal?.body ?? template?.body} /></label>
+      <ProposalFieldInputs fields={proposal?.form_fields ?? template?.form_fields} values={proposal?.form_values} />
+      {!proposal && <FileInput required={false} allowImages />}
+    </section>
+    <section className="stack proposal-editor-section">
+      <h2>Luồng duyệt và theo dõi</h2>
+      <ProposalRouting reviewers={reviewers} watchers={watchers} departmentLead={departmentLead} lockedNames={lockedNames}
+        steps={proposal ? route.map(step=>step.id) : [...(departmentLead ? [departmentLead.id] : []),...(template?.reviewer_ids ?? [])]}
+        following={proposal ? following : template?.watcher_ids} />
+      {(proposal?.review_conditions ?? template?.review_conditions)?.length > 0 && <p className="muted">
+        Mẫu có cấp duyệt theo điều kiện. Lưu bản nháp để xem luồng duyệt ứng với dữ liệu đã nhập.
+      </p>}
+      {template?.review_hours && <p className="muted">Hạn xử lý theo mẫu · {template.review_hours} giờ cho mỗi cấp.</p>}
+    </section>
+    <div className="proposal-editor-footer"><button className="primary">{proposal ? "Lưu thay đổi" : "Lưu bản nháp"}</button></div>
   </form>;
 }

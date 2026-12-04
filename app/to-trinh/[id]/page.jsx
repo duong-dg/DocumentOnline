@@ -13,6 +13,37 @@ import Discussion from "./discussion";
 
 export const dynamic = "force-dynamic";
 
+function ReviewProgress({item,route,reviewing}) {
+  return <section className="card proposal-progress" aria-labelledby="proposal-route">
+    <h2 id="proposal-route">Luồng duyệt</h2>
+    {item.review_route_locked && <small>Luồng duyệt bắt buộc theo mẫu</small>}
+    <ol>
+      {route.map(step=>{
+        const active = item.status === "submitted" && step.stage === item.review_stage;
+        const complete = item.status === "approved" || (item.status !== "draft" && step.stage < item.review_stage);
+        const returned = item.status === "returned" && step.stage === item.review_stage;
+        const state = active ? "current" : complete ? "complete" : returned ? "returned" : "waiting";
+        const source = item.department_reviewer_id === step.id ? "Theo phòng ban" :
+          item.review_conditions.some(rule=>rule.reviewer === step.id) ? "Theo điều kiện" : null;
+        return <li key={step.stage} className={"review-step step-"+state} aria-current={active ? "step" : undefined}>
+          <span className="review-step-number" aria-hidden="true">{step.stage}</span>
+          <div className="review-step-main">
+            <small>Cấp {step.stage}{source && ` · ${source}`}</small>
+            <strong>{step.display_name}</strong>
+            <span className="review-step-status">{active ? reviewing ? "Đến lượt bạn" : "Đang chờ duyệt" :
+              complete ? "Đã duyệt" : returned ? "Đã trả lại" : "Chưa đến lượt"}</span>
+          </div>
+        </li>;
+      })}
+    </ol>
+    {item.review_due_at && <p className={"proposal-deadline"+(item.overdue ? " proposal-overdue" : "")}>
+      <strong>{item.overdue ? "Quá hạn từ" : "Hạn xử lý cấp hiện tại"}</strong>
+      <time dateTime={new Date(item.review_due_at).toISOString()}>{day(item.review_due_at)}</time>
+    </p>}
+    {reviewing && <a className="button primary" href="#xu-ly">Xử lý tờ trình</a>}
+  </section>;
+}
+
 export default async function ProposalPage({params,searchParams}) {
   if (!moduleEnabled("proposals")) notFound();
   const [user,path,filters] = await Promise.all([viewer(),params,searchParams]);
@@ -55,24 +86,27 @@ export default async function ProposalPage({params,searchParams}) {
     </div>
     {author && filters.reminded === "1" && <p className="message success" role="status">Đã gửi nhắc duyệt.</p>}
     <div className="proposal-detail">
-      <div>
-        <section className="card admin-tools stack">
-          <header className="admin-toolbar"><h2>{item.title}</h2><span className={`proposal-status status-${item.status}`}>{
-            item.status === "submitted" && route.length > 1 ? `Chờ duyệt cấp ${item.review_stage}/${route.length}` : proposalStatuses[item.status]
-          }</span></header>
-          <div className="proposal-meta"><small>{proposalCode(proposalId)}</small><small>Người lập · {item.author}</small>
-            {route.map(step => <small key={step.stage}>{route.length > 1 ? `Cấp ${step.stage}` : "Người duyệt"} · {step.display_name}</small>)}
+      <header className="card proposal-record">
+        <div>
+          <small className="proposal-reference">{proposalCode(proposalId)}</small>
+          <h2>{item.title}</h2>
+          <div className="proposal-meta"><small>Người lập · {item.author}</small>
             {item.template_name && <small>Mẫu · {item.template_name}</small>}
           </div>
-          {following.length > 0 && <small>Người theo dõi · {following.map(person=>person.display_name).join(", ")}</small>}
-          {item.review_route_locked && <small>Luồng duyệt bắt buộc theo mẫu</small>}
-          {departmentLead && <small>Cấp 1 theo phòng ban · {departmentLead.name}</small>}
-          {item.review_due_at ? <p className={item.overdue ? "proposal-overdue" : "muted"}>
-            {item.overdue ? "Quá hạn từ" : "Hạn xử lý cấp hiện tại"} · {day(item.review_due_at)}
-          </p> : editable && item.review_hours && <small>Hạn bắt đầu khi đến lượt duyệt · {item.review_hours} giờ mỗi cấp</small>}
+        </div>
+        <span className={`proposal-status status-${item.status}`}>{
+            item.status === "submitted" && route.length > 1 ? `Chờ duyệt cấp ${item.review_stage}/${route.length}` : proposalStatuses[item.status]
+        }</span>
+      </header>
+      <ReviewProgress item={item} route={route} reviewing={reviewing} />
+      <div className="proposal-content">
+        <section className="card admin-tools stack proposal-document">
+          <h2>Nội dung tờ trình</h2>
           <p className="proposal-copy">{item.body}</p>
           {item.form_fields.length > 0 && <section><h2>Thông tin theo mẫu</h2>
             <ProposalFieldValues fields={item.form_fields} values={item.form_values} /></section>}
+          {following.length > 0 && <small>Người theo dõi · {following.map(person=>person.display_name).join(", ")}</small>}
+          {editable && item.review_hours && <small>Hạn bắt đầu khi đến lượt duyệt · {item.review_hours} giờ mỗi cấp</small>}
           {editable && <details className="admin-action" open={missingFields.length > 0 || undefined}><summary>Chỉnh sửa tờ trình</summary>
             <div className="admin-action-body"><ProposalEditor reviewers={reviewers} watchers={watchers} proposal={item}
               route={route} following={following.map(person=>person.id)} departmentLead={departmentLead}
@@ -91,7 +125,8 @@ export default async function ProposalPage({params,searchParams}) {
             </form> : <small>Đã nhắc · {day(item.review_reminded_at)}. Có thể nhắc lại sau 24 giờ.</small>}
             <form method="post" action={action("proposal-withdraw")}>{reference}<button>Thu hồi về bản nháp</button></form>
           </div>}
-          {reviewing && <form className="stack" method="post">
+          {reviewing && <form id="xu-ly" className="stack proposal-decision" method="post">
+            <h2>Xử lý tờ trình</h2>
             {reference}<input type="hidden" name="revision" value={item.review_revision} />
             <label>Ý kiến<textarea name="note" rows={3} maxLength={2000} placeholder="Bắt buộc khi trả lại" /></label>
             <div className="actions"><button className="primary" formAction={action("proposal-approve")}>Duyệt</button>
@@ -127,7 +162,7 @@ export default async function ProposalPage({params,searchParams}) {
           </details>}
         </section>
       </div>
-      <section className="card admin-tools">
+      <section className="card admin-tools proposal-timeline">
         <h2>Lịch sử xử lý</h2>
         <ol className="proposal-history">{events.map(event => <li key={event.id}>
           <strong>{event.review_stage ? `${proposalEvents[event.event]} cấp ${event.review_stage}` : proposalEvents[event.event]}</strong>

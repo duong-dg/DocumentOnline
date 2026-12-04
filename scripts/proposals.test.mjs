@@ -259,7 +259,7 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.match(before,/Bàn giao lượt duyệt/);
   const assignedFile = before.match(/href="(\/api\/proposals\/\d+\/attachments\/\d+)"/)?.[1];
   assert.ok(assignedFile);
-  const deadline = page => page.replaceAll("<!-- -->","").match(/Hạn xử lý cấp hiện tại · ([^<]+)/)?.[1];
+  const deadline = page => page.match(/Hạn xử lý cấp hiện tại<\/strong><time dateTime="([^"]+)"/i)?.[1];
   assert.ok(deadline(before));
   const handover = {proposal:assignedId,delegate:thirdId,revision:"1",note:"Vắng mặt, bàn giao đồng nghiệp"};
   await expect(await post("proposal-delegate",handover,author),400);
@@ -395,14 +395,17 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   await expect(await post("proposal-submit",target,author),400);
   const saveBudget = custom_0 => post("proposal-edit",{...conditionalForm,...target,custom_0},author);
   await expect(await saveBudget(rule.threshold),303);
-  assert.ok((await html(conditionalPath,author)).includes("<small>Cấp 3<!-- -->"));
+  const visibleMarkup = async () => (await html(conditionalPath,author)).replaceAll("<!-- -->","");
+  assert.match(await visibleMarkup(),/Cấp 3 · Theo điều kiện/);
   await expect(await saveBudget("9999999999999999.000000"),303);
-  assert.ok(!(await html(conditionalPath,author)).includes("<small>Cấp 3<!-- -->"));
+  assert.doesNotMatch(await visibleMarkup(),/Cấp 3 · Theo điều kiện/);
   await expect(await post("proposal-template-save",{...conditional,template:conditionalId,
     review_conditions:JSON.stringify([{...rule,operator:"gt"}])},admin),303);
   await expect(await post("proposal-create",{...conditionalForm,custom_0:rule.threshold},author),400);
   await expect(await saveBudget(rule.threshold),303);
   await expect(await post("proposal-submit",{...target,custom_0:"0"},author),303);
+  assert.match(await html(conditionalPath,admin),/aria-current="step".*Đến lượt bạn/);
+  assert.match(await html("/to-trinh?tab=duyet",admin),/class="proposal-tab-count"/);
   await expect(await post("proposal-approve",{...target,revision:"1"},third),400);
   await expect(await post("proposal-approve",{...target,revision:"1"},admin),303);
   await expect(await post("proposal-approve",{...target,revision:"1"},second),303);

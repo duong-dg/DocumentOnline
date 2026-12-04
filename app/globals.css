@@ -183,7 +183,10 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .proposal-status.status-submitted { background: #f9eedb; color: var(--accent-dark); }
 .proposal-status.status-approved { background: #e2f4e9; color: #12533c; }
 .proposal-status.status-returned { background: #fbe9ec; color: #8c2633; }
-.proposal-detail { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.proposal-detail {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr;
+  gap: 16px; align-items: start;
+}
 .proposal-detail h2 { min-width: 0; overflow-wrap: anywhere; }
 .proposal-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .proposal-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -199,6 +202,85 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .proposal-history li { border-top: 1px solid var(--line); padding-block: 10px; }
 .proposal-history { margin-top: 12px; }
 .proposal-history details { margin-top: 5px; }
+.proposal-overview {
+  display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 20px;
+  padding: clamp(18px, 3.2vw, 34px); margin-bottom: 18px; border: 1px solid var(--accent-dark);
+  border-radius: 16px; color: white; background: linear-gradient(115deg, #530d15, #7a121d 70%, #8b2029);
+  box-shadow: 0 8px 24px #5b0e161c;
+}
+.proposal-overview h2 { font-size: clamp(1.5rem, 3.5vw, 2.15rem); letter-spacing: -.035em; }
+.proposal-overview p { color: #fff0e3; margin-top: 6px; }
+.proposal-overview .button { background: #fff1e712; border-color: #f5d6ce70; color: white; }
+.proposal-overview .button:hover { background: #fff1e72e; }
+.proposal-overview .proposal-new { background: #f5bc54; border-color: #f5bc54; color: #3e200d; }
+.proposal-overview .proposal-new:hover { background: #ffd181; }
+.proposal-inbox > header { padding-block: 0; border-bottom: 1px solid var(--line); }
+.proposal-inbox .proposal-filters { padding-top: 14px; }
+.proposal-tabs { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.proposal-tabs a {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px;
+  color: var(--muted); text-align: center; text-decoration: none; font-size: .9375rem; font-weight: 650;
+}
+.proposal-tabs a[aria-current] { color: var(--accent-dark); box-shadow: inset 0 -3px #de9314; }
+.proposal-tabs a:hover { color: var(--accent-dark); }
+.proposal-tab-count { background: #f9eedb; color: var(--accent-dark); border-radius: 999px; padding: 1px 7px; font-size: .8125rem; }
+.proposal-inbox li.proposal-inbox-row {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, .4fr) minmax(112px, auto);
+  grid-template-areas: "reference date status" "main date status"; gap: 0 18px; padding-block: 14px;
+}
+.proposal-inbox-row .proposal-reference { grid-area: reference; }
+.proposal-row-main { grid-area: main; }
+.proposal-row-date { grid-area: date; }
+.proposal-inbox-row .proposal-status { grid-area: status; }
+.proposal-inbox-row:hover, .proposal-inbox-row:focus-within { background: #fffaf2; }
+.proposal-row-link { color: var(--ink); text-decoration: none; display: block; margin: 2px 0; }
+.proposal-row-link::after { content: ""; position: absolute; inset: 0; }
+.proposal-row-link:hover, .proposal-row-link:focus-visible { color: var(--accent-dark); text-decoration: underline; }
+.proposal-row-main, .proposal-row-date { min-width: 0; overflow-wrap: anywhere; }
+.proposal-row-date span { display: block; font-weight: 650; }
+.proposal-inbox-row .proposal-status, .proposal-record .proposal-status { justify-self: end; padding: 4px 10px; }
+.proposal-reference { color: var(--accent-dark); font-weight: 750; font-variant-numeric: tabular-nums; }
+.proposal-record {
+  display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0,1fr) auto; align-items: start;
+  gap: 10px 18px; padding: clamp(16px, 3vw, 26px); border-top: 3px solid #de9314;
+}
+.proposal-record h2 { font-size: clamp(1.35rem, 3vw, 1.95rem); margin: 4px 0 8px; letter-spacing: -.022em; }
+.proposal-content { grid-column: 1; grid-row: 2 / span 2; }
+.proposal-progress { grid-column: 2; grid-row: 2; padding: 16px; }
+.proposal-timeline { grid-column: 2; grid-row: 3; }
+.proposal-progress > small { margin-top: 5px; }
+.proposal-progress ol { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 7px; }
+.review-step {
+  display: grid; grid-template-columns: 28px minmax(0,1fr); align-items: start; gap: 9px;
+  padding: 7px; border-radius: 9px; border: 1px solid transparent;
+}
+.review-step.step-current { background: #fff7e8; border-color: #efd8ad; }
+.review-step-number {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: #f5eeea; color: var(--muted); font-size: .875rem; font-weight: 750;
+}
+.step-current .review-step-number { background: #f5bc54; color: #3e200d; }
+.step-complete .review-step-number { background: #e2f4e9; color: #12533c; }
+.step-returned .review-step-number { background: #fbe9ec; color: #8c2633; }
+.review-step-main { display: grid; justify-items: start; gap: 1px; overflow-wrap: anywhere; }
+.review-step-main strong { font-size: .9375rem; }
+.review-step-status { font-size: .8125rem; color: var(--muted); }
+.step-current .review-step-status { color: var(--accent-dark); font-weight: 700; }
+.proposal-deadline { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; font-size: .875rem; }
+.proposal-deadline strong { display: block; }
+.proposal-progress > .button { margin-top: 12px; }
+.proposal-decision { background: #fff8ed; padding: 14px; border-radius: 10px; border: 1px solid #efd8ad; scroll-margin-top: 95px; }
+.proposal-template-picker { border-top: 3px solid #de9314; }
+.proposal-editor-section + .proposal-editor-section { border-top: 1px solid var(--line); padding-top: 16px; }
+.proposal-editor-section h2 { margin: 0; }
+.proposal-editor-footer { display: flex; justify-content: end; border-top: 1px solid var(--line); padding-top: 16px; }
+.proposal-timeline .proposal-history { border-left: 2px solid var(--line); margin-left: 4px; padding-left: 14px; }
+.proposal-timeline .proposal-history li { position: relative; border: 0; }
+.proposal-timeline .proposal-history li::before {
+  content: ""; position: absolute; inset-inline-start: -20px; top: 17px; width: 10px; height: 10px;
+  border-radius: 50%; border: 2px solid white; background: #a5877a;
+}
+.proposal-timeline .proposal-history li:first-child::before { background: var(--accent); }
 .proposal-print { width: min(100%, 860px); padding: 16px; margin: 0 auto; }
 .proposal-print-controls { margin-bottom: 12px; justify-content: space-between; }
 .proposal-print-sheet { padding: clamp(16px, 4vw, 42px); border: 1px solid var(--line); border-radius: 12px; background: white; overflow-wrap: anywhere; }
@@ -219,8 +301,17 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 }
 .stack textarea { width: 100%; border: 1px solid #d2c0b9; border-radius: 8px; padding: 9px 12px; font: inherit; resize: vertical; }
 @media (max-width: 760px) {
-  .proposal-detail { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .proposal-detail { grid-template-columns: minmax(0,1fr); grid-template-rows: none; gap: 12px; }
   .proposal-list > header, .proposal-list li, .proposal-pagination, .proposal-filters { padding-inline: 12px; }
+  .proposal-record { grid-template-columns: minmax(0,1fr); }
+  .proposal-record .proposal-status { justify-self: start; }
+  .proposal-progress, .proposal-content, .proposal-timeline { grid-column: 1; grid-row: auto; }
+  .proposal-progress ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .proposal-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 8px; }
+  .proposal-inbox li.proposal-inbox-row {
+    grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "reference status" "main main" "date date"; gap: 2px 8px;
+  }
+  .proposal-row-date span { display: inline; }
 }
 .admin-table > .admin-toolbar { padding: 16px 18px; }
 .admin-table td { overflow-wrap: anywhere; }

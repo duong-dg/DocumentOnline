@@ -27,13 +27,13 @@ export default async function NewProposalPage({searchParams}) {
       "Luồng duyệt bắt buộc hiện có người không khả dụng hoặc bị trùng. Liên hệ quản trị viên." : null;
   return <Shell user={user} title="Tạo tờ trình" active="proposals">
     <p className="back-link"><Link href="/to-trinh">Về danh sách tờ trình</Link></p>
-    {reviewers.length > 0 && templates.length > 0 && <section className="card form-card">
+    {reviewers.length > 0 && templates.length > 0 && <section className="card form-card proposal-template-picker">
       <form method="get" action="/to-trinh/tao" className="inline-form">
         <label>Mẫu tờ trình<select name="template" defaultValue={template?.id || ""}>
           <option value="">Tờ trình trống</option>
           {templates.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
-        <button>Điền mẫu</button>
+        <button>Áp dụng mẫu</button>
       </form>
       {template && <p className="result-count">Đang dùng mẫu {template.name}. Bạn có thể sửa tiêu đề và nội dung trước khi lưu.</p>}
     </section>}

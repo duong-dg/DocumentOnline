@@ -8,6 +8,8 @@ import { searchQuery, searchText } from "../../lib/search.mjs";
 
 export const dynamic = "force-dynamic";
 
+const tabs = {"cua-toi":"Của tôi",duyet:"Chờ tôi duyệt","da-xu-ly":"Đã xử lý","theo-doi":"Theo dõi"};
+
 export default async function ProposalsPage({searchParams}) {
   if (!moduleEnabled("proposals")) notFound();
   const [user,params] = await Promise.all([viewer(),searchParams]);
@@ -20,7 +22,7 @@ export default async function ProposalsPage({searchParams}) {
   const status = !reviewing && typeof params.status === "string" && Object.hasOwn(proposalStatuses,params.status) ? params.status : "";
   const overdue = params.overdue === "1";
   const page = typeof params.page === "string" && /^[1-9]\d{0,3}$/.test(params.page) ? Number(params.page) : 1;
-  const records = await rows(`WITH term AS (SELECT ${searchText("$4::text")} AS needle)
+  const [records,[queue]] = await Promise.all([rows(`WITH term AS (SELECT ${searchText("$4::text")} AS needle)
     SELECT p.id,p.title,p.status,p.updated_at,p.review_stage,p.review_due_at,
     p.status='submitted' AND p.review_due_at<now() AS overdue,e.display_name AS person,
     (SELECT count(*)::int FROM proposal_reviewers r WHERE r.proposal_id=p.id) AS stage_count
@@ -37,7 +39,10 @@ export default async function ProposalsPage({searchParams}) {
       AND (NOT $7::boolean OR (p.status='submitted' AND p.review_due_at<now()))
       AND (needle='' OR p.id=$6::bigint OR strpos(${searchText("p.title")},needle)>0)
     ORDER BY CASE WHEN $2='duyet' THEN p.review_due_at END ASC NULLS LAST,p.updated_at DESC,p.id DESC
-    LIMIT 31 OFFSET $3`,[user.id,tab,(page-1)*30,keyword,status,proposalSearchId(keyword),overdue]);
+    LIMIT 31 OFFSET $3`,[user.id,tab,(page-1)*30,keyword,status,proposalSearchId(keyword),overdue]),
+  rows(`SELECT count(*)::int AS pending, count(*) FILTER (WHERE p.review_due_at<now())::int AS overdue
+    FROM proposal_reviewers r JOIN proposals p ON p.id=r.proposal_id AND p.review_stage=r.stage
+    WHERE r.employee_id=$1 AND p.status='submitted' AND can_view_proposal($1,p.id)`,[user.id])]);
   const href = (view,number,filter=true) => {
     const query = new URLSearchParams();
     if (view !== "cua-toi") query.set("tab",view);
@@ -49,17 +54,26 @@ export default async function ProposalsPage({searchParams}) {
   };
   return <Shell user={user} title="Tờ trình" active="proposals">
     {params.delegated === "1" && <p className="message success" role="status">Đã bàn giao lượt duyệt.</p>}
-    <section className="card proposal-list">
-      <header className="admin-toolbar">
-        <nav className="actions" aria-label="Danh sách tờ trình">
-          {Object.entries({"cua-toi":"Của tôi",duyet:"Chờ tôi duyệt","da-xu-ly":"Đã xử lý","theo-doi":"Theo dõi"}).map(([view,label]) =>
-            <Link key={view} className={tab === view ? "button primary" : "button secondary"} href={href(view,1)} aria-current={tab === view ? "page" : undefined}>{label}</Link>)}
+    <section className="proposal-overview" aria-labelledby="proposal-workspace">
+      <div>
+        <h2 id="proposal-workspace">Hồ sơ và phê duyệt</h2>
+        <p>{queue.pending ? `Bạn có ${queue.pending} tờ trình cần duyệt${queue.overdue ? `, ${queue.overdue} đã quá hạn` : ""}.`
+          : "Không có tờ trình đến lượt bạn."}</p>
+      </div>
+      <div className="actions">
+        <Link className="button" href="/to-trinh/bao-cao">Báo cáo</Link>
+        {user.role === "admin" && <Link className="button" href="/to-trinh/mau">Quản lý mẫu</Link>}
+        <Link className="button proposal-new" href="/to-trinh/tao">Tạo tờ trình</Link>
+      </div>
+    </section>
+    <section className="card proposal-list proposal-inbox">
+      <header>
+        <nav className="proposal-tabs" aria-label="Danh sách tờ trình">
+          {Object.entries(tabs).map(([view,label]) =>
+            <Link key={view} href={href(view,1)} aria-current={tab === view ? "page" : undefined}>
+              {label}{view === "duyet" && queue.pending > 0 && <span className="proposal-tab-count" aria-label={`${queue.pending} tờ trình`}>{queue.pending}</span>}
+            </Link>)}
         </nav>
-        <div className="actions">
-          <Link className="button secondary" href="/to-trinh/bao-cao">Báo cáo</Link>
-          {user.role === "admin" && <Link className="button secondary" href="/to-trinh/mau">Quản lý mẫu</Link>}
-          <Link className="button primary" href="/to-trinh/tao">Tạo tờ trình</Link>
-        </div>
       </header>
       <form className="filters proposal-filters" action="/to-trinh" method="get">
         <input type="hidden" name="tab" value={tab} />
@@ -73,16 +87,17 @@ export default async function ProposalsPage({searchParams}) {
         <button>Tìm kiếm</button>
         {(keyword || status || overdue) && <Link className="reset" href={href(tab,1,false)}>Xóa bộ lọc</Link>}
       </form>
-      {records.length ? <ul>{records.slice(0,30).map(item => <li key={item.id}>
-        <div>
-          <Link href={"/to-trinh/" + item.id}>{item.title}</Link>
-          <small>{proposalCode(item.id)} · {tab === "cua-toi" ? "Người duyệt" : "Người lập"} · {item.person} · {day(item.updated_at)}</small>
-          {item.review_due_at && <small className={item.overdue ? "proposal-overdue" : undefined}>
-            {item.overdue ? "Quá hạn từ" : "Hạn xử lý"} · {day(item.review_due_at)}
-          </small>}
+      {records.length ? <ul>{records.slice(0,30).map(item => <li key={item.id} className="proposal-inbox-row">
+        <small className="proposal-reference">{proposalCode(item.id)}</small>
+        <div className="proposal-row-main">
+          <Link className="proposal-row-link" href={"/to-trinh/" + item.id}>{item.title}</Link>
+          <small>{tab === "cua-toi" ? "Người duyệt" : "Người lập"} · {item.person}</small>
         </div>
+        <small className={item.overdue ? "proposal-row-date proposal-overdue" : "proposal-row-date"}>
+          <span>{item.review_due_at ? item.overdue ? "Quá hạn từ" : "Hạn xử lý" : "Cập nhật"}</span> {day(item.review_due_at ?? item.updated_at)}
+        </small>
         <span className={`proposal-status status-${item.status}`}>{proposalStatuses[item.status]}
-          {item.status === "submitted" && item.stage_count > 1 && ` · ${item.review_stage}/${item.stage_count}`}</span>
+          {item.status === "submitted" && item.stage_count > 1 && ` · Cấp ${item.review_stage}/${item.stage_count}`}</span>
       </li>)}</ul> : <p className="empty muted">{keyword || status || overdue ? "Không tìm thấy tờ trình phù hợp." :
         reviewing ? "Không có tờ trình chờ bạn duyệt." : watching ? "Bạn chưa theo dõi tờ trình nào." :
         processed ? "Bạn chưa xử lý tờ trình nào." : "Bạn chưa có tờ trình."}</p>}
