@@ -55,6 +55,7 @@ export default async function ProposalsPage({searchParams}) {
             <Link key={view} className={tab === view ? "button primary" : "button secondary"} href={href(view,1)} aria-current={tab === view ? "page" : undefined}>{label}</Link>)}
         </nav>
         <div className="actions">
+          <Link className="button secondary" href="/to-trinh/bao-cao">Báo cáo</Link>
           {user.role === "admin" && <Link className="button secondary" href="/to-trinh/mau">Quản lý mẫu</Link>}
           <Link className="button primary" href="/to-trinh/tao">Tạo tờ trình</Link>
         </div>

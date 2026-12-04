@@ -165,6 +165,14 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .proposal-filters { padding: 0 18px 14px; }
 .proposal-overdue-filter { display: inline-flex; align-items: center; gap: 7px; padding: 4px 2px; font-size: .875rem; white-space: nowrap; }
 .proposal-overdue { color: #8c2633; font-weight: 650; }
+.report-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,155px),1fr)); align-items: end; gap: 12px; }
+.report-filters > label:not(.proposal-overdue-filter) { display: grid; gap: 5px; font-size: .875rem; font-weight: 650; }
+.report-filters .proposal-overdue-filter { min-height: 44px; }
+.report-message { margin-top: 12px; }
+.report-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,120px),1fr)); gap: 10px; margin: 0 0 16px; }
+.report-metric { padding: 12px; }
+.report-metric dt { font-size: .8125rem; }
+.report-metric dd { margin: 2px 0 0; font-size: 1.4rem; font-weight: 750; }
 .proposal-detail-tools { margin-bottom: 14px; }
 .proposal-list ul, .proposal-files, .proposal-history { list-style: none; margin: 0; padding: 0; }
 .proposal-list li, .proposal-files li { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); }

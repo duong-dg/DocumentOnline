@@ -18,6 +18,8 @@ Người lập có thể thêm tối đa 30 người theo dõi, khác người l
 
 Tìm tờ trình theo mã như `TT-000123` hoặc tiêu đề có dấu hay không dấu. Dùng bộ lọc trạng thái và tab **Đã xử lý** để tra lại hồ sơ đã duyệt hoặc trả lại. Nút **In / PDF** trong chi tiết mở bản in có nội dung, luồng duyệt, lịch sử và danh sách tệp đính kèm. Bản in vẫn yêu cầu quyền xem hồ sơ.
 
+Trong **Tờ trình → Báo cáo**, xem số hồ sơ theo trạng thái, lọc theo ngày cập nhật và tình trạng quá hạn. Báo cáo chỉ tính các tờ trình tài khoản hiện tại có quyền xem. **Xuất Excel** dùng cùng bộ lọc, tối đa 2.000 hồ sơ mỗi tệp, gồm thông tin tra cứu và tiến độ. Nội dung chi tiết và tệp đính kèm vẫn được truy cập trong từng hồ sơ.
+
 Trong **Tờ trình → Quản lý mẫu**, quản trị viên có thể lưu tên mẫu, tiêu đề gợi ý và nội dung soạn sẵn. Khi lập tờ trình, chọn mẫu và bấm **Điền mẫu** trước khi nhập nội dung. Sửa hoặc ngưng dùng mẫu chỉ áp dụng cho lần tạo mới. Tờ trình đã lưu giữ tên mẫu và nội dung của mình.
 
 Mỗi mẫu cũng có thể đặt danh sách duyệt, người theo dõi mặc định và hạn từ 1 đến 720 giờ cho mỗi cấp. Người lập có thể sửa danh sách gợi ý trước khi lưu. Tờ trình lưu riêng luồng đã chọn và số giờ của mẫu tại thời điểm lập. Đồng hồ bắt đầu khi hồ sơ đến từng cấp, và bắt đầu lại khi chuyển cấp. Trong danh sách, chọn **Quá hạn** để lọc các hồ sơ chờ duyệt đã qua hạn.

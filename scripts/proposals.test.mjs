@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { test } from "node:test";
+import ExcelJS from "exceljs";
 
 const base = process.env.TEST_APP_URL;
 const origin = process.env.PUBLIC_URL || base;
@@ -68,6 +69,10 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const own = await html(path,author);
   const code = "TT-" + proposal.padStart(6,"0");
   assert.match(own,new RegExp(code));
+  assert.match(await html("/to-trinh/bao-cao?status=draft",author),new RegExp(code));
+  assert.doesNotMatch(await html("/to-trinh/bao-cao",admin),new RegExp(code));
+  await expect(await request("/api/proposals/report"),401);
+  await expect(await request("/api/proposals/report?start=2026-02-30",{cookie:author}),400);
   await expect(await request(path+"/in",{cookie:admin}),404);
   assert.match(own,/Mẫu mua vật tư/);
   await expect(await post("proposal-template-save",{...templateValues,template,name:"Tên mới",body:"Nội dung mẫu mới",active:"0"},admin),303);
@@ -202,4 +207,25 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.match(printed,/minh-hoa\.png/);
   assert.doesNotMatch(printed,/href="\/api\/proposals\//);
   await expect(await request(path+"/in",{cookie:outsider}),404);
+  const report = await html("/to-trinh/bao-cao?status=approved",outsider);
+  assert.match(report,new RegExp(nextCode));
+  assert.doesNotMatch(report,new RegExp(code));
+  assert.doesNotMatch(await html("/to-trinh/bao-cao?end=2000-01-01",outsider),new RegExp(nextCode));
+  const download = await request("/api/proposals/report?status=approved",{cookie:outsider});
+  await expect(download,200);
+  assert.equal(download.headers.get("cache-control"),"private, no-store");
+  const reportBook = new ExcelJS.Workbook();
+  await reportBook.xlsx.load(await download.arrayBuffer());
+  const sheet = reportBook.getWorksheet("Tờ trình");
+  assert.equal(sheet.getCell("A2").value,nextCode);
+  assert.equal(sheet.rowCount,2);
+  assert.match(await html("/?view=audit",admin),/Xuất báo cáo tờ trình/);
+  await expect(await post("proposal-create",{...values,title:"=1+1"},author),303);
+  const formulaDownload = await request("/api/proposals/report?status=draft",{cookie:author});
+  await expect(formulaDownload,200);
+  const formulas = new ExcelJS.Workbook();
+  await formulas.xlsx.load(await formulaDownload.arrayBuffer());
+  const titleCell = formulas.getWorksheet("Tờ trình").getCell("B2");
+  assert.equal(titleCell.value,"=1+1");
+  assert.equal(titleCell.type,ExcelJS.ValueType.String);
 });
