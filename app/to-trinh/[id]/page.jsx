@@ -4,7 +4,7 @@ import { action, day, FileInput, Shell, size } from "../../ui";
 import { rows, viewer } from "../../../lib/current";
 import { id } from "../../../lib/manage.mjs";
 import { moduleEnabled } from "../../../lib/modules.mjs";
-import { proposalEvents, proposalReviewers, proposalStatuses } from "../../../lib/proposals.mjs";
+import { currentReviewer, proposalEvents, proposalReviewers, proposalStatuses } from "../../../lib/proposals.mjs";
 import { ProposalEditor } from "../editor";
 
 export const dynamic = "force-dynamic";
@@ -15,12 +15,14 @@ export default async function ProposalPage({params}) {
   if (!user || user.must_change_password) redirect("/");
   const proposalId = id(path.id);
   if (!proposalId) notFound();
-  const [item] = await rows(`SELECT p.*,author.display_name AS author,reviewer.display_name AS reviewer
+  const [item] = await rows(`SELECT p.*,author.display_name AS author,reviewer.display_name AS reviewer,second.display_name AS second_reviewer
     FROM proposals p JOIN employees author ON author.id=p.author_id JOIN employees reviewer ON reviewer.id=p.reviewer_id
+    LEFT JOIN employees second ON second.id=p.second_reviewer_id
     WHERE p.id=$1 AND can_view_proposal($2,p.id)`,[proposalId,user.id]);
   if (!item) notFound();
   const author = item.author_id === user.id;
   const editable = author && ["draft","returned"].includes(item.status);
+  const reviewing = item.status === "submitted" && currentReviewer(item) === user.id;
   const [files,events,reviewers] = await Promise.all([
     rows(`SELECT id,file_name,octet_length(file_content) AS bytes FROM proposal_attachments
       WHERE proposal_id=$1 AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposalId,user.id]),
@@ -34,8 +36,11 @@ export default async function ProposalPage({params}) {
     <div className="proposal-detail">
       <div>
         <section className="card admin-tools stack">
-          <header className="admin-toolbar"><h2>{item.title}</h2><span className={`proposal-status status-${item.status}`}>{proposalStatuses[item.status]}</span></header>
-          <div className="proposal-meta"><small>Người lập · {item.author}</small><small>Người duyệt · {item.reviewer}</small>
+          <header className="admin-toolbar"><h2>{item.title}</h2><span className={`proposal-status status-${item.status}`}>{
+            item.status === "submitted" && item.second_reviewer_id ? `Chờ duyệt cấp ${item.review_stage}/2` : proposalStatuses[item.status]
+          }</span></header>
+          <div className="proposal-meta"><small>Người lập · {item.author}</small><small>{item.second_reviewer_id ? "Cấp 1" : "Người duyệt"} · {item.reviewer}</small>
+            {item.second_reviewer_id && <small>Cấp 2 · {item.second_reviewer}</small>}
             {item.template_name && <small>Mẫu · {item.template_name}</small>}
           </div>
           <p className="proposal-copy">{item.body}</p>
@@ -48,8 +53,9 @@ export default async function ProposalPage({params}) {
           {author && item.status === "submitted" && <form method="post" action={action("proposal-withdraw")}>
             {reference}<button>Thu hồi về bản nháp</button>
           </form>}
-          {!author && item.status === "submitted" && <form className="stack" method="post">
-            {reference}<label>Ý kiến<textarea name="note" rows={3} maxLength={2000} placeholder="Bắt buộc khi trả lại" /></label>
+          {reviewing && <form className="stack" method="post">
+            {reference}<input type="hidden" name="revision" value={item.review_revision} />
+            <label>Ý kiến<textarea name="note" rows={3} maxLength={2000} placeholder="Bắt buộc khi trả lại" /></label>
             <div className="actions"><button className="primary" formAction={action("proposal-approve")}>Duyệt</button>
               <button formAction={action("proposal-return")}>Trả lại</button></div>
           </form>}
@@ -71,7 +77,8 @@ export default async function ProposalPage({params}) {
       <section className="card admin-tools">
         <h2>Lịch sử xử lý</h2>
         <ol className="proposal-history">{events.map(event => <li key={event.id}>
-          <strong>{proposalEvents[event.event]}</strong><small>{event.display_name} · {day(event.occurred_at)}</small>
+          <strong>{event.review_stage ? `${proposalEvents[event.event]} cấp ${event.review_stage}` : proposalEvents[event.event]}</strong>
+          <small>{event.display_name} · {day(event.occurred_at)}</small>
           {event.note && <p className="proposal-copy">{event.note}</p>}
           {event.submission_title && <details><summary>Nội dung lúc gửi</summary>
             <strong>{event.submission_title}</strong><p className="proposal-copy">{event.submission_body}</p>

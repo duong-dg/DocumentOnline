@@ -27,6 +27,7 @@ try {
       GRANT UPDATE (can_review_proposals) ON employees TO document_runtime;
       GRANT SELECT, INSERT ON proposals, proposal_attachments, proposal_events TO document_runtime;
       GRANT UPDATE (title, body, reviewer_id, status, updated_at) ON proposals TO document_runtime;
+      GRANT UPDATE (second_reviewer_id, review_stage, review_revision) ON proposals TO document_runtime;
       GRANT DELETE ON proposal_attachments TO document_runtime;
       GRANT SELECT, INSERT ON proposal_templates TO document_runtime;
       GRANT UPDATE (name,title,body,active) ON proposal_templates TO document_runtime;
