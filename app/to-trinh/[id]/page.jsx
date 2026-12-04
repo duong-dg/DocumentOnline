@@ -8,6 +8,7 @@ import { proposalCode, proposalEvents, proposalReviewers, proposalStatuses, prop
 import { previewImageTypes } from "../../../lib/upload-image.mjs";
 import { ProposalEditor } from "../editor";
 import { ProposalFieldValues } from "../custom-fields";
+import { ProposalPriorityBadge } from "../priority";
 import { reminderAvailable } from "../../../lib/proposal-reminders.mjs";
 import { proposalHistory } from "../../../lib/proposal-history.mjs";
 import Discussion from "./discussion";
@@ -96,6 +97,7 @@ export default async function ProposalPage({params,searchParams}) {
           <div className="proposal-meta"><small>Người lập · {item.author}</small>
             {item.template_name && <small>Mẫu · {item.template_name}</small>}
             {author && item.copied_from_id && <small><Link href={`/to-trinh/${item.copied_from_id}`}>Tờ trình gốc {proposalCode(item.copied_from_id)}</Link></small>}
+            <ProposalPriorityBadge priority={item.priority} />
           </div>
         </div>
         <span className={`proposal-status status-${item.status}`}>{
@@ -196,6 +198,7 @@ export default async function ProposalPage({params,searchParams}) {
           {event.note && <p className="proposal-copy">{event.note}</p>}
           {event.submission_title && <details><summary>Nội dung lúc gửi</summary>
             <strong>{event.submission_title}</strong><p className="proposal-copy">{event.submission_body}</p>
+            {event.submission_priority && <ProposalPriorityBadge priority={event.submission_priority} />}
             {event.submission_values && <ProposalFieldValues fields={item.form_fields} values={event.submission_values} />}
             {event.submission_files?.length > 0 && <section>
               <strong>Tệp đã gửi</strong>

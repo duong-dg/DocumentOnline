@@ -634,4 +634,44 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.equal(await (await request(currentFile,{cookie:admin})).text(),newBytes);
   assert.equal(await (await request(recordedFile,{cookie:author})).text(),bytes);
   assert.doesNotMatch(await html(versionPath,admin),/\?submission=/);
+
+  const priorityTitle = "Hàng ưu tiên "+suffix;
+  const priorityForm = {title:priorityTitle,body:"Kiểm tra thứ tự chờ duyệt",reviewer};
+  await expect(await post("proposal-create",{...priorityForm,priority:"critical"},author),400);
+  const queueDraft = async (priority,extra={})=>{
+    const response = await post("proposal-create",{...priorityForm,title:priorityTitle+" "+priority,priority,...extra},author);
+    await expect(response,303);
+    return new URL(response.headers.get("location")).pathname;
+  };
+  const urgentPath = await queueDraft("urgent");
+  const highPath = await queueDraft("high");
+  const normalPath = await queueDraft("normal",{template:presetId});
+  for (const path of [urgentPath,highPath,normalPath]) {
+    await expect(await post("proposal-submit",{proposal:path.split("/").at(-1)},author),303);
+  }
+  const queueUrl = "/to-trinh?tab=duyet&q="+encodeURIComponent(priorityTitle);
+  const queuePage = await html(queueUrl,admin);
+  const urgentPosition = queuePage.indexOf(priorityTitle+" urgent");
+  const highPosition = queuePage.indexOf(priorityTitle+" high");
+  const normalPosition = queuePage.indexOf(priorityTitle+" normal");
+  assert.ok(urgentPosition>=0 && urgentPosition<highPosition && highPosition<normalPosition);
+  const onlyUrgent = await html(queueUrl+"&priority=urgent",admin);
+  assert.ok(onlyUrgent.includes(priorityTitle+" urgent"));
+  assert.ok(!onlyUrgent.includes(priorityTitle+" high") && !onlyUrgent.includes(priorityTitle+" normal"));
+  assert.doesNotMatch(await html("/to-trinh/bao-cao?priority=urgent",outsider),new RegExp(priorityTitle));
+  await expect(await request("/api/proposals/report?priority=critical",{cookie:author}),400);
+  const priorityExport = await request("/api/proposals/report?priority=urgent",{cookie:author});
+  assert.equal(priorityExport.status,200);
+  const priorityWorkbook = new ExcelJS.Workbook();
+  await priorityWorkbook.xlsx.load(await priorityExport.arrayBuffer());
+  assert.equal(priorityWorkbook.worksheets[0].getCell("J2").value,"Khẩn");
+  assert.equal(priorityWorkbook.worksheets[0].rowCount,2);
+  assert.match(await html(urgentPath+"/in",author),/Mức ưu tiên/);
+  const highId = highPath.split("/").at(-1);
+  await expect(await post("proposal-edit",{...priorityForm,proposal:highId,priority:"normal"},author),400);
+  await expect(await post("proposal-return",{proposal:highId,revision:"1",note:"Điều chỉnh mức ưu tiên"},admin),303);
+  await expect(await post("proposal-edit",{...priorityForm,proposal:highId,priority:"normal"},author),303);
+  const priorPriority = await html(highPath,author);
+  assert.match(priorPriority,/proposal-priority priority-normal/);
+  assert.match(priorPriority,/proposal-priority priority-high/);
 });

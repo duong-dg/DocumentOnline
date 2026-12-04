@@ -26,6 +26,8 @@ Tìm tờ trình theo mã như `TT-000123` hoặc tiêu đề có dấu hay khô
 
 Trong **Tờ trình → Báo cáo**, xem số hồ sơ theo trạng thái, lọc theo ngày cập nhật và tình trạng quá hạn. Báo cáo chỉ tính các tờ trình tài khoản hiện tại có quyền xem. **Xuất Excel** dùng cùng bộ lọc, tối đa 2.000 hồ sơ mỗi tệp, gồm thông tin tra cứu và tiến độ. Nội dung chi tiết và tệp đính kèm vẫn được truy cập trong từng hồ sơ.
 
+Người lập chọn **Bình thường**, **Gấp** hoặc **Khẩn** trong bản nháp. **Chờ tôi duyệt** xếp hồ sơ quá hạn lên trước, rồi theo mức ưu tiên và hạn gần nhất trong từng nhóm. Danh sách và báo cáo có bộ lọc ưu tiên. Mức ưu tiên được ghi vào bản in, Excel và lịch sử của mỗi lần gửi.
+
 Trong **Quản trị chung → Nhật ký**, chọn **Tải tệp tờ trình** hoặc nhập mã tờ trình để tra các lượt máy chủ cấp tệp tải xuống. Bản ghi có thời gian, người tải, mã tờ trình và số tệp, kể cả sau khi tệp được gỡ. Xem ảnh trực tiếp và yêu cầu chỉ đọc thông tin tệp không tạo lượt tải.
 
 Từ lần gửi duyệt đầu tiên sau khi cập nhật, hệ thống lưu danh sách tệp theo từng lượt gửi. Khi thay hoặc gỡ tệp, người lập vẫn tải lại đúng tệp cũ trong **Lịch sử xử lý → Nội dung lúc gửi**. Người duyệt và người theo dõi tải các tệp đang có trong hồ sơ. Các tệp lịch sử được tính vào dung lượng sao lưu.

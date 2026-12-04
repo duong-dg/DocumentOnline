@@ -229,7 +229,10 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, .4fr) minmax(112px, auto);
   grid-template-areas: "reference date status" "main date status"; gap: 0 18px; padding-block: 14px;
 }
-.proposal-inbox-row .proposal-reference { grid-area: reference; }
+.proposal-row-reference { grid-area: reference; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; }
+.proposal-priority { display: inline-flex; width: fit-content; border-radius: 6px; padding: 2px 7px; color: #584950; background: #f2edf0; font-size: .8125rem; font-weight: 700; }
+.proposal-priority.priority-high { color: #6c3c08; background: #ffedc7; }
+.proposal-priority.priority-urgent { color: #8c2633; background: #fbe9ec; }
 .proposal-row-main { grid-area: main; }
 .proposal-row-date { grid-area: date; }
 .proposal-inbox-row .proposal-status { grid-area: status; }

@@ -1,6 +1,7 @@
 import { action, Checks, FileInput, Options } from "../ui";
 import { maxReviewStages } from "../../lib/proposals.mjs";
 import { ProposalFieldInputs } from "./custom-fields";
+import { ProposalPrioritySelect } from "./priority";
 
 export function ProposalRouting({reviewers,watchers,steps=[],following=[],required=true,departmentLead,lockedNames}) {
   const available = new Set(reviewers.map(person=>person.id));
@@ -50,6 +51,7 @@ export function ProposalEditor({ reviewers, watchers, proposal, template, copy, 
     <section className="stack proposal-editor-section">
       <h2>Nội dung hồ sơ</h2>
       <label>Tiêu đề<input name="title" required maxLength={200} defaultValue={proposal?.title ?? copy?.title ?? template?.title} /></label>
+      <label>Mức ưu tiên<ProposalPrioritySelect value={proposal?.priority ?? "normal"} /></label>
       <label>Nội dung<textarea name="body" required rows={8} maxLength={12000} defaultValue={proposal?.body ?? copy?.body ?? template?.body} /></label>
       <ProposalFieldInputs fields={proposal?.form_fields ?? template?.form_fields} values={proposal?.form_values ?? copyValues} />
       {!proposal && <FileInput required={false} allowImages />}

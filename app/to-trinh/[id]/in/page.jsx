@@ -7,6 +7,7 @@ import { id } from "../../../../lib/manage.mjs";
 import { branding } from "../../../../lib/branding.mjs";
 import { proposalCode, proposalEvents, proposalStatuses } from "../../../../lib/proposals.mjs";
 import { proposalHistory } from "../../../../lib/proposal-history.mjs";
+import { proposalPriorities } from "../../../../lib/proposal-priority.mjs";
 import PrintButton from "./print-button";
 import { ProposalFieldValues } from "../../custom-fields";
 
@@ -18,7 +19,7 @@ export default async function ProposalPrintPage({params}) {
   if (!user || user.must_change_password) redirect("/");
   const proposal = id(path.id);
   if (!proposal) notFound();
-  const [item] = await rows(`SELECT p.title,p.body,p.status,p.template_name,p.form_fields,p.form_values,p.author_id,e.display_name AS author
+  const [item] = await rows(`SELECT p.title,p.body,p.status,p.priority,p.template_name,p.form_fields,p.form_values,p.author_id,e.display_name AS author
     FROM proposals p JOIN employees e ON e.id=p.author_id
     WHERE p.id=$1 AND can_view_proposal($2,p.id)`,[proposal,user.id]);
   if (!item) notFound();
@@ -40,6 +41,7 @@ export default async function ProposalPrintPage({params}) {
         <p>{proposalCode(proposal)} · {proposalStatuses[item.status]}</p>
         <h1>{item.title}</h1>
         <p>Người lập · {item.author}</p>
+        <p>Mức ưu tiên · {proposalPriorities[item.priority]}</p>
         {item.template_name && <p>Mẫu · {item.template_name}</p>}
       </header>
       <section><h2>Nội dung</h2><p className="proposal-copy">{item.body}</p></section>

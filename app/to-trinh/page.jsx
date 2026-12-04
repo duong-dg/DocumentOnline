@@ -5,6 +5,8 @@ import { rows, viewer } from "../../lib/current";
 import { moduleEnabled } from "../../lib/modules.mjs";
 import { proposalCode, proposalSearchId, proposalStatuses } from "../../lib/proposals.mjs";
 import { searchQuery, searchText } from "../../lib/search.mjs";
+import { validProposalPriority } from "../../lib/proposal-priority.mjs";
+import { ProposalPriorityBadge, ProposalPrioritySelect } from "./priority";
 
 export const dynamic = "force-dynamic";
 
@@ -20,10 +22,11 @@ export default async function ProposalsPage({searchParams}) {
   const processed = tab === "da-xu-ly";
   const keyword = searchQuery(params.q);
   const status = !reviewing && typeof params.status === "string" && Object.hasOwn(proposalStatuses,params.status) ? params.status : "";
+  const priority = validProposalPriority(params.priority) ? params.priority : "";
   const overdue = params.overdue === "1";
   const page = typeof params.page === "string" && /^[1-9]\d{0,3}$/.test(params.page) ? Number(params.page) : 1;
   const [records,[queue]] = await Promise.all([rows(`WITH term AS (SELECT ${searchText("$4::text")} AS needle)
-    SELECT p.id,p.title,p.status,p.updated_at,p.review_stage,p.review_due_at,
+    SELECT p.id,p.title,p.status,p.priority,p.updated_at,p.review_stage,p.review_due_at,
     p.status='submitted' AND p.review_due_at<now() AS overdue,e.display_name AS person,
     (SELECT count(*)::int FROM proposal_reviewers r WHERE r.proposal_id=p.id) AS stage_count
     FROM proposals p JOIN proposal_reviewers active_reviewer ON active_reviewer.proposal_id=p.id AND active_reviewer.stage=p.review_stage
@@ -37,9 +40,12 @@ export default async function ProposalsPage({searchParams}) {
       AND can_view_proposal($1,p.id)
       AND ($5='' OR p.status=$5)
       AND (NOT $7::boolean OR (p.status='submitted' AND p.review_due_at<now()))
+      AND ($8='' OR p.priority=$8)
       AND (needle='' OR p.id=$6::bigint OR strpos(${searchText("p.title")},needle)>0)
-    ORDER BY CASE WHEN $2='duyet' THEN p.review_due_at END ASC NULLS LAST,p.updated_at DESC,p.id DESC
-    LIMIT 31 OFFSET $3`,[user.id,tab,(page-1)*30,keyword,status,proposalSearchId(keyword),overdue]),
+    ORDER BY CASE WHEN $2='duyet' THEN COALESCE(p.review_due_at<now(),false) END DESC NULLS LAST,
+      CASE WHEN $2='duyet' THEN CASE p.priority WHEN 'urgent' THEN 2 WHEN 'high' THEN 1 ELSE 0 END END DESC NULLS LAST,
+      CASE WHEN $2='duyet' THEN p.review_due_at END ASC NULLS LAST,p.updated_at DESC,p.id DESC
+    LIMIT 31 OFFSET $3`,[user.id,tab,(page-1)*30,keyword,status,proposalSearchId(keyword),overdue,priority]),
   rows(`SELECT count(*)::int AS pending, count(*) FILTER (WHERE p.review_due_at<now())::int AS overdue
     FROM proposal_reviewers r JOIN proposals p ON p.id=r.proposal_id AND p.review_stage=r.stage
     WHERE r.employee_id=$1 AND p.status='submitted' AND can_view_proposal($1,p.id)`,[user.id])]);
@@ -49,6 +55,7 @@ export default async function ProposalsPage({searchParams}) {
     if (number > 1) query.set("page",number);
     if (filter && keyword) query.set("q",keyword);
     if (filter && view === tab && status) query.set("status",status);
+    if (filter && priority) query.set("priority",priority);
     if (filter && overdue) query.set("overdue","1");
     return query.size ? "/to-trinh?" + query : "/to-trinh";
   };
@@ -83,12 +90,14 @@ export default async function ProposalsPage({searchParams}) {
           <option value="">Tất cả trạng thái</option>
           {Object.entries(proposalStatuses).map(([value,label])=><option value={value} key={value}>{label}</option>)}
         </select>}
+        <ProposalPrioritySelect value={priority} filter />
         <label className="proposal-overdue-filter"><input type="checkbox" name="overdue" value="1" defaultChecked={overdue} /> Quá hạn</label>
         <button>Tìm kiếm</button>
-        {(keyword || status || overdue) && <Link className="reset" href={href(tab,1,false)}>Xóa bộ lọc</Link>}
+        {(keyword || status || overdue || priority) && <Link className="reset" href={href(tab,1,false)}>Xóa bộ lọc</Link>}
       </form>
       {records.length ? <ul>{records.slice(0,30).map(item => <li key={item.id} className="proposal-inbox-row">
-        <small className="proposal-reference">{proposalCode(item.id)}</small>
+        <div className="proposal-row-reference"><small className="proposal-reference">{proposalCode(item.id)}</small>
+          {item.priority !== "normal" && <ProposalPriorityBadge priority={item.priority} />}</div>
         <div className="proposal-row-main">
           <Link className="proposal-row-link" href={"/to-trinh/" + item.id}>{item.title}</Link>
           <small>{tab === "cua-toi" ? "Người duyệt" : "Người lập"} · {item.person}</small>
@@ -98,7 +107,7 @@ export default async function ProposalsPage({searchParams}) {
         </small>
         <span className={`proposal-status status-${item.status}`}>{proposalStatuses[item.status]}
           {item.status === "submitted" && item.stage_count > 1 && ` · Cấp ${item.review_stage}/${item.stage_count}`}</span>
-      </li>)}</ul> : <p className="empty muted">{keyword || status || overdue ? "Không tìm thấy tờ trình phù hợp." :
+      </li>)}</ul> : <p className="empty muted">{keyword || status || overdue || priority ? "Không tìm thấy tờ trình phù hợp." :
         reviewing ? "Không có tờ trình chờ bạn duyệt." : watching ? "Bạn chưa theo dõi tờ trình nào." :
         processed ? "Bạn chưa xử lý tờ trình nào." : "Bạn chưa có tờ trình."}</p>}
       {(page > 1 || records.length > 30) && <div className="actions proposal-pagination">

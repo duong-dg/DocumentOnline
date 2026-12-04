@@ -5,6 +5,7 @@ import { viewer } from "../../../lib/current";
 import { moduleEnabled } from "../../../lib/modules.mjs";
 import { proposalCode, proposalStatuses } from "../../../lib/proposals.mjs";
 import { proposalReportFilters, proposalReportParams, reportExportLimit, reportPageSize, reportRows, reportSummary } from "../../../lib/proposal-report.mjs";
+import { ProposalPriorityBadge, ProposalPrioritySelect } from "../priority";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function ProposalReportPage({searchParams}) {
     reportRows(user,filters,reportPageSize+1,(filters.page-1)*reportPageSize)
   ]);
   const pageHref = page => withQuery(reportPath,proposalReportParams(filters,page));
-  const filtered = Boolean(filters.start || filters.end || filters.status || filters.overdue);
+  const filtered = Boolean(filters.start || filters.end || filters.status || filters.priority || filters.overdue);
   return <Shell user={user} title="Báo cáo tờ trình" active="proposal-report" workspace="proposals">
     <div className="admin-toolbar proposal-detail-tools">
       <Link href="/to-trinh">Về danh sách tờ trình</Link>
@@ -38,6 +39,7 @@ export default async function ProposalReportPage({searchParams}) {
           <option value="">Tất cả trạng thái</option>
           {Object.entries(proposalStatuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}
         </select></label>
+        <label>Mức ưu tiên<ProposalPrioritySelect value={filters.priority} filter /></label>
         <label className="proposal-overdue-filter"><input type="checkbox" name="overdue" value="1" defaultChecked={filters.overdue} /> Quá hạn</label>
         <div className="actions"><button>Lọc</button>{filtered && <Link className="button secondary" href={reportPath}>Xóa bộ lọc</Link>}</div>
       </form>
@@ -55,6 +57,7 @@ export default async function ProposalReportPage({searchParams}) {
         {records.length ? <ul>{records.slice(0,reportPageSize).map(item=><li key={item.id}>
           <div><Link href={"/to-trinh/"+item.id}>{item.title}</Link>
             <small>{proposalCode(item.id)} · Người lập {item.author} · {day(item.updated_at)}</small>
+            {item.priority !== "normal" && <ProposalPriorityBadge priority={item.priority} />}
             {item.review_due_at && <small className={item.overdue ? "proposal-overdue" : undefined}>
               {item.overdue ? "Quá hạn từ" : "Hạn cấp hiện tại"} · {day(item.review_due_at)}
             </small>}
