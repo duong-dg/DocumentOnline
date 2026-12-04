@@ -26,7 +26,10 @@ export default async function ProposalsPage({searchParams}) {
           <Link className={reviewing ? "button secondary" : "button primary"} href="/to-trinh" aria-current={!reviewing ? "page" : undefined}>Của tôi</Link>
           <Link className={reviewing ? "button primary" : "button secondary"} href="/to-trinh?tab=duyet" aria-current={reviewing ? "page" : undefined}>Chờ tôi duyệt</Link>
         </nav>
-        <Link className="button primary" href="/to-trinh/tao">Tạo tờ trình</Link>
+        <div className="actions">
+          {user.role === "admin" && <Link className="button secondary" href="/to-trinh/mau">Quản lý mẫu</Link>}
+          <Link className="button primary" href="/to-trinh/tao">Tạo tờ trình</Link>
+        </div>
       </header>
       {records.length ? <ul>{records.slice(0,30).map(item => <li key={item.id}>
         <div>

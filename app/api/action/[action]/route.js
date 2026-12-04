@@ -10,6 +10,7 @@ import { finishReset, requestReset } from "../../../../lib/recovery.mjs";
 import { saveSmtp, verifySmtp } from "../../../../lib/smtp.mjs";
 import { documentActions, homePath, moduleEnabled } from "../../../../lib/modules.mjs";
 import { changeProposal } from "../../../../lib/proposals.mjs";
+import { saveProposalTemplate } from "../../../../lib/proposal-templates.mjs";
 
 const smallLimit = 256 * 1024;
 const multipartLimit = limit + 64 * 1024;
@@ -122,6 +123,13 @@ export async function POST(request, { params }) {
       return redirect(changed ? homePath() : "/?error=password");
     }
     if (user.must_change_password) return status(403,"Cần đổi mật khẩu tạm.");
+    if (action === "proposal-template-save") {
+      if (!moduleEnabled("proposals")) return status(404,"Không tìm thấy thao tác.");
+      if (user.role !== "admin") return status(403,"Chỉ quản trị viên được quản lý mẫu tờ trình.");
+      const form = await body(request,smallLimit);
+      if (!form) return status(413,"Dữ liệu gửi lên vượt giới hạn.");
+      return redirect(await saveProposalTemplate(user,form));
+    }
     if (action.startsWith("proposal-")) {
       const operation = action.slice("proposal-".length);
       if (!moduleEnabled("proposals") ||

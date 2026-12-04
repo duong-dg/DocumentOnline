@@ -43,11 +43,21 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   }
   const {cookie:author} = await login(authorName);
   const {cookie:outsider} = await login(outsiderName);
+  const templateValues = {name:"Mẫu mua vật tư "+suffix,title:"Mua vật tư",body:"Lý do mua:\nBáo giá:",active:"1"};
+  await expect(await request("/to-trinh/mau",{cookie:author}),404);
+  await expect(await post("proposal-template-save",templateValues,author),403);
+  await expect(await post("proposal-template-save",templateValues,admin),303);
   const newPage = await html("/to-trinh/tao",author);
+  const template = newPage.match(new RegExp(`<option value="(\\d+)">Mẫu mua vật tư ${suffix}</option>`))?.[1];
+  assert.ok(template);
+  const prefilled = await html("/to-trinh/tao?template="+template,author);
+  assert.match(prefilled,/value="Mua vật tư"/);
+  assert.match(prefilled,/Lý do mua:/);
   const reviewer = newPage.match(/<option value="(\d+)">[^<]* · admin<\/option>/)?.[1];
   assert.ok(reviewer);
   const draft = new FormData();
   const values = {title:"Đề nghị mua vật tư "+suffix,body:"Nội dung báo giá",reviewer};
+  draft.set("template",template);
   for (const [name,value] of Object.entries(values)) draft.set(name,value);
   const bytes = "%PDF-1.4\nExternal fixture";
   draft.set("file",new Blob([bytes]),"bao-gia.pdf");
@@ -56,6 +66,14 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const path = new URL(created.headers.get("location")).pathname;
   const proposal = path.split("/").at(-1);
   const own = await html(path,author);
+  assert.match(own,/Mẫu mua vật tư/);
+  await expect(await post("proposal-template-save",{...templateValues,template,name:"Tên mới",body:"Nội dung mẫu mới",active:"0"},admin),303);
+  assert.match(await html("/to-trinh/mau",admin),/Đã ngưng dùng/);
+  assert.doesNotMatch(await html("/to-trinh/tao",author),/Tên mới/);
+  await expect(await post("proposal-create",{...values,template},author),400);
+  const original = await html(path,author);
+  assert.match(original,/Mẫu mua vật tư/);
+  assert.doesNotMatch(original,/Nội dung mẫu mới/);
   const file = own.match(/href="(\/api\/proposals\/\d+\/attachments\/\d+)"/)?.[1];
   assert.ok(file);
   await expect(await request(path,{cookie:admin}),404);

@@ -14,6 +14,8 @@ Thêm hai biến vào `.env` của từng đơn vị rồi chạy các bước c
 
 Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản trị viên có thể bật **Cho phép duyệt tờ trình** cho từng tài khoản. Quản trị viên cũng có thể được chọn làm người duyệt. Người lập chọn một người duyệt khác mình, soạn nháp, đính kèm tệp và gửi duyệt. Người được giao có thể duyệt hoặc trả lại kèm ý kiến. Nội dung mỗi lần gửi và lịch sử xử lý được lưu. Quyền mở hồ sơ và tệp thuộc người lập và người được giao duyệt.
 
+Trong **Tờ trình → Quản lý mẫu**, quản trị viên có thể lưu tên mẫu, tiêu đề gợi ý và nội dung soạn sẵn. Khi lập tờ trình, chọn mẫu và bấm **Điền mẫu** trước khi nhập nội dung. Sửa hoặc ngưng dùng mẫu chỉ áp dụng cho lần tạo mới. Tờ trình đã lưu giữ tên mẫu và nội dung của mình.
+
 ## Chức năng và phạm vi quyền
 
 - Quản trị viên cấp tài khoản, tạo phòng ban, quản lý nhóm, cấp quyền, xem nhật ký và khôi phục tài liệu. Hệ thống không có chức năng đăng ký công khai.

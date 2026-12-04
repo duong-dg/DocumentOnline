@@ -35,7 +35,9 @@ export default async function ProposalPage({params}) {
       <div>
         <section className="card admin-tools stack">
           <header className="admin-toolbar"><h2>{item.title}</h2><span className={`proposal-status status-${item.status}`}>{proposalStatuses[item.status]}</span></header>
-          <div className="proposal-meta"><small>Người lập · {item.author}</small><small>Người duyệt · {item.reviewer}</small></div>
+          <div className="proposal-meta"><small>Người lập · {item.author}</small><small>Người duyệt · {item.reviewer}</small>
+            {item.template_name && <small>Mẫu · {item.template_name}</small>}
+          </div>
           <p className="proposal-copy">{item.body}</p>
           {editable && <details className="admin-action"><summary>Chỉnh sửa tờ trình</summary>
             <div className="admin-action-body"><ProposalEditor reviewers={reviewers} proposal={item} /></div>
