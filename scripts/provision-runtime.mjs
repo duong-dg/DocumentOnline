@@ -25,6 +25,7 @@ try {
       GRANT UPDATE (must_change_password, display_name, deleted_at, avatar, avatar_media_type) ON employees TO document_runtime;
       GRANT UPDATE (can_edit_profile, role) ON employees TO document_runtime;
       GRANT UPDATE (can_review_proposals) ON employees TO document_runtime;
+      GRANT UPDATE (can_cancel_after_approval) ON employees TO document_runtime;
       GRANT SELECT, INSERT ON proposals, proposal_attachments, proposal_events TO document_runtime;
       GRANT SELECT, INSERT ON proposal_comments TO document_runtime;
       GRANT SELECT, INSERT ON proposal_submission_attachments TO document_runtime;

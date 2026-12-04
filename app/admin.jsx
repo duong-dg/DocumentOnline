@@ -54,7 +54,8 @@ function DeleteCatalog({kind,record,label,blocked,visible=false}) {
 async function people(user, params) {
   const [employees, departments, groups] = await Promise.all([
     rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, e.can_edit_profile,e.can_review_proposals,
-      md5(e.avatar) AS avatar_version, d.path AS department, ARRAY(SELECT group_id FROM group_members WHERE employee_id=e.id) AS groups
+      e.can_cancel_after_approval,md5(e.avatar) AS avatar_version,d.path AS department,
+      ARRAY(SELECT group_id FROM group_members WHERE employee_id=e.id) AS groups
       FROM employees e LEFT JOIN department_paths d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`),
     departmentOptions(), groupsOptions()
   ]);
@@ -107,6 +108,11 @@ async function people(user, params) {
               {moduleEnabled("proposals") && employee.role !== "admin" && <>
                 <input type="hidden" name="proposal_review_policy" value="1" />
                 <label className="permission"><input type="checkbox" name="can_review_proposals" defaultChecked={employee.can_review_proposals} /> Cho phép duyệt tờ trình</label>
+              </>}
+              {moduleEnabled("proposals") && <>
+                <input type="hidden" name="proposal_cancel_policy" value="1" />
+                <label className="permission"><input type="checkbox" name="can_cancel_after_approval" defaultChecked={employee.can_cancel_after_approval} />
+                  Cho phép hủy tờ trình của mình sau khi đã có cấp duyệt</label>
               </>}
               <button className="primary">Lưu phân quyền</button>
             </form>

@@ -711,7 +711,19 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   await expect(await post("proposal-cancel",stale,admin),400);
   await expect(await post("proposal-approve",{proposal:cancelledId,revision:"1"},admin),303);
   await expect(await post("proposal-cancel",stale,author),400);
+  const blockedCancellation = await html(cancelPath,author);
+  assert.match(blockedCancellation,/Cần quyền hủy sau duyệt/);
+  assert.doesNotMatch(blockedCancellation,/action="\/api\/action\/proposal-cancel"/);
+  const cancelPolicy = {employee:authorId,department:childId,role:"employee",proposal_cancel_policy:"1"};
+  const grantCancellation = {...cancelPolicy,can_cancel_after_approval:"on"};
+  await expect(await post("employee-permissions",grantCancellation,author),403);
+  await expect(await post("employee-permissions",grantCancellation,admin),303);
   const fresh = {...stale,version:await versionAt(cancelPath)};
+  await expect(await post("employee-permissions",cancelPolicy,admin),303);
+  const revoked = await post("proposal-cancel",fresh,author);
+  await expect(revoked,400);
+  assert.match(await revoked.text(),/cần quyền hủy sau duyệt/);
+  await expect(await post("employee-permissions",grantCancellation,admin),303);
   await expect(await post("proposal-cancel",{...fresh,note:" "},author),400);
   await expect(await post("proposal-cancel",fresh,author),303);
   await expect(await post("proposal-cancel",fresh,author),400);
@@ -734,6 +746,18 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.equal(cancelledWorkbook.worksheets[0].getCell("F2").value,"Đã hủy");
   const urgentId = urgentPath.split("/").at(-1);
   await expect(await post("proposal-return",{proposal:urgentId,revision:"1",note:"Cần bổ sung"},admin),303);
+  await expect(await post("employee-permissions",cancelPolicy,admin),303);
   await expect(await post("proposal-cancel",{proposal:urgentId,version:await versionAt(urgentPath),note:"Đã thay kế hoạch"},author),303);
   assert.match(await html(urgentPath,admin),/Đã thay kế hoạch/);
+
+  const restarted = await post("proposal-create",{title:"Gửi lại sau khi có cấp duyệt",body:"Kiểm tra quyền hủy",reviewer,second_reviewer:secondId},author);
+  await expect(restarted,303);
+  const restartPath = new URL(restarted.headers.get("location")).pathname;
+  const restartId = restartPath.split("/").at(-1);
+  await expect(await post("proposal-submit",{proposal:restartId},author),303);
+  await expect(await post("proposal-approve",{proposal:restartId,revision:"1"},admin),303);
+  await expect(await post("proposal-withdraw",{proposal:restartId,revision:"1",stage:"2"},author),303);
+  assert.match(await html(restartPath,author),/Cần quyền hủy sau duyệt/);
+  await expect(await post("proposal-submit",{proposal:restartId},author),303);
+  assert.match(await html(restartPath,author),/Cần quyền hủy sau duyệt/);
 });

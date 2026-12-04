@@ -18,7 +18,7 @@ Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản tr�
 
 Người duyệt có thể **Trả lại để sửa** hoặc **Từ chối**. Cả hai thao tác yêu cầu lý do. Từ chối kết thúc luồng duyệt của hồ sơ, thông báo cho người lập và người theo dõi, đồng thời lưu lý do trong chi tiết và bản in. Báo cáo và Excel có trạng thái **Đã từ chối**.
 
-Người lập có thể chọn **Hủy tờ trình** đối với bản nháp, hồ sơ chờ duyệt hoặc đã trả lại. Hủy yêu cầu lý do và đóng hồ sơ để tra cứu. Nếu hồ sơ đã gửi và đang được chia sẻ, những người đang có quyền xem nhận thông báo hủy. Bản nháp bị hủy vẫn chỉ người lập xem được. Dùng **Thu hồi về bản nháp** khi cần sửa và gửi lại.
+Người lập có thể chọn **Hủy tờ trình** đối với bản nháp, hồ sơ chờ duyệt hoặc đã trả lại khi chưa từng được cấp nào duyệt. Sau khi có cấp duyệt, quản trị viên phải cấp quyền **Cho phép hủy tờ trình của mình sau khi đã có cấp duyệt** trong **Nhân viên → Phân quyền**. Điều kiện này vẫn áp dụng nếu hồ sơ đã thu hồi rồi gửi lại. Hủy yêu cầu lý do và đóng hồ sơ để tra cứu. Nếu hồ sơ đang được chia sẻ, những người có quyền xem nhận thông báo hủy. Bản nháp bị hủy vẫn chỉ người lập xem được. Dùng **Thu hồi về bản nháp** khi cần sửa và gửi lại.
 
 Người lập có thể chọn **Tạo từ tờ trình này** để dùng lại tiêu đề, nội dung và các giá trị còn khớp với mẫu gốc đang hoạt động. Bản nháp mới áp dụng cấu hình hiện tại của mẫu. Nếu mẫu gốc ngưng dùng, người lập chọn mẫu thay thế trước khi lưu. Tệp, lịch sử và người theo dõi của hồ sơ gốc cần được xử lý riêng. Liên kết về tờ trình gốc hiển thị cho người lập.
 

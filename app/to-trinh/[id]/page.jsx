@@ -4,7 +4,7 @@ import { action, day, FileInput, Options, Shell, size } from "../../ui";
 import { rows, viewer } from "../../../lib/current";
 import { id } from "../../../lib/manage.mjs";
 import { moduleEnabled } from "../../../lib/modules.mjs";
-import { canCancelProposal, proposalCode, proposalEvents, proposalReviewers, proposalStatuses, proposalWatcherOptions } from "../../../lib/proposals.mjs";
+import { canCancelProposal, hasProposalApproval, proposalCode, proposalEvents, proposalReviewers, proposalStatuses, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { previewImageTypes } from "../../../lib/upload-image.mjs";
 import { ProposalEditor } from "../editor";
 import { ProposalFieldValues } from "../custom-fields";
@@ -54,7 +54,8 @@ export default async function ProposalPage({params,searchParams}) {
   if (!user || user.must_change_password) redirect("/");
   const proposalId = id(path.id);
   if (!proposalId) notFound();
-  const [item] = await rows(`SELECT p.*,p.updated_at::text AS version,p.review_due_at<now() AS overdue,${reminderAvailable} AS can_remind,author.display_name AS author
+  const [item] = await rows(`SELECT p.*,p.updated_at::text AS version,p.review_due_at<now() AS overdue,
+    ${hasProposalApproval("p.id")} AS has_approval,${reminderAvailable} AS can_remind,author.display_name AS author
     FROM proposals p JOIN employees author ON author.id=p.author_id
     WHERE p.id=$1 AND can_view_proposal($2,p.id)`,[proposalId,user.id]);
   if (!item) notFound();
@@ -140,7 +141,8 @@ export default async function ProposalPage({params,searchParams}) {
               <button>Thu hồi về bản nháp</button>
             </form>
           </div>}
-          {canCancelProposal(item,user) && <div className="actions">
+          {canCancelProposal(item,user) && (item.has_approval && !user.can_cancel_after_approval ?
+            <p className="muted">Hồ sơ đã có cấp duyệt. Cần quyền hủy sau duyệt.</p> : <div className="actions">
             <AdminDialog label="Hủy tờ trình" context={item.title}>
               <form method="post" action={action("proposal-cancel")} className="stack">
                 {reference}<input type="hidden" name="version" value={item.version} />
@@ -149,7 +151,7 @@ export default async function ProposalPage({params,searchParams}) {
                 <button className="danger">Xác nhận hủy</button>
               </form>
             </AdminDialog>
-          </div>}
+          </div>)}
           {reviewing && <section id="xu-ly" className="stack proposal-decision" aria-labelledby="decision-title">
             <h2 id="decision-title">Xử lý tờ trình</h2>
             <form id="proposal-decision" method="post">
