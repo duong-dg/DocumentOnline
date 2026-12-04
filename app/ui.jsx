@@ -60,10 +60,12 @@ export function Login({ error, reset, canRecover }) {
     </form>{canRecover && <p className="return-to-login"><Link href="/?view=forgot">Quên mật khẩu?</Link></p>}</Shell>;
 }
 
-export function FileInput({required=true} = {}) {
-  return <div className="file-field"><label>{required ? "Tệp tài liệu" : "Tệp đính kèm (tùy chọn)"}<input type="file" name="file" required={required} aria-describedby="file-help"
-    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.txt,.csv" /></label>
-    <p id="file-help" className="muted">PDF, Word, Excel, PowerPoint, OpenDocument, TXT hoặc CSV. Tối đa 20 MB.</p></div>;
+export function FileInput({required=true, allowImages=false} = {}) {
+  const documents = ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.txt,.csv";
+  return <div className="file-field"><label>{allowImages ? (required ? "Tệp đính kèm" : "Tệp đính kèm (tùy chọn)") : "Tệp tài liệu"}
+    <input type="file" name="file" required={required} aria-describedby="file-help" accept={documents+(allowImages ? ",.png,.jpg,.jpeg,.webp" : "")} /></label>
+    <p id="file-help" className="muted">PDF, Word, Excel, PowerPoint, OpenDocument, TXT hoặc CSV. Tối đa 20 MB.
+      {allowImages && " Ảnh PNG, JPEG hoặc WebP tối đa 10 MB."}</p></div>;
 }
 
 export function Options({ data, blank, initial, name, label, required=false }) {

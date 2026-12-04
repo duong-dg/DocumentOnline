@@ -176,6 +176,8 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .proposal-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
 .proposal-files li { flex-wrap: wrap; padding-inline: 0; }
 .proposal-files form { margin-inline-start: auto; }
+.proposal-thumbnail { display: block; width: 64px; height: 52px; border: 1px solid var(--line); border-radius: 8px; object-fit: contain; }
+.proposal-review-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 10px; }
 .proposal-history li { border-top: 1px solid var(--line); padding-block: 10px; }
 .proposal-history { margin-top: 12px; }
 .proposal-history details { margin-top: 5px; }

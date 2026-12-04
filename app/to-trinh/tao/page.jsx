@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Shell } from "../../ui";
 import { viewer } from "../../../lib/current";
 import { moduleEnabled } from "../../../lib/modules.mjs";
-import { proposalReviewers } from "../../../lib/proposals.mjs";
+import { proposalReviewers, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { proposalTemplates } from "../../../lib/proposal-templates.mjs";
 import { ProposalEditor } from "../editor";
 
@@ -13,7 +13,7 @@ export default async function NewProposalPage({searchParams}) {
   if (!moduleEnabled("proposals")) notFound();
   const [user,params] = await Promise.all([viewer(),searchParams]);
   if (!user || user.must_change_password) redirect("/");
-  const [reviewers,templates] = await Promise.all([proposalReviewers(user),proposalTemplates()]);
+  const [reviewers,watchers,templates] = await Promise.all([proposalReviewers(user),proposalWatcherOptions(user),proposalTemplates()]);
   const template = templates.find(item => item.id === params.template);
   return <Shell user={user} title="Tạo tờ trình" active="proposals">
     <p className="back-link"><Link href="/to-trinh">Về danh sách tờ trình</Link></p>
@@ -29,7 +29,7 @@ export default async function NewProposalPage({searchParams}) {
     </section>}
     {params.template && !template && <p className="message error" role="status">Mẫu này hiện không khả dụng. Bạn có thể chọn mẫu khác hoặc tạo tờ trình trống.</p>}
     <section className="card form-card">
-      {reviewers.length ? <ProposalEditor reviewers={reviewers} template={template} /> : <p>Chưa có người duyệt khả dụng. Liên hệ quản trị viên để cấp quyền duyệt cho một tài khoản khác.</p>}
+      {reviewers.length ? <ProposalEditor reviewers={reviewers} watchers={watchers} template={template} /> : <p>Chưa có người duyệt khả dụng. Liên hệ quản trị viên để cấp quyền duyệt cho một tài khoản khác.</p>}
     </section>
   </Shell>;
 }

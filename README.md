@@ -12,7 +12,9 @@ Thêm hai biến vào `.env` của từng đơn vị rồi chạy các bước c
 | Tờ trình | `proposals` | `proposals` |
 | Tài liệu và Tờ trình | `documents,proposals` | `documents` hoặc `proposals` |
 
-Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản trị viên có thể bật **Cho phép duyệt tờ trình** cho từng tài khoản. Quản trị viên cũng có thể được chọn làm người duyệt. Người lập chọn người duyệt cấp 1 và có thể thêm cấp 2. Hai người duyệt phải khác nhau và khác người lập. Cấp 2 nhận hồ sơ và thông báo sau khi cấp 1 duyệt. Nếu bị trả lại hoặc thu hồi, lần gửi sau bắt đầu lại ở cấp 1. Nội dung mỗi lần gửi và lịch sử theo cấp được lưu. Quyền mở hồ sơ và tệp thuộc người lập và người được giao duyệt khi hồ sơ đã đến cấp của họ.
+Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản trị viên có thể bật **Cho phép duyệt tờ trình** cho từng tài khoản. Quản trị viên cũng có thể được chọn làm người duyệt. Người lập chọn từ 1 đến 8 cấp duyệt theo thứ tự. Các cấp phải là những người khác nhau và khác người lập. Người duyệt chỉ nhận hồ sơ khi đến lượt. Nếu bị trả lại hoặc thu hồi, lần gửi sau bắt đầu lại ở cấp 1. Nội dung mỗi lần gửi và lịch sử theo cấp được lưu.
+
+Người lập có thể thêm tối đa 30 người theo dõi, khác người lập và người duyệt. Họ xem hồ sơ cùng tệp đính kèm trong tab **Theo dõi** sau khi hồ sơ được gửi. Mỗi hồ sơ có tối đa 10 tệp. Tài liệu tối đa 20 MB mỗi tệp. Ảnh PNG, JPEG và WebP tối đa 10 MB mỗi tệp và có thể xem trực tiếp trong hồ sơ.
 
 Trong **Tờ trình → Quản lý mẫu**, quản trị viên có thể lưu tên mẫu, tiêu đề gợi ý và nội dung soạn sẵn. Khi lập tờ trình, chọn mẫu và bấm **Điền mẫu** trước khi nhập nội dung. Sửa hoặc ngưng dùng mẫu chỉ áp dụng cho lần tạo mới. Tờ trình đã lưu giữ tên mẫu và nội dung của mình.
 

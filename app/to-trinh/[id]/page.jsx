@@ -4,7 +4,8 @@ import { action, day, FileInput, Shell, size } from "../../ui";
 import { rows, viewer } from "../../../lib/current";
 import { id } from "../../../lib/manage.mjs";
 import { moduleEnabled } from "../../../lib/modules.mjs";
-import { currentReviewer, proposalEvents, proposalReviewers, proposalStatuses } from "../../../lib/proposals.mjs";
+import { proposalEvents, proposalReviewers, proposalStatuses, proposalWatcherOptions } from "../../../lib/proposals.mjs";
+import { previewImageTypes } from "../../../lib/upload-image.mjs";
 import { ProposalEditor } from "../editor";
 
 export const dynamic = "force-dynamic";
@@ -15,21 +16,25 @@ export default async function ProposalPage({params}) {
   if (!user || user.must_change_password) redirect("/");
   const proposalId = id(path.id);
   if (!proposalId) notFound();
-  const [item] = await rows(`SELECT p.*,author.display_name AS author,reviewer.display_name AS reviewer,second.display_name AS second_reviewer
-    FROM proposals p JOIN employees author ON author.id=p.author_id JOIN employees reviewer ON reviewer.id=p.reviewer_id
-    LEFT JOIN employees second ON second.id=p.second_reviewer_id
+  const [item] = await rows(`SELECT p.*,author.display_name AS author
+    FROM proposals p JOIN employees author ON author.id=p.author_id
     WHERE p.id=$1 AND can_view_proposal($2,p.id)`,[proposalId,user.id]);
   if (!item) notFound();
   const author = item.author_id === user.id;
   const editable = author && ["draft","returned"].includes(item.status);
-  const reviewing = item.status === "submitted" && currentReviewer(item) === user.id;
-  const [files,events,reviewers] = await Promise.all([
-    rows(`SELECT id,file_name,octet_length(file_content) AS bytes FROM proposal_attachments
+  const [files,events,route,following,reviewers,watchers] = await Promise.all([
+    rows(`SELECT id,file_name,media_type,octet_length(file_content) AS bytes FROM proposal_attachments
       WHERE proposal_id=$1 AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposalId,user.id]),
     rows(`SELECT h.*,e.display_name FROM proposal_events h JOIN employees e ON e.id=h.actor_id
       WHERE proposal_id=$1 AND can_view_proposal($2,proposal_id) ORDER BY h.id DESC`,[proposalId,user.id]),
-    editable ? proposalReviewers(user) : []
+    rows(`SELECT e.id,e.display_name,r.stage FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
+      WHERE r.proposal_id=$1 AND can_view_proposal($2,r.proposal_id) ORDER BY r.stage`,[proposalId,user.id]),
+    rows(`SELECT e.id,e.display_name FROM proposal_watchers w JOIN employees e ON e.id=w.employee_id
+      WHERE w.proposal_id=$1 AND can_view_proposal($2,w.proposal_id) ORDER BY e.display_name,e.id`,[proposalId,user.id]),
+    editable ? proposalReviewers(user) : [],
+    editable ? proposalWatcherOptions(user) : []
   ]);
+  const reviewing = item.status === "submitted" && route[item.review_stage-1]?.id === user.id;
   const reference = <input type="hidden" name="proposal" value={proposalId} />;
   return <Shell user={user} title="Chi tiết tờ trình" active="proposals">
     <p className="back-link"><Link href="/to-trinh">Về danh sách tờ trình</Link></p>
@@ -37,15 +42,17 @@ export default async function ProposalPage({params}) {
       <div>
         <section className="card admin-tools stack">
           <header className="admin-toolbar"><h2>{item.title}</h2><span className={`proposal-status status-${item.status}`}>{
-            item.status === "submitted" && item.second_reviewer_id ? `Chờ duyệt cấp ${item.review_stage}/2` : proposalStatuses[item.status]
+            item.status === "submitted" && route.length > 1 ? `Chờ duyệt cấp ${item.review_stage}/${route.length}` : proposalStatuses[item.status]
           }</span></header>
-          <div className="proposal-meta"><small>Người lập · {item.author}</small><small>{item.second_reviewer_id ? "Cấp 1" : "Người duyệt"} · {item.reviewer}</small>
-            {item.second_reviewer_id && <small>Cấp 2 · {item.second_reviewer}</small>}
+          <div className="proposal-meta"><small>Người lập · {item.author}</small>
+            {route.map(step => <small key={step.stage}>{route.length > 1 ? `Cấp ${step.stage}` : "Người duyệt"} · {step.display_name}</small>)}
             {item.template_name && <small>Mẫu · {item.template_name}</small>}
           </div>
+          {following.length > 0 && <small>Người theo dõi · {following.map(person=>person.display_name).join(", ")}</small>}
           <p className="proposal-copy">{item.body}</p>
           {editable && <details className="admin-action"><summary>Chỉnh sửa tờ trình</summary>
-            <div className="admin-action-body"><ProposalEditor reviewers={reviewers} proposal={item} /></div>
+            <div className="admin-action-body"><ProposalEditor reviewers={reviewers} watchers={watchers} proposal={item}
+              route={route} following={following.map(person=>person.id)} /></div>
           </details>}
           {editable && <form method="post" action={action("proposal-submit")}>
             {reference}<button className="primary">Gửi duyệt</button>
@@ -62,14 +69,19 @@ export default async function ProposalPage({params}) {
         </section>
         <section className="card admin-tools stack">
           <h2>Tệp đính kèm</h2>
-          {files.length ? <ul className="proposal-files">{files.map(file => <li key={file.id}>
-            <a href={`/api/proposals/${proposalId}/attachments/${file.id}`}>{file.file_name}</a><small>{size(file.bytes)}</small>
+          {files.length ? <ul className="proposal-files">{files.map(file => {
+            const url = `/api/proposals/${proposalId}/attachments/${file.id}`;
+            return <li key={file.id}>
+            {previewImageTypes.has(file.media_type) && <a href={url+"?preview=1"} target="_blank" rel="noopener" aria-label={"Xem ảnh " + file.file_name}>
+              <img className="proposal-thumbnail" src={url+"?preview=1"} alt="" loading="lazy" />
+            </a>}
+            <a href={url}>{file.file_name}</a><small>{size(file.bytes)}</small>
             {editable && <form method="post" action={action("proposal-remove-file")}>{reference}
               <input type="hidden" name="attachment" value={file.id} /><button className="compact" aria-label={"Gỡ " + file.file_name}>Gỡ</button></form>}
-          </li>)}</ul> : <p className="muted">Chưa có tệp đính kèm.</p>}
+          </li>})}</ul> : <p className="muted">Chưa có tệp đính kèm.</p>}
           {editable && files.length < 10 && <details className="admin-action"><summary>Thêm tệp</summary>
             <form method="post" action={action("proposal-attach")} encType="multipart/form-data" className="stack admin-action-body">
-              {reference}<FileInput /><button>Tải lên</button>
+              {reference}<FileInput allowImages /><button>Tải lên</button>
             </form>
           </details>}
         </section>
