@@ -7,7 +7,7 @@ import { latestSubmission } from "../../../lib/proposal-history.mjs";
 
 const pageSize = 20;
 
-export default async function Discussion({proposal,user,before,author}) {
+export default async function Discussion({proposal,user,before,author,readOnly}) {
   const cursor = id(before);
   const entries = await rows(`WITH latest AS (${latestSubmission})
     SELECT latest.id AS submission,c.* FROM proposals p LEFT JOIN latest ON true
@@ -24,7 +24,8 @@ export default async function Discussion({proposal,user,before,author}) {
   const path = "/to-trinh/" + proposal;
   return <section id="trao-doi" className="card admin-tools stack">
     <h2>Trao đổi</h2>
-    {submission && <form className="stack" method="post" action={action("proposal-comment")}>
+    {readOnly && <p className="muted">Đã đóng trao đổi.</p>}
+    {submission && !readOnly && <form className="stack" method="post" action={action("proposal-comment")}>
       <input type="hidden" name="proposal" value={proposal} />
       <input type="hidden" name="submission" value={submission} />
       <input type="hidden" name="request_id" value={randomUUID()} />

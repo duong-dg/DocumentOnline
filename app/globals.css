@@ -184,6 +184,7 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .proposal-status.status-approved { background: #e2f4e9; color: #12533c; }
 .proposal-status.status-returned { background: #fbe9ec; color: #8c2633; }
 .proposal-status.status-rejected { background: #8c2633; color: white; }
+.proposal-status.status-cancelled { background: #ece8ed; color: #4b414d; }
 .proposal-detail {
   display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr;
   gap: 16px; align-items: start;
@@ -267,6 +268,7 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .step-complete .review-step-number { background: #e2f4e9; color: #12533c; }
 .step-returned .review-step-number { background: #fbe9ec; color: #8c2633; }
 .step-rejected .review-step-number { background: #8c2633; color: white; }
+.step-cancelled .review-step-number { background: #ece8ed; color: #4b414d; }
 .review-step-main { display: grid; justify-items: start; gap: 1px; overflow-wrap: anywhere; }
 .review-step-main strong { font-size: .9375rem; }
 .review-step-status { font-size: .8125rem; color: var(--muted); }

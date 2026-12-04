@@ -4,7 +4,7 @@ import { action, day, FileInput, Options, Shell, size } from "../../ui";
 import { rows, viewer } from "../../../lib/current";
 import { id } from "../../../lib/manage.mjs";
 import { moduleEnabled } from "../../../lib/modules.mjs";
-import { proposalCode, proposalEvents, proposalReviewers, proposalStatuses, proposalWatcherOptions } from "../../../lib/proposals.mjs";
+import { canCancelProposal, proposalCode, proposalEvents, proposalReviewers, proposalStatuses, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { previewImageTypes } from "../../../lib/upload-image.mjs";
 import { ProposalEditor } from "../editor";
 import { ProposalFieldValues } from "../custom-fields";
@@ -24,7 +24,7 @@ function ReviewProgress({item,route,reviewing}) {
       {route.map(step=>{
         const active = item.status === "submitted" && step.stage === item.review_stage;
         const complete = item.status === "approved" || (item.status !== "draft" && step.stage < item.review_stage);
-        const stopped = step.stage === item.review_stage && ["returned","rejected"].includes(item.status);
+        const stopped = step.stage === item.review_stage && ["returned","rejected","cancelled"].includes(item.status);
         const state = active ? "current" : complete ? "complete" : stopped ? item.status : "waiting";
         const source = item.department_reviewer_id === step.id ? "Theo phòng ban" :
           item.review_conditions.some(rule=>rule.reviewer === step.id) ? "Theo điều kiện" : null;
@@ -34,7 +34,7 @@ function ReviewProgress({item,route,reviewing}) {
             <small>Cấp {step.stage}{source && ` · ${source}`}</small>
             <strong>{step.display_name}</strong>
             <span className="review-step-status">{active ? reviewing ? "Đến lượt bạn" : "Đang chờ duyệt" :
-              complete ? "Đã duyệt" : stopped ? item.status === "rejected" ? "Đã từ chối" : "Đã trả lại" :
+              complete ? "Đã duyệt" : item.status === "cancelled" ? "Dừng xử lý" : stopped ? item.status === "rejected" ? "Đã từ chối" : "Đã trả lại" :
               item.status === "rejected" ? "Dừng ở cấp trước" : "Chưa đến lượt"}</span>
           </div>
         </li>;
@@ -54,7 +54,7 @@ export default async function ProposalPage({params,searchParams}) {
   if (!user || user.must_change_password) redirect("/");
   const proposalId = id(path.id);
   if (!proposalId) notFound();
-  const [item] = await rows(`SELECT p.*,p.review_due_at<now() AS overdue,${reminderAvailable} AS can_remind,author.display_name AS author
+  const [item] = await rows(`SELECT p.*,p.updated_at::text AS version,p.review_due_at<now() AS overdue,${reminderAvailable} AS can_remind,author.display_name AS author
     FROM proposals p JOIN employees author ON author.id=p.author_id
     WHERE p.id=$1 AND can_view_proposal($2,p.id)`,[proposalId,user.id]);
   if (!item) notFound();
@@ -73,7 +73,7 @@ export default async function ProposalPage({params,searchParams}) {
     editable ? proposalWatcherOptions(user) : []
   ]);
   const reviewing = item.status === "submitted" && route[item.review_stage-1]?.id === user.id;
-  const rejection = item.status === "rejected" ? events.find(event=>event.event === "rejected") : null;
+  const closed = ["rejected","cancelled"].includes(item.status) ? events.find(event=>event.event === item.status) : null;
   const assigned = new Set([item.author_id,...route.map(person=>person.id),...following.map(person=>person.id)]);
   const fixedStage = item.review_route_locked || (item.review_stage === 1 && item.department_reviewer_id !== null);
   const delegates = reviewing && !fixedStage ? (await proposalReviewers(user)).filter(person=>!assigned.has(person.id)) : [];
@@ -107,10 +107,10 @@ export default async function ProposalPage({params,searchParams}) {
       <ReviewProgress item={item} route={route} reviewing={reviewing} />
       <div className="proposal-content">
         <section className="card admin-tools stack proposal-document">
-          {rejection && <section className="proposal-rejection">
-            <h2>Lý do từ chối</h2>
-            <small>{rejection.display_name} · {day(rejection.occurred_at)}</small>
-            <p className="proposal-copy">{rejection.note}</p>
+          {closed && <section className="proposal-rejection">
+            <h2>{item.status === "cancelled" ? "Lý do hủy" : "Lý do từ chối"}</h2>
+            <small>{closed.display_name} · {day(closed.occurred_at)}</small>
+            <p className="proposal-copy">{closed.note}</p>
           </section>}
           <h2>Nội dung tờ trình</h2>
           <p className="proposal-copy">{item.body}</p>
@@ -139,6 +139,16 @@ export default async function ProposalPage({params,searchParams}) {
               <input type="hidden" name="stage" value={item.review_stage} />
               <button>Thu hồi về bản nháp</button>
             </form>
+          </div>}
+          {canCancelProposal(item,user) && <div className="actions">
+            <AdminDialog label="Hủy tờ trình" context={item.title}>
+              <form method="post" action={action("proposal-cancel")} className="stack">
+                {reference}<input type="hidden" name="version" value={item.version} />
+                <p>Hồ sơ sẽ được đóng và lưu trong lịch sử.</p>
+                <label>Lý do hủy<textarea name="note" rows={4} required maxLength={2000} /></label>
+                <button className="danger">Xác nhận hủy</button>
+              </form>
+            </AdminDialog>
           </div>}
           {reviewing && <section id="xu-ly" className="stack proposal-decision" aria-labelledby="decision-title">
             <h2 id="decision-title">Xử lý tờ trình</h2>
@@ -169,7 +179,8 @@ export default async function ProposalPage({params,searchParams}) {
             </form>
           </details>}
         </section>
-        {item.status !== "draft" && <Discussion proposal={proposalId} user={user} before={filters.comment_before} author={author} />}
+        {item.status !== "draft" && <Discussion proposal={proposalId} user={user} before={filters.comment_before}
+          author={author} readOnly={item.status === "cancelled"} />}
         <section className="card admin-tools stack">
           <h2>Tệp đính kèm</h2>
           {files.length ? <ul className="proposal-files">{files.map(file => {

@@ -674,4 +674,66 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const priorPriority = await html(highPath,author);
   assert.match(priorPriority,/proposal-priority priority-normal/);
   assert.match(priorPriority,/proposal-priority priority-high/);
+
+  const versionAt = async path => {
+    const version = (await html(path,author)).match(/name="version" value="([^"]+)"/)?.[1];
+    assert.ok(version);
+    return version;
+  };
+  const cancelledDraft = new FormData();
+  for (const [key,value] of Object.entries({title:"Nháp riêng đã hủy",body:"Nội dung riêng tư",reviewer,watcher:watcherId})) {
+    cancelledDraft.set(key,value);
+  }
+  cancelledDraft.set("file",new Blob([bytes]),"nhap-rieng.pdf");
+  const prepared = await post("proposal-create",cancelledDraft,author);
+  await expect(prepared,303);
+  const privatePath = new URL(prepared.headers.get("location")).pathname;
+  const privateId = privatePath.split("/").at(-1);
+  const draftAttachment = (await html(privatePath,author)).match(/href="(\/api\/proposals\/\d+\/attachments\/\d+)"/)?.[1];
+  assert.ok(draftAttachment);
+  const draftCancellation = {proposal:privateId,version:await versionAt(privatePath),note:"Dừng chuẩn bị hồ sơ"};
+  await expect(await post("proposal-cancel",draftCancellation,author),303);
+  assert.match(await html(privatePath,author),/Dừng chuẩn bị hồ sơ/);
+  for (const cookie of [admin,outsider]) {
+    await expect(await request(privatePath,{cookie}),404);
+    await expect(await request(draftAttachment,{cookie}),404);
+    assert.doesNotMatch(await html("/to-trinh/bao-cao?status=cancelled",cookie),/Nháp riêng đã hủy/);
+  }
+  await expect(await post("proposal-submit",{proposal:privateId},author),400);
+
+  const preparing = await post("proposal-create",{title:"Quy trình dừng ở cấp hai",body:"Hủy hồ sơ đang duyệt",reviewer,
+    second_reviewer:secondId,reviewer_next:thirdId,watcher:watcherId},author);
+  await expect(preparing,303);
+  const cancelPath = new URL(preparing.headers.get("location")).pathname;
+  const cancelledId = cancelPath.split("/").at(-1);
+  await expect(await post("proposal-submit",{proposal:cancelledId},author),303);
+  const stale = {proposal:cancelledId,version:await versionAt(cancelPath),note:"Nhu cầu mua sắm đã thay đổi"};
+  await expect(await post("proposal-cancel",stale,admin),400);
+  await expect(await post("proposal-approve",{proposal:cancelledId,revision:"1"},admin),303);
+  await expect(await post("proposal-cancel",stale,author),400);
+  const fresh = {...stale,version:await versionAt(cancelPath)};
+  await expect(await post("proposal-cancel",{...fresh,note:" "},author),400);
+  await expect(await post("proposal-cancel",fresh,author),303);
+  await expect(await post("proposal-cancel",fresh,author),400);
+  await expect(await post("proposal-approve",{proposal:cancelledId,revision:"1"},second),400);
+  await expect(await request(cancelPath,{cookie:third}),404);
+  const sharedCancelled = await html(cancelPath,outsider);
+  assert.match(sharedCancelled,/Nhu cầu mua sắm đã thay đổi/);
+  assert.doesNotMatch(sharedCancelled,/action="\/api\/action\/proposal-comment"/);
+  assert.match(await html(cancelPath+"/in",second),/Nhu cầu mua sắm đã thay đổi/);
+  for (const cookie of [admin,second,outsider]) {
+    assert.match(await html("/?view=notifications",cookie),/<strong>Tờ trình đã được hủy<\/strong>/);
+  }
+  assert.doesNotMatch(await html("/?view=notifications",third),/<strong>Tờ trình đã được hủy<\/strong>/);
+  assert.doesNotMatch(await html("/to-trinh?tab=duyet",second),/Quy trình dừng ở cấp hai/);
+  assert.match(await html("/to-trinh/bao-cao?status=cancelled",author),/Quy trình dừng ở cấp hai/);
+  const cancelledExport = await request("/api/proposals/report?status=cancelled",{cookie:author});
+  assert.equal(cancelledExport.status,200);
+  const cancelledWorkbook = new ExcelJS.Workbook();
+  await cancelledWorkbook.xlsx.load(await cancelledExport.arrayBuffer());
+  assert.equal(cancelledWorkbook.worksheets[0].getCell("F2").value,"Đã hủy");
+  const urgentId = urgentPath.split("/").at(-1);
+  await expect(await post("proposal-return",{proposal:urgentId,revision:"1",note:"Cần bổ sung"},admin),303);
+  await expect(await post("proposal-cancel",{proposal:urgentId,version:await versionAt(urgentPath),note:"Đã thay kế hoạch"},author),303);
+  assert.match(await html(urgentPath,admin),/Đã thay kế hoạch/);
 });
