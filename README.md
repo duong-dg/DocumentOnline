@@ -10,9 +10,9 @@ Thêm hai biến vào `.env` của từng đơn vị rồi chạy các bước c
 | --- | --- | --- |
 | Tài liệu | `documents` | `documents` |
 | Tờ trình | `proposals` | `proposals` |
-| Tài liệu và Tờ trình | `documents,proposals` | `documents` hoặc `proposals` |
+| Tài liệu và Tờ trình | `documents,proposals` | `portal`, `documents` hoặc `proposals` |
 
-Khi bật cả hai, mỗi phân hệ có menu và thanh điều hướng điện thoại riêng. Dùng **Sang Thư viện** hoặc **Sang Tờ trình** trong menu để đổi phân hệ. Hai bên dùng cùng tài khoản và hộp thông báo trên một tên miền.
+Khi bật cả hai, mở **Trang tổng** từ menu để chọn phân hệ. Đặt `DEFAULT_MODULE=portal` để mở trang này ngay sau khi đăng nhập. Mỗi phân hệ có menu riêng và nút **Về Trang tổng**. Khi chỉ bật một phân hệ, đăng nhập xong sẽ mở thẳng phân hệ đó. Hai bên dùng cùng tài khoản và hộp thông báo trên một tên miền.
 
 Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản trị viên có thể bật **Cho phép duyệt tờ trình** cho từng tài khoản. Quản trị viên cũng có thể được chọn làm người duyệt. Người lập chọn từ 1 đến 8 cấp duyệt theo thứ tự. Các cấp phải là những người khác nhau và khác người lập. Người duyệt chỉ nhận hồ sơ khi đến lượt. Nếu bị trả lại hoặc thu hồi, lần gửi sau bắt đầu lại ở cấp 1. Nội dung mỗi lần gửi và lịch sử theo cấp được lưu.
 

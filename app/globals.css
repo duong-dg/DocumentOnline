@@ -408,10 +408,34 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .navigation-workspace {
   padding: 6px 10px; color: var(--muted); font-size: .875rem; font-weight: 700;
 }
-.navigation-link.navigation-switch {
+.navigation-link.navigation-portal {
   margin-top: 8px; border: 1px solid var(--line); background: #fffaf2; color: var(--accent-dark); font-weight: 650;
 }
-.navigation-link.navigation-switch:hover { background: #f9eedb; }
+.navigation-link.navigation-portal:hover { background: #f9eedb; }
+.module-portal { max-width: 1040px; }
+.module-portal-banner {
+  padding: clamp(20px, 4vw, 40px); border-radius: 16px;
+  background: linear-gradient(115deg, #530d15, #7a121d 68%, #8b2029); color: white; border-bottom: 4px solid #de9314;
+}
+.module-portal-banner h2 { font-size: clamp(1.55rem, 4vw, 2.25rem); letter-spacing: -.025em; }
+.module-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 16px;
+  list-style: none; padding: 0; margin: 18px 0 0;
+}
+.module-grid li { display: flex; min-width: 0; }
+.module-card {
+  display: grid; grid-template-rows: auto auto 1fr; gap: 10px; width: 100%;
+  padding: clamp(18px, 3vw, 28px); border: 1px solid var(--line); border-radius: 14px; background: white;
+  color: var(--ink); text-decoration: none; box-shadow: 0 5px 18px #5b0e1608;
+}
+.module-card:hover { border-color: #ce992f; background: #fffaf2; }
+.module-card h3 { font-size: 1.2rem; margin: 0; }
+.module-card p { color: var(--muted); }
+.module-card-icon {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: #f9eedb; color: var(--accent-dark);
+}
+.module-card-proposals .module-card-icon { background: #fbe9ec; }
+.module-card-icon svg { width: 27px; height: 27px; }
 .profile-link { display: flex; align-items: center; gap: 7px; padding: 6px; min-width: 0; border-radius: 8px; color: var(--accent); text-decoration: none; }
 .profile-link:hover { background: #fbf1e2; }
 .top-account .profile-link { flex-direction: row-reverse; padding: 5px 7px 5px 10px; border: 1px solid var(--line); }

@@ -19,7 +19,8 @@ const expect = async (response, status) => assert.equal(response.status,status,a
 async function login(username) {
   const response = await post("login",{username,password});
   await expect(response,303);
-  return {cookie:response.headers.get("set-cookie").split(";")[0],location:new URL(response.headers.get("location")).pathname};
+  const target = new URL(response.headers.get("location"));
+  return {cookie:response.headers.get("set-cookie").split(";")[0],location:target.pathname+target.search};
 }
 
 test("Tắt Tài liệu: truy cập thẳng, API và điều hướng", {skip:!process.env.TEST_PROPOSALS_ONLY}, async () => {
@@ -33,6 +34,10 @@ test("Tắt Tài liệu: truy cập thẳng, API và điều hướng", {skip:!p
   assert.match(home,/Tạo tờ trình/);
   assert.doesNotMatch(home,/href="\/\?view=upload"/);
   assert.doesNotMatch(home,/Sang Thư viện/);
+  assert.doesNotMatch(home,/Về Trang tổng/);
+  const portal = await request("/?view=modules",{cookie});
+  await expect(portal,307);
+  assert.equal(new URL(portal.headers.get("location")).pathname,"/to-trinh");
 });
 
 test("Tách điều hướng giữa Thư viện và Tờ trình", {skip:process.env.TEST_PROPOSALS_ONLY === "1"}, async () => {
@@ -54,6 +59,22 @@ test("Tách điều hướng giữa Thư viện và Tờ trình", {skip:process.
   await expect(response,303);
   const redirected = new URL(response.headers.get("location"));
   assert.match(await html(redirected.pathname+redirected.search,cookie),/Điều hướng Thư viện/);
+});
+
+test("Trang tổng mở các phân hệ và giữ ngữ cảnh khi vào Tài khoản", {skip:process.env.TEST_PROPOSALS_ONLY === "1"}, async () => {
+  const {cookie,location} = await login("admin");
+  if (process.env.TEST_PORTAL_DEFAULT === "1") {
+    assert.equal(location,"/?view=modules");
+    assert.match(await html("/",cookie),/Chọn phân hệ/);
+    assert.match(await html("/?module=documents",cookie),/Điều hướng Thư viện/);
+  }
+  assert.doesNotMatch(await html("/?view=modules"),/class="module-grid"/);
+  const portal = await html("/?view=modules",cookie);
+  assert.match(portal,/Điều hướng Trang tổng/);
+  assert.match(portal,/class="module-card module-card-documents"/);
+  assert.match(portal,/class="module-card module-card-proposals" href="\/to-trinh"/);
+  assert.match(await html("/?view=account&module=portal",cookie),/Điều hướng Trang tổng/);
+  assert.match(await html("/to-trinh",cookie),/Về Trang tổng/);
 });
 
 test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và duyệt", {timeout:45000}, async () => {

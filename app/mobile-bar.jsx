@@ -10,7 +10,7 @@ const items = [
 const upload = { key:"upload", label:"Tải lên", url:"/?view=upload", path:"M4 15v5h16v-5 M12 16V4m-4 4 4-4 4 4" };
 const proposals = { key:"proposals", label:"Tờ trình", url:"/to-trinh", path:"M5 3h10l4 4v14H5z M8 13l3 3 5-6" };
 
-export default function MobileBar({active,initialCount,showUpload,libraryUrl,showProposals,notificationsUrl,accountUrl}) {
+export default function MobileBar({active,initialCount,showUpload,libraryUrl,showProposals,portalUrl,notificationsUrl,accountUrl}) {
   const [count,setCount] = useState(initialCount);
   useEffect(() => setCount(initialCount),[initialCount]);
   useEffect(() => {
@@ -34,6 +34,7 @@ export default function MobileBar({active,initialCount,showUpload,libraryUrl,sho
   },[]);
   return <nav aria-label="Điều hướng điện thoại" className="mobile-bar">
     {[
+      ...(portalUrl ? [{key:"modules",label:"Trang tổng",url:portalUrl,path:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"}] : []),
       ...(libraryUrl ? [{key:"library",label:"Thư viện",url:libraryUrl,path:"M4 3h16v18H4z M8 7h8m-8 4h8m-8 4h5"}] : []),
       ...(showUpload ? [upload] : []),
       ...(showProposals ? [proposals] : []),

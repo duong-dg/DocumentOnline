@@ -10,7 +10,8 @@ import { canUpload, rows, viewer } from "../lib/current";
 import { id } from "../lib/manage.mjs";
 import { folderPaths, libraryFolders, uploadFolders } from "../lib/folders.mjs";
 import FolderStrip from "./folder-strip";
-import { documentsPath, documentViews, homePath, moduleEnabled, workspaceModule } from "../lib/modules.mjs";
+import ModulePortal from "./module-portal";
+import { documentsPath, documentViews, hasModulePortal, homePath, moduleEnabled, portalPath, workspaceModule } from "../lib/modules.mjs";
 import { searchQuery, searchText } from "../lib/search.mjs";
 
 export const dynamic = "force-dynamic";
@@ -33,9 +34,18 @@ export default async function Page({ searchParams }) {
       <label>Nhập lại mật khẩu<input name="repeat" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
       <button className="primary">Lưu mật khẩu</button>
     </form></Shell>;
+  const landing = homePath();
+  const moduleEntry = !view && !parameters.folder && !parameters.q && parameters.module !== "documents";
+  if (view === "modules" || (moduleEntry && landing === portalPath)) {
+    if (!hasModulePortal()) redirect(landing);
+    return <Shell user={user} title="Trang tổng" active="modules" workspace="portal"><ModulePortal /></Shell>;
+  }
   const workspace = workspaceModule(parameters.module);
   if (view === "notifications") return <Shell user={user} title="Thông báo" active={view} workspace={workspace}><Notifications user={user} parameters={parameters} workspace={workspace} /></Shell>;
-  if (view === "tasks") return <Shell user={user} title="Menu" active={view} workspace={workspace}><Tasks user={user} workspace={workspace} /></Shell>;
+  if (view === "tasks") {
+    if (workspace === "portal") redirect(portalPath);
+    return <Shell user={user} title="Menu" active={view} workspace={workspace}><Tasks user={user} workspace={workspace} /></Shell>;
+  }
   if (view === "account") return <Shell user={user} title="Tài khoản" active={view} workspace={workspace}><Account user={user} parameters={parameters} workspace={workspace} /></Shell>;
   if (documentViews.has(view) && !moduleEnabled("documents")) notFound();
   if ((user.role === "admin" && Object.hasOwn(adminPages, view)) || (view === "folders" && canUpload(user))) {
@@ -56,7 +66,7 @@ export default async function Page({ searchParams }) {
         </div>
       </form></section></Shell>;
   }
-  if (!moduleEnabled("documents") || (!view && !parameters.folder && !parameters.q && homePath() === "/to-trinh" && parameters.module !== "documents")) {
+  if (!moduleEnabled("documents") || (moduleEntry && landing === "/to-trinh")) {
     redirect("/to-trinh");
   }
   const search = searchQuery(parameters.q);
@@ -77,7 +87,7 @@ export default async function Page({ searchParams }) {
     {folders.length > 0 && <FolderStrip folders={folders} active={folder} search={search} />}
     <section className="card library" aria-label="Danh sách tài liệu"><div className="library-tools">
       <form method="get" action="/" className="filters">
-        {homePath() === "/to-trinh" && <input type="hidden" name="module" value="documents" />}
+        {documentsPath() !== "/" && <input type="hidden" name="module" value="documents" />}
         <select name="folder" aria-label="Lọc theo thư mục" defaultValue={folder || ""}>
           <option value="">Tất cả thư mục</option>
           {folders.map(entry => <option key={entry.id} value={entry.id}>{entry.path}</option>)}

@@ -5,7 +5,7 @@ import MobileNavigation from "./mobile-navigation";
 import { Navigation } from "./navigation";
 import { unreadNotices } from "../lib/document-notices.mjs";
 import { canUpload } from "../lib/current";
-import { documentsPath, moduleView, workspaceModule } from "../lib/modules.mjs";
+import { documentsPath, moduleView, portalPath, workspaceModule } from "../lib/modules.mjs";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 export const roleLabel = role => roles[role] || role;
@@ -37,7 +37,8 @@ export async function Shell({ user, title, active="library", workspace="document
   const unread = await unreadNotices(user.id);
   const selected = workspaceModule(workspace);
   const proposals = selected === "proposals";
-  const moduleHome = proposals ? "/to-trinh" : documentsPath();
+  const portal = selected === "portal";
+  const moduleHome = portal ? portalPath : proposals ? "/to-trinh" : documentsPath();
   const notificationsUrl = moduleView("notifications",selected);
   const accountUrl = moduleView("account",selected);
   const navigation = <Navigation role={user.role} active={active} unread={unread.count} workspace={selected} />;
@@ -51,7 +52,8 @@ export async function Shell({ user, title, active="library", workspace="document
     </header><main><h1 className="mobile-page-title">{title}</h1>{cta && <div className="workspace-actions">{cta}</div>}{children}</main></div>
     <MobileBar active={proposals && (active === "proposals" || active.startsWith("proposal-")) ? "proposals" : active}
       initialCount={unread.count} notificationsUrl={notificationsUrl} accountUrl={accountUrl}
-      libraryUrl={proposals ? undefined : moduleHome} showUpload={!proposals && canUpload(user)} showProposals={proposals} />
+      libraryUrl={selected === "documents" ? moduleHome : undefined} showUpload={selected === "documents" && canUpload(user)}
+      showProposals={proposals} portalUrl={portal ? portalPath : undefined} />
   </div>;
 }
 
