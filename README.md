@@ -16,6 +16,8 @@ Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản tr�
 
 Người lập có thể thêm tối đa 30 người theo dõi, khác người lập và người duyệt. Họ xem hồ sơ cùng tệp đính kèm trong tab **Theo dõi** sau khi hồ sơ được gửi. Mỗi hồ sơ có tối đa 10 tệp. Tài liệu tối đa 20 MB mỗi tệp. Ảnh PNG, JPEG và WebP tối đa 10 MB mỗi tệp và có thể xem trực tiếp trong hồ sơ.
 
+Tìm tờ trình theo mã như `TT-000123` hoặc tiêu đề có dấu hay không dấu. Dùng bộ lọc trạng thái và tab **Đã xử lý** để tra lại hồ sơ đã duyệt hoặc trả lại. Nút **In / PDF** trong chi tiết mở bản in có nội dung, luồng duyệt, lịch sử và danh sách tệp đính kèm. Bản in vẫn yêu cầu quyền xem hồ sơ.
+
 Trong **Tờ trình → Quản lý mẫu**, quản trị viên có thể lưu tên mẫu, tiêu đề gợi ý và nội dung soạn sẵn. Khi lập tờ trình, chọn mẫu và bấm **Điền mẫu** trước khi nhập nội dung. Sửa hoặc ngưng dùng mẫu chỉ áp dụng cho lần tạo mới. Tờ trình đã lưu giữ tên mẫu và nội dung của mình.
 
 ## Chức năng và phạm vi quyền

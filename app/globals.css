@@ -162,6 +162,8 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .admin-tools { padding: clamp(16px, 3vw, 24px); margin-bottom: 18px; }
 .admin-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
 .proposal-list > header, .proposal-pagination { padding: 16px 18px; }
+.proposal-filters { padding: 0 18px 14px; }
+.proposal-detail-tools { margin-bottom: 14px; }
 .proposal-list ul, .proposal-files, .proposal-history { list-style: none; margin: 0; padding: 0; }
 .proposal-list li, .proposal-files li { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); }
 .proposal-list li { justify-content: space-between; }
@@ -181,10 +183,28 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .proposal-history li { border-top: 1px solid var(--line); padding-block: 10px; }
 .proposal-history { margin-top: 12px; }
 .proposal-history details { margin-top: 5px; }
+.proposal-print { width: min(100%, 860px); padding: 16px; margin: 0 auto; }
+.proposal-print-controls { margin-bottom: 12px; justify-content: space-between; }
+.proposal-print-sheet { padding: clamp(16px, 4vw, 42px); border: 1px solid var(--line); border-radius: 12px; background: white; overflow-wrap: anywhere; }
+.proposal-print-sheet header { border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+.proposal-print-sheet h1 { margin-block: 10px; }
+.proposal-print-brand { color: var(--accent-dark); font-weight: 700; }
+.proposal-print-sheet section { margin-top: 20px; }
+.proposal-print-sheet h2 { margin-bottom: 8px; }
+.proposal-print-sheet :is(ul,ol) { margin: 0; padding-inline-start: 24px; }
+.proposal-print-sheet li + li { margin-top: 6px; }
+@media print {
+  body:has(.proposal-print) { background: white; }
+  .proposal-print { width: auto; padding: 0; color: black; }
+  .proposal-print-controls { display: none; }
+  .proposal-print-sheet { border: 0; border-radius: 0; padding: 0; }
+  .proposal-print-sheet h2 { break-after: avoid; }
+  .proposal-print-sheet p { orphans: 3; widows: 3; }
+}
 .stack textarea { width: 100%; border: 1px solid #d2c0b9; border-radius: 8px; padding: 9px 12px; font: inherit; resize: vertical; }
 @media (max-width: 760px) {
   .proposal-detail { grid-template-columns: minmax(0,1fr); gap: 0; }
-  .proposal-list > header, .proposal-list li, .proposal-pagination { padding-inline: 12px; }
+  .proposal-list > header, .proposal-list li, .proposal-pagination, .proposal-filters { padding-inline: 12px; }
 }
 .admin-table > .admin-toolbar { padding: 16px 18px; }
 .admin-table td { overflow-wrap: anywhere; }

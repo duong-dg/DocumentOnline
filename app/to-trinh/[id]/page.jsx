@@ -4,7 +4,7 @@ import { action, day, FileInput, Shell, size } from "../../ui";
 import { rows, viewer } from "../../../lib/current";
 import { id } from "../../../lib/manage.mjs";
 import { moduleEnabled } from "../../../lib/modules.mjs";
-import { proposalEvents, proposalReviewers, proposalStatuses, proposalWatcherOptions } from "../../../lib/proposals.mjs";
+import { proposalCode, proposalEvents, proposalReviewers, proposalStatuses, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { previewImageTypes } from "../../../lib/upload-image.mjs";
 import { ProposalEditor } from "../editor";
 
@@ -37,14 +37,17 @@ export default async function ProposalPage({params}) {
   const reviewing = item.status === "submitted" && route[item.review_stage-1]?.id === user.id;
   const reference = <input type="hidden" name="proposal" value={proposalId} />;
   return <Shell user={user} title="Chi tiết tờ trình" active="proposals">
-    <p className="back-link"><Link href="/to-trinh">Về danh sách tờ trình</Link></p>
+    <div className="admin-toolbar proposal-detail-tools">
+      <Link href="/to-trinh">Về danh sách tờ trình</Link>
+      <Link className="button compact" href={`/to-trinh/${proposalId}/in`} target="_blank" rel="noopener" prefetch={false}>In / PDF</Link>
+    </div>
     <div className="proposal-detail">
       <div>
         <section className="card admin-tools stack">
           <header className="admin-toolbar"><h2>{item.title}</h2><span className={`proposal-status status-${item.status}`}>{
             item.status === "submitted" && route.length > 1 ? `Chờ duyệt cấp ${item.review_stage}/${route.length}` : proposalStatuses[item.status]
           }</span></header>
-          <div className="proposal-meta"><small>Người lập · {item.author}</small>
+          <div className="proposal-meta"><small>{proposalCode(proposalId)}</small><small>Người lập · {item.author}</small>
             {route.map(step => <small key={step.stage}>{route.length > 1 ? `Cấp ${step.stage}` : "Người duyệt"} · {step.display_name}</small>)}
             {item.template_name && <small>Mẫu · {item.template_name}</small>}
           </div>

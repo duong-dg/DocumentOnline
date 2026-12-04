@@ -66,6 +66,9 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const path = new URL(created.headers.get("location")).pathname;
   const proposal = path.split("/").at(-1);
   const own = await html(path,author);
+  const code = "TT-" + proposal.padStart(6,"0");
+  assert.match(own,new RegExp(code));
+  await expect(await request(path+"/in",{cookie:admin}),404);
   assert.match(own,/Mẫu mua vật tư/);
   await expect(await post("proposal-template-save",{...templateValues,template,name:"Tên mới",body:"Nội dung mẫu mới",active:"0"},admin),303);
   assert.match(await html("/to-trinh/mau",admin),/Đã ngưng dùng/);
@@ -169,4 +172,18 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.match(result,/Duyệt cấp 2/);
   assert.match(result,/Duyệt cấp 3/);
   assert.match(result,/Kiểm tra dự toán/);
+  const nextCode = "TT-" + item.padStart(6,"0");
+  const filter = (values,cookie) => html("/to-trinh?"+new URLSearchParams(values),cookie);
+  assert.match(await filter({q:nextCode.toLowerCase(),status:"approved"},author),/Tờ trình ba cấp/);
+  assert.doesNotMatch(await filter({q:nextCode,status:"draft"},author),/Tờ trình ba cấp/);
+  assert.match(await filter({q:"to trinh ba cap",status:"approved"},author),/Tờ trình ba cấp/);
+  assert.match(await filter({tab:"da-xu-ly",q:nextCode},second),/Tờ trình ba cấp/);
+  assert.doesNotMatch(await filter({tab:"da-xu-ly",q:nextCode},outsider),/Tờ trình ba cấp/);
+  const printed = await html(nextPath+"/in",outsider);
+  assert.match(printed,new RegExp(nextCode));
+  assert.match(printed,/In hoặc lưu PDF/);
+  assert.match(printed,/Duyệt cấp 3/);
+  assert.match(printed,/minh-hoa\.png/);
+  assert.doesNotMatch(printed,/href="\/api\/proposals\//);
+  await expect(await request(path+"/in",{cookie:outsider}),404);
 });

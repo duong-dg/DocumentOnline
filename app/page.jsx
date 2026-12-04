@@ -11,13 +11,12 @@ import { id } from "../lib/manage.mjs";
 import { folderPaths, libraryFolders, uploadFolders } from "../lib/folders.mjs";
 import FolderStrip from "./folder-strip";
 import { documentsPath, documentViews, homePath, moduleEnabled } from "../lib/modules.mjs";
+import { searchQuery, searchText } from "../lib/search.mjs";
 
 export const dynamic = "force-dynamic";
 const titles = { upload:"Tải tài liệu lên", people:"Nhân viên", departments:"Phòng ban", groups:"Nhóm quyền", folders:"Thư mục",
   access:"Phân quyền tài liệu", trash:"Thùng rác", audit:"Nhật ký hoạt động", branding:"Cài đặt thương hiệu", smtp:"Email SMTP" };
 const scalar = value => typeof value === "string" ? value : "";
-// Unicode decomposition splits Vietnamese accents from their letters. Đ and đ need explicit replacements.
-const searchText = expression => `lower(translate(normalize(${expression}, NFD), 'Đđ\u0300\u0301\u0303\u0309\u0323\u0302\u0306\u031b', 'Dd'))`;
 
 export default async function Page({ searchParams }) {
   const [user, parameters] = await Promise.all([viewer(), searchParams]);
@@ -59,7 +58,7 @@ export default async function Page({ searchParams }) {
   if (!moduleEnabled("documents") || (!view && !parameters.folder && !parameters.q && homePath() === "/to-trinh" && parameters.module !== "documents")) {
     redirect("/to-trinh");
   }
-  const search = scalar(parameters.q).trim().slice(0, 200);
+  const search = searchQuery(parameters.q);
   const folder = id(scalar(parameters.folder));
   const [documents, folders] = await Promise.all([
     rows(`${folderPaths}, term AS (SELECT ${searchText("$3::text")} AS needle)
