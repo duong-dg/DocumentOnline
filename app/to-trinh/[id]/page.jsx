@@ -76,7 +76,7 @@ export default async function ProposalPage({params,searchParams}) {
   const delegates = reviewing && !fixedStage ? (await proposalReviewers(user)).filter(person=>!assigned.has(person.id)) : [];
   const departmentLead = item.department_reviewer_id ? {id:item.department_reviewer_id,name:route[0]?.display_name} : undefined;
   const reference = <input type="hidden" name="proposal" value={proposalId} />;
-  return <Shell user={user} title="Chi tiết tờ trình" active="proposals">
+  return <Shell user={user} title="Chi tiết tờ trình" active="proposals" workspace="proposals">
     <div className="admin-toolbar proposal-detail-tools">
       <Link href="/to-trinh">Về danh sách tờ trình</Link>
       <div className="actions">

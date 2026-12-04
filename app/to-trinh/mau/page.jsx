@@ -40,7 +40,7 @@ export default async function ProposalTemplatesPage({searchParams}) {
   if (!user || user.must_change_password) redirect("/");
   if (user.role !== "admin") notFound();
   const [templates,reviewers,watchers] = await Promise.all([proposalTemplates(true),proposalReviewers(),proposalWatcherOptions()]);
-  return <Shell user={user} title="Mẫu tờ trình" active="proposals">
+  return <Shell user={user} title="Mẫu tờ trình" active="proposal-templates" workspace="proposals">
     <p className="back-link"><Link href="/to-trinh">Về danh sách tờ trình</Link></p>
     {params.saved === "1" && <p className="message success" role="status">Đã lưu mẫu.</p>}
     <section className="card proposal-list">

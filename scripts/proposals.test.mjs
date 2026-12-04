@@ -32,6 +32,28 @@ test("Tắt Tài liệu: truy cập thẳng, API và điều hướng", {skip:!p
   const home = await html("/to-trinh",cookie);
   assert.match(home,/Tạo tờ trình/);
   assert.doesNotMatch(home,/href="\/\?view=upload"/);
+  assert.doesNotMatch(home,/Sang Thư viện/);
+});
+
+test("Tách điều hướng giữa Thư viện và Tờ trình", {skip:process.env.TEST_PROPOSALS_ONLY === "1"}, async () => {
+  const {cookie} = await login("admin");
+  const proposals = await html("/to-trinh/bao-cao",cookie);
+  assert.match(proposals,/Điều hướng Tờ trình/);
+  assert.match(proposals,/<a(?=[^>]*href="\/to-trinh\/bao-cao")(?=[^>]*aria-current="page")[^>]*>/);
+  assert.match(proposals,/Sang Thư viện/);
+  assert.doesNotMatch(proposals,/href="\/\?view=(upload|folders|access)(?:&amp;|")/);
+  const library = await html("/?module=documents",cookie);
+  assert.match(library,/Điều hướng Thư viện/);
+  assert.match(library,/Sang Tờ trình/);
+  assert.doesNotMatch(library,/href="\/to-trinh\/(tao|bao-cao|mau)"/);
+  for (const view of ["account","notifications"]) {
+    const page = await html("/?view="+view+"&module=documents",cookie);
+    assert.match(page,/Điều hướng Thư viện/);
+  }
+  const response = await post("notification-read-all",{module:"documents"},cookie);
+  await expect(response,303);
+  const redirected = new URL(response.headers.get("location"));
+  assert.match(await html(redirected.pathname+redirected.search,cookie),/Điều hướng Thư viện/);
 });
 
 test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và duyệt", {timeout:45000}, async () => {

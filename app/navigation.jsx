@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { documentsPath, moduleEnabled } from "../lib/modules.mjs";
+import { documentsPath, moduleEnabled, moduleView } from "../lib/modules.mjs";
 
 const paths = {
   library:"M5 4h14v16H5z M9 8h6m-6 4h6m-6 4h4",
@@ -14,9 +14,18 @@ const paths = {
   groups:"M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm6-6a3 3 0 0 1 0 6M3 20v-2a6 5 0 0 1 12 0v2m2-6a5 4 0 0 1 4 4v2",
   audit:"M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h8",
   branding:"M12 3l9 9-9 9-9-9z M12 8l4 4-4 4-4-4z",
-  smtp:"M3 5h18v14H3z M3 7l9 6 9-6"
+  smtp:"M3 5h18v14H3z M3 7l9 6 9-6",
+  "proposal-new":"M6 3h8l4 4v14H6z M12 10v7m-3.5-3.5h7",
+  "proposal-review":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2",
+  "proposal-report":"M4 4v16h16 M8 15v-3m4 3V8m4 7v-5",
+  "proposal-templates":"M4 5h16v14H4z M8 9h8m-8 4h5",
+  switch:"M4 8h15l-4-4m5 12H5l4 4"
 };
 const docs = [["access","Phân quyền"],["trash","Thùng rác"]];
+const proposalItems = [
+  ["proposals","Danh sách tờ trình","/to-trinh"],["proposal-review","Chờ tôi duyệt","/to-trinh?tab=duyet"],
+  ["proposal-new","Tạo tờ trình","/to-trinh/tao"],["proposal-report","Báo cáo","/to-trinh/bao-cao"]
+];
 const admin = [["people","Nhân viên"],["departments","Phòng ban"],["groups","Nhóm quyền"],
   ["audit","Nhật ký"],["branding","Thương hiệu"],["smtp","Email SMTP"]];
 
@@ -24,8 +33,10 @@ function NavIcon({view}) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[view]} /></svg>;
 }
 
-export function Navigation({role,active,unread}) {
-  const navLink = ([view,label]) => <Link href={view === "library" ? documentsPath() : view === "proposals" ? "/to-trinh" : "/?view=" + view}
+export function Navigation({role,active,unread,workspace}) {
+  const proposals = workspace === "proposals";
+  const otherEnabled = moduleEnabled(proposals ? "documents" : "proposals");
+  const navLink = ([view,label,href]) => <Link href={href ?? "/?view=" + view}
     key={view} className={view === "upload" ? "navigation-link navigation-upload" : "navigation-link"} aria-current={active === view ? "page" : undefined} prefetch={false}>
     <NavIcon view={view} />
     <span>{label}</span>{view === "notifications" && unread > 0 && <small className="nav-unread" aria-label={`${unread} chưa đọc`}>{unread > 99 ? "99+" : unread}</small>}
@@ -33,12 +44,21 @@ export function Navigation({role,active,unread}) {
   const group = (label,items) => <details className="navigation-group" open={items.some(([view]) => active === view) || undefined}>
     <summary>{label}</summary>{items.map(navLink)}
   </details>;
-  return <nav className="site-navigation" aria-label="Điều hướng">
-    {moduleEnabled("documents") && navLink(["library","Thư viện"])}
-    {moduleEnabled("proposals") && navLink(["proposals","Tờ trình"])}
-    {navLink(["notifications","Thông báo"])}
-    {moduleEnabled("documents") && role !== "employee" && navLink(["upload","Tải tài liệu lên"])}
-    {moduleEnabled("documents") && role !== "employee" && navLink(["folders","Thư mục"])}
-    {role === "admin" && <>{moduleEnabled("documents") && group("Quản lý tài liệu",docs)}{group("Quản trị",moduleEnabled("documents") ? admin : admin.filter(([view])=>view!=="groups"))}</>}
+  return <nav className="site-navigation" aria-label={proposals ? "Điều hướng Tờ trình" : "Điều hướng Thư viện"}>
+    <span className="navigation-workspace">{proposals ? "Tờ trình" : "Thư viện tài liệu"}</span>
+    {proposals ? <>
+      {proposalItems.map(navLink)}
+      {role === "admin" && navLink(["proposal-templates","Quản lý mẫu","/to-trinh/mau"])}
+    </> : <>
+      {navLink(["library","Thư viện",documentsPath()])}
+      {role !== "employee" && navLink(["upload","Tải tài liệu lên"])}
+      {role !== "employee" && navLink(["folders","Thư mục"])}
+      {role === "admin" && group("Quản lý tài liệu",docs)}
+    </>}
+    {navLink(["notifications","Thông báo",moduleView("notifications",workspace)])}
+    {role === "admin" && group("Quản trị chung",proposals ? admin.filter(([view])=>view!=="groups") : admin)}
+    {otherEnabled && <Link className="navigation-link navigation-switch" href={proposals ? documentsPath() : "/to-trinh"} prefetch={false}>
+      <NavIcon view="switch" /><span>{proposals ? "Sang Thư viện" : "Sang Tờ trình"}</span>
+    </Link>}
   </nav>;
 }

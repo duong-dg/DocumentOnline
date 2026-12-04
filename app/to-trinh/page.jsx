@@ -52,7 +52,7 @@ export default async function ProposalsPage({searchParams}) {
     if (filter && overdue) query.set("overdue","1");
     return query.size ? "/to-trinh?" + query : "/to-trinh";
   };
-  return <Shell user={user} title="Tờ trình" active="proposals">
+  return <Shell user={user} title="Tờ trình" active={reviewing ? "proposal-review" : "proposals"} workspace="proposals">
     {params.delegated === "1" && <p className="message success" role="status">Đã bàn giao lượt duyệt.</p>}
     <section className="proposal-overview" aria-labelledby="proposal-workspace">
       <div>

@@ -25,7 +25,7 @@ export default async function NewProposalPage({searchParams}) {
     lockedNames && (lockedNames.some(name=>!name) || new Set(route).size !== route.length ||
       template.review_conditions.some(rule=>route.includes(rule.reviewer))) ?
       "Luồng duyệt bắt buộc hiện có người không khả dụng hoặc bị trùng. Liên hệ quản trị viên." : null;
-  return <Shell user={user} title="Tạo tờ trình" active="proposals">
+  return <Shell user={user} title="Tạo tờ trình" active="proposal-new" workspace="proposals">
     <p className="back-link"><Link href="/to-trinh">Về danh sách tờ trình</Link></p>
     {reviewers.length > 0 && templates.length > 0 && <section className="card form-card proposal-template-picker">
       <form method="get" action="/to-trinh/tao" className="inline-form">

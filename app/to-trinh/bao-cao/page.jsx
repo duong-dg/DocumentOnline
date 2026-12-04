@@ -24,7 +24,7 @@ export default async function ProposalReportPage({searchParams}) {
   ]);
   const pageHref = page => withQuery(reportPath,proposalReportParams(filters,page));
   const filtered = Boolean(filters.start || filters.end || filters.status || filters.overdue);
-  return <Shell user={user} title="Báo cáo tờ trình" active="proposals">
+  return <Shell user={user} title="Báo cáo tờ trình" active="proposal-report" workspace="proposals">
     <div className="admin-toolbar proposal-detail-tools">
       <Link href="/to-trinh">Về danh sách tờ trình</Link>
       {summary?.total > 0 && summary.total <= reportExportLimit &&

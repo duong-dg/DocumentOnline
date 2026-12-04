@@ -10,7 +10,7 @@ import { canUpload, rows, viewer } from "../lib/current";
 import { id } from "../lib/manage.mjs";
 import { folderPaths, libraryFolders, uploadFolders } from "../lib/folders.mjs";
 import FolderStrip from "./folder-strip";
-import { documentsPath, documentViews, homePath, moduleEnabled } from "../lib/modules.mjs";
+import { documentsPath, documentViews, homePath, moduleEnabled, workspaceModule } from "../lib/modules.mjs";
 import { searchQuery, searchText } from "../lib/search.mjs";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +33,13 @@ export default async function Page({ searchParams }) {
       <label>Nhập lại mật khẩu<input name="repeat" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
       <button className="primary">Lưu mật khẩu</button>
     </form></Shell>;
-  if (view === "notifications") return <Shell user={user} title="Thông báo" active={view}><Notifications user={user} parameters={parameters} /></Shell>;
-  if (view === "tasks") return <Shell user={user} title="Menu" active={view}><Tasks user={user} /></Shell>;
-  if (view === "account") return <Shell user={user} title="Tài khoản" active={view}><Account user={user} parameters={parameters} /></Shell>;
+  const workspace = workspaceModule(parameters.module);
+  if (view === "notifications") return <Shell user={user} title="Thông báo" active={view} workspace={workspace}><Notifications user={user} parameters={parameters} workspace={workspace} /></Shell>;
+  if (view === "tasks") return <Shell user={user} title="Menu" active={view} workspace={workspace}><Tasks user={user} workspace={workspace} /></Shell>;
+  if (view === "account") return <Shell user={user} title="Tài khoản" active={view} workspace={workspace}><Account user={user} parameters={parameters} workspace={workspace} /></Shell>;
   if (documentViews.has(view) && !moduleEnabled("documents")) notFound();
   if ((user.role === "admin" && Object.hasOwn(adminPages, view)) || (view === "folders" && canUpload(user))) {
-    return <Shell user={user} title={titles[view]} active={view}>{await adminPages[view](user,parameters)}</Shell>;
+    return <Shell user={user} title={titles[view]} active={view} workspace={documentViews.has(view) ? "documents" : workspace}>{await adminPages[view](user,parameters)}</Shell>;
   }
   if (view === "upload" && canUpload(user)) {
     const folders = await uploadFolders(user);

@@ -5,7 +5,7 @@ import MobileNavigation from "./mobile-navigation";
 import { Navigation } from "./navigation";
 import { unreadNotices } from "../lib/document-notices.mjs";
 import { canUpload } from "../lib/current";
-import { documentsPath, moduleEnabled } from "../lib/modules.mjs";
+import { documentsPath, moduleView, workspaceModule } from "../lib/modules.mjs";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 export const roleLabel = role => roles[role] || role;
@@ -13,9 +13,9 @@ export const action = name => "/api/action/" + name;
 export const day = value => new Intl.DateTimeFormat("vi-VN", { dateStyle:"medium", timeStyle:"short", timeZone:"Asia/Ho_Chi_Minh" }).format(new Date(value));
 export const size = bytes => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.ceil(bytes / 1024) + " KB";
 
-async function Brand({iconOnly=false}) {
+async function Brand({iconOnly=false,href="/"}) {
   const { name, logo } = await branding();
-  return <Link className="brand" href="/" aria-label={iconOnly ? name : undefined}>
+  return <Link className="brand" href={href} aria-label={iconOnly ? name : undefined}>
     {logo ? <img className="brand-image" src={logo} alt="" referrerPolicy="no-referrer" /> :
       <span className="logo" aria-hidden="true"><i /></span>}
     {!iconOnly && <span>{name}</span>}
@@ -27,7 +27,7 @@ export function Avatar({user}) {
     <img src={`/api/avatar/${user.id}?v=${user.avatar_version}`} alt="" /> : user.display_name.slice(0,1).toUpperCase()}</span>;
 }
 
-export async function Shell({ user, title, active, children, cta, centeredBrand=false }) {
+export async function Shell({ user, title, active="library", workspace="documents", children, cta, centeredBrand=false }) {
   if (!user) return <div className={centeredBrand ? "guest guest-signin" : "guest"}>
     {!centeredBrand && <header className="guest-head"><Brand /></header>}<main>
     {centeredBrand && <div className="signin-brand"><Brand /></div>}
@@ -35,18 +35,23 @@ export async function Shell({ user, title, active, children, cta, centeredBrand=
       <header className="page-heading"><h1>{title}</h1></header>{children}
     </div></main></div>;
   const unread = await unreadNotices(user.id);
-  const navigation = <Navigation role={user.role} active={active || "library"} unread={unread.count} />;
-  const account = <Link className="profile-link" href="/?view=account" prefetch={false}>
+  const selected = workspaceModule(workspace);
+  const proposals = selected === "proposals";
+  const moduleHome = proposals ? "/to-trinh" : documentsPath();
+  const notificationsUrl = moduleView("notifications",selected);
+  const accountUrl = moduleView("account",selected);
+  const navigation = <Navigation role={user.role} active={active} unread={unread.count} workspace={selected} />;
+  const account = <Link className="profile-link" href={accountUrl} prefetch={false}>
     <Avatar user={user} /><strong>{user.display_name}</strong></Link>;
   return <div className="app">
-    <aside className="sidebar"><Brand />{navigation}</aside>
+    <aside className="sidebar"><Brand href={moduleHome} />{navigation}</aside>
     <div className="app-workspace"><header className="topbar">
-      <span className="top-logo"><Brand /></span><h1 className="desktop-page-title">{title}</h1><div className="top-account">{account}</div>
+      <span className="top-logo"><Brand href={moduleHome} /></span><h1 className="desktop-page-title">{title}</h1><div className="top-account">{account}</div>
       <MobileNavigation>{navigation}</MobileNavigation>
     </header><main><h1 className="mobile-page-title">{title}</h1>{cta && <div className="workspace-actions">{cta}</div>}{children}</main></div>
-    <MobileBar active={active || "library"} initialCount={unread.count}
-      libraryUrl={moduleEnabled("documents") ? documentsPath() : undefined}
-      showUpload={moduleEnabled("documents") && canUpload(user)} showProposals={moduleEnabled("proposals")} />
+    <MobileBar active={proposals && (active === "proposals" || active.startsWith("proposal-")) ? "proposals" : active}
+      initialCount={unread.count} notificationsUrl={notificationsUrl} accountUrl={accountUrl}
+      libraryUrl={proposals ? undefined : moduleHome} showUpload={!proposals && canUpload(user)} showProposals={proposals} />
   </div>;
 }
 

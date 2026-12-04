@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import AdminDialog from "./admin-dialog";
 
-export default function NotificationItem({id, title, metadata, body, documentUrl, proposalUrl}) {
+export default function NotificationItem({id, title, metadata, body, documentUrl, proposalUrl, workspace}) {
   const router = useRouter();
   const updating = useRef(false);
 
@@ -14,7 +14,7 @@ export default function NotificationItem({id, title, metadata, body, documentUrl
     try {
       const response = await fetch("/api/action/notification-read", {
         method: "POST",
-        body: new URLSearchParams({notification:id}), keepalive:true,
+        body: new URLSearchParams({notification:id,module:workspace}), keepalive:true,
         redirect: "manual"
       });
       if (response.type === "opaqueredirect") router.refresh();
@@ -34,6 +34,7 @@ export default function NotificationItem({id, title, metadata, body, documentUrl
         <AdminDialog label="Xem thông báo" title={title} context={metadata} onClose={markRead}><p>{body}</p></AdminDialog>}
       <form method="post" action="/api/action/notification-read">
         <input type="hidden" name="notification" value={id} />
+        <input type="hidden" name="module" value={workspace} />
         <button className="compact">Đánh dấu đã đọc</button>
       </form>
     </div>

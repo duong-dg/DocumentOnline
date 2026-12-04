@@ -12,6 +12,8 @@ Thêm hai biến vào `.env` của từng đơn vị rồi chạy các bước c
 | Tờ trình | `proposals` | `proposals` |
 | Tài liệu và Tờ trình | `documents,proposals` | `documents` hoặc `proposals` |
 
+Khi bật cả hai, mỗi phân hệ có menu và thanh điều hướng điện thoại riêng. Dùng **Sang Thư viện** hoặc **Sang Tờ trình** trong menu để đổi phân hệ. Hai bên dùng cùng tài khoản và hộp thông báo trên một tên miền.
+
 Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản trị viên có thể bật **Cho phép duyệt tờ trình** cho từng tài khoản. Quản trị viên cũng có thể được chọn làm người duyệt. Người lập chọn từ 1 đến 8 cấp duyệt theo thứ tự. Các cấp phải là những người khác nhau và khác người lập. Người duyệt chỉ nhận hồ sơ khi đến lượt. Nếu bị trả lại hoặc thu hồi, lần gửi sau bắt đầu lại ở cấp 1. Nội dung mỗi lần gửi và lịch sử theo cấp được lưu.
 
 Người lập có thể thêm tối đa 30 người theo dõi, khác người lập và người duyệt. Họ xem hồ sơ cùng tệp đính kèm trong tab **Theo dõi** sau khi hồ sơ được gửi. Mỗi hồ sơ có tối đa 10 tệp. Tài liệu tối đa 20 MB mỗi tệp. Ảnh PNG, JPEG và WebP tối đa 10 MB mỗi tệp và có thể xem trực tiếp trong hồ sơ.

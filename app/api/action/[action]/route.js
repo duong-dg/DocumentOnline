@@ -8,7 +8,7 @@ import { inboxAction } from "../../../../lib/inbox.mjs";
 import { deleteEmployee, updateAvatar, updateProfile } from "../../../../lib/account.mjs";
 import { finishReset, requestReset } from "../../../../lib/recovery.mjs";
 import { saveSmtp, verifySmtp } from "../../../../lib/smtp.mjs";
-import { documentActions, homePath, moduleEnabled } from "../../../../lib/modules.mjs";
+import { documentActions, homePath, moduleEnabled, moduleView } from "../../../../lib/modules.mjs";
 import { changeProposal } from "../../../../lib/proposals.mjs";
 import { saveProposalTemplate } from "../../../../lib/proposal-templates.mjs";
 
@@ -163,7 +163,7 @@ export async function POST(request, { params }) {
       if (action === "smtp-save") return redirect("/?view=smtp&status=" + (await saveSmtp(user,form) ? "saved" : "invalid"));
       const password = String(form.get("password") || "");
       const changed = password === form.get("repeat") && await changePassword(user,token,String(form.get("current") || ""),password);
-      return redirect(changed ? "/?view=account&saved=password" : "/?view=account&error=password");
+      return redirect(moduleView("account",form.get("module"),changed ? {saved:"password"} : {error:"password"}));
     }
     if (["notification-send","notification-read","notification-unread","notification-read-all"].includes(action)) {
       if (action === "notification-send" && user.role !== "admin") return status(403,"Bạn không có quyền gửi thông báo.");
