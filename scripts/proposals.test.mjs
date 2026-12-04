@@ -37,7 +37,7 @@ test("Tắt Tài liệu: truy cập thẳng, API và điều hướng", {skip:!p
   assert.doesNotMatch(home,/Về Trang tổng/);
   const portal = await request("/?view=modules",{cookie});
   await expect(portal,307);
-  assert.equal(new URL(portal.headers.get("location")).pathname,"/to-trinh");
+  assert.equal(new URL(portal.headers.get("location"),base).pathname,"/to-trinh");
 });
 
 test("Tách điều hướng giữa Thư viện và Tờ trình", {skip:process.env.TEST_PROPOSALS_ONLY === "1"}, async () => {
