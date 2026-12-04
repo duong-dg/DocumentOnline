@@ -295,6 +295,7 @@ async function audit() {
   const recent = await rows(`SELECT a.id, a.action, a.document_id, a.occurred_at, host(a.client_ip) AS ip, e.username FROM audit_events a
     LEFT JOIN employees e ON e.id=a.actor_id ORDER BY a.occurred_at DESC, a.id DESC LIMIT 100`);
   return <AdminTable title="Hoạt động gần đây" columns={["Thời gian","Người dùng","Thao tác","IP đăng nhập","Hồ sơ"]}
+    toolbar={<a className="button secondary compact" href={action("login")} target="_blank" rel="noopener">Kiểm tra IP</a>}
     empty={recent.length ? null : "Chưa có hoạt động."}>{recent.map(event => <tr key={event.id}>
       <td>{day(event.occurred_at)}</td><td>{event.username || "—"}</td><td>{events[event.action] || event.action}</td><td>{event.ip || "—"}</td><td>{event.document_id || "—"}</td>
     </tr>)}</AdminTable>;

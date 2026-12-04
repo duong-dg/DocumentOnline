@@ -33,11 +33,25 @@ test("Luồng cài mới: đăng nhập, ACL, nhóm, tìm kiếm, lịch sử, t
   };
 
   assert.match(await html("/"), /Đăng nhập/);
+  assert.equal((await request("/api/action/login")).status,403);
   assert.match((await request("/")).headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
   assert.equal((await request("/api/documents/1/file")).status, 401);
   assert.equal((await request("/api/action/login", { body: new URLSearchParams(), source:"https://different.test" })).status, 403);
   const admin = await signIn("admin");
   if (process.env.TEST_PROXY_IP_TOKEN) {
+    const diagnose = async (headers = {}) => {
+      const response = await request("/api/action/login",{cookie:admin,headers});
+      assert.equal(response.status,200);
+      assert.equal(response.headers.get("cache-control"),"no-store");
+      const result = await response.text();
+      assert.ok(!result.includes(process.env.TEST_PROXY_IP_TOKEN));
+      return result;
+    };
+    assert.match(await diagnose(),/chưa nhận được header/);
+    assert.match(await diagnose({"x-document-proxy-token":"invalid"}),/khác mã/);
+    const trusted = {"x-document-proxy-token":process.env.TEST_PROXY_IP_TOKEN};
+    assert.match(await diagnose(trusted),/thiếu hoặc chứa địa chỉ không hợp lệ/);
+    assert.match(await diagnose({...trusted,"x-real-ip":"2001:db8::119"}),/đã nhận IP hợp lệ/);
     const attempt = headers => request("/api/action/login", {
       body:new URLSearchParams({username:"admin",password:secret}), headers
     });
@@ -52,6 +66,7 @@ test("Luồng cài mới: đăng nhập, ACL, nhóm, tìm kiếm, lịch sử, t
   await ok("employee", { username:"reader", display:"Nhân viên xem", password:secret, role:"employee", department:"1" }, admin);
   const writer = await signIn("writer");
   const reader = await signIn("reader");
+  assert.equal((await request("/api/action/login",{cookie:reader})).status,403);
   const mobileTabs = async (path, cookie) => {
     const page = await html(path,cookie);
     const bar = page.match(/<nav aria-label="Điều hướng điện thoại"[^>]*>(.*?)<\/nav>/s)?.[1];

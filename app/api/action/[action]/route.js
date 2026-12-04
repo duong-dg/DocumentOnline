@@ -1,5 +1,5 @@
 import { NextResponse, after } from "next/server";
-import { trustedClientIp } from "../../../../lib/proxy-ip.mjs";
+import { inspectProxyIp } from "../../../../lib/proxy-ip.mjs";
 import { cookieName, login, logout, origin, secure, sessionAge, sessionUser, changeInitialPassword, changePassword } from "../../../../lib/auth.mjs";
 import { actions, AppError, limit } from "../../../../lib/manage.mjs";
 import { importEmployees, stageEmployees } from "../../../../lib/employees.mjs";
@@ -26,6 +26,23 @@ function redirect(path) {
 function saveCookie(response, token, age) {
   response.cookies.set(cookieName(), token, { httpOnly: true, secure: secure(), sameSite: "lax", path: "/", maxAge: age });
   return response;
+}
+
+export async function GET(request, { params }) {
+  if ((await params).action !== "login") {
+    return new Response(null,{status:405,headers:{Allow:"POST","Cache-Control":"no-store"}});
+  }
+  const user = await sessionUser(request.cookies.get(cookieName())?.value);
+  if (user?.role !== "admin" || user.must_change_password) return status(403,"Chỉ quản trị viên được kiểm tra IP.");
+  const messages = {
+    disabled:"Container app chưa bật TRUST_PROXY_HEADERS=1.",
+    "invalid-config":"PROXY_IP_TOKEN trong container app phải gồm 64 ký tự hex viết thường.",
+    "missing-token":"App chưa nhận được header X-Document-Proxy-Token. Kiểm tra cấu hình riêng của Custom Location /api/action/login trong NPM.",
+    "token-mismatch":"Mã proxy nhận được khác mã trong container app. Kiểm tra lại hai cấu hình rồi tạo lại container nếu đã sửa .env.",
+    "invalid-ip":"Mã proxy khớp. Header X-Real-IP đang thiếu hoặc chứa địa chỉ không hợp lệ.",
+    ready:"App đã nhận IP hợp lệ từ proxy. Đăng xuất rồi đăng nhập lại để ghi IP ở dòng Đăng nhập mới."
+  };
+  return status(200,messages[inspectProxyIp(request.headers).state]);
 }
 
 async function body(request, max) {
@@ -82,7 +99,7 @@ export async function POST(request, { params }) {
       activeLogins++;
       let next;
       try {
-        next = await login(username, password, trustedClientIp(request.headers));
+        next = await login(username, password, inspectProxyIp(request.headers).address ?? null);
       } finally {
         activeLogins--;
       }

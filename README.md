@@ -128,7 +128,7 @@ Giới hạn TCP 3100 bằng ACL giữa các VLAN hoặc quy tắc firewall áp 
    proxy_set_header X-Document-Proxy-Token "THAY_BANG_MA_VUA_TAO";
    ```
 
-3. Tạo lại container app và đăng nhập qua tên miền HTTPS. Trong **Quản trị → Nhật ký**, kiểm tra dòng **Đăng nhập** mới. IP là địa chỉ NPM nhìn thấy, có thể là địa chỉ NAT hoặc VPN. Đăng nhập vẫn hoạt động khi mã bị thiếu hoặc sai, và cột IP sẽ để trống.
+3. Tạo lại container app và đăng nhập qua tên miền HTTPS. Trong **Quản trị → Nhật ký**, chọn **Kiểm tra IP** để xác nhận app nhận IP từ proxy, rồi xem dòng **Đăng nhập** mới. IP là địa chỉ NPM nhìn thấy, có thể là địa chỉ NAT hoặc VPN. Đăng nhập vẫn hoạt động khi mã bị thiếu hoặc sai, và cột IP sẽ để trống.
 
 ### Cập nhật bản đang chạy
 
