@@ -16,7 +16,7 @@ export default async function ProposalPage({params}) {
   if (!user || user.must_change_password) redirect("/");
   const proposalId = id(path.id);
   if (!proposalId) notFound();
-  const [item] = await rows(`SELECT p.*,author.display_name AS author
+  const [item] = await rows(`SELECT p.*,p.review_due_at<now() AS overdue,author.display_name AS author
     FROM proposals p JOIN employees author ON author.id=p.author_id
     WHERE p.id=$1 AND can_view_proposal($2,p.id)`,[proposalId,user.id]);
   if (!item) notFound();
@@ -52,6 +52,9 @@ export default async function ProposalPage({params}) {
             {item.template_name && <small>Mẫu · {item.template_name}</small>}
           </div>
           {following.length > 0 && <small>Người theo dõi · {following.map(person=>person.display_name).join(", ")}</small>}
+          {item.review_due_at ? <p className={item.overdue ? "proposal-overdue" : "muted"}>
+            {item.overdue ? "Quá hạn từ" : "Hạn xử lý cấp hiện tại"} · {day(item.review_due_at)}
+          </p> : editable && item.review_hours && <small>Hạn bắt đầu khi đến lượt duyệt · {item.review_hours} giờ mỗi cấp</small>}
           <p className="proposal-copy">{item.body}</p>
           {editable && <details className="admin-action"><summary>Chỉnh sửa tờ trình</summary>
             <div className="admin-action-body"><ProposalEditor reviewers={reviewers} watchers={watchers} proposal={item}

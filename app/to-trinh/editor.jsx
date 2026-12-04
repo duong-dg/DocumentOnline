@@ -1,20 +1,22 @@
 import { action, Checks, FileInput, Options } from "../ui";
 import { maxReviewStages } from "../../lib/proposals.mjs";
 
-export function ProposalEditor({ reviewers, watchers, proposal, template, route=[], following=[] }) {
-  return <form className="stack" method="post" action={action(proposal ? "proposal-edit" : "proposal-create")}
-    encType={proposal ? undefined : "multipart/form-data"}>
-    {proposal && <input type="hidden" name="proposal" value={proposal.id} />}
-    {!proposal && template && <input type="hidden" name="template" value={template.id} />}
-    <label>Tiêu đề<input name="title" required maxLength={200} defaultValue={proposal?.title ?? template?.title} /></label>
-    <Options name="reviewer" label="Người duyệt cấp 1" blank="Chọn người duyệt" data={reviewers}
-      initial={route[0]?.id} required />
-    <details open={route.length > 1 || undefined}><summary>Thêm cấp duyệt</summary>
+export function ProposalRouting({reviewers,watchers,steps=[],following=[],required=true}) {
+  const available = new Set(reviewers.map(person=>person.id));
+  const viewable = new Set(watchers.map(person=>person.id));
+  const pick = stage => available.has(steps[stage]) ? steps[stage] : "";
+  const unavailable = steps.some(person=>!available.has(person)) || following.some(person=>!viewable.has(person));
+  return <>
+    <input type="hidden" name="watchers_provided" value="1" />
+    {unavailable && <p className="message error" role="status">Một số tài khoản đã lưu không còn khả dụng. Hãy kiểm tra và chọn lại trước khi lưu.</p>}
+    <Options name="reviewer" label="Người duyệt cấp 1" blank={required ? "Chọn người duyệt" : "Người lập tự chọn"} data={reviewers}
+      initial={pick(0)} required={required} />
+    <details open={steps.length > 1 || undefined}><summary>Thêm cấp duyệt</summary>
       <div className="stack admin-action-body">
-        <Options name="second_reviewer" label="Người duyệt cấp 2" blank="Chỉ duyệt một cấp" data={reviewers} initial={route[1]?.id} />
+        <Options name="second_reviewer" label="Người duyệt cấp 2" blank="Chỉ duyệt một cấp" data={reviewers} initial={pick(1)} />
         <div className="proposal-review-options">{Array.from({length:maxReviewStages-2},(_,index) =>
           <Options key={index} name="reviewer_next" label={`Người duyệt cấp ${index+3}`} blank="Không sử dụng"
-            data={reviewers} initial={route[index+2]?.id} />)}</div>
+            data={reviewers} initial={pick(index+2)} />)}</div>
         <small>Chọn theo thứ tự, mỗi cấp một người khác nhau.</small>
       </div>
     </details>
@@ -24,6 +26,19 @@ export function ProposalEditor({ reviewers, watchers, proposal, template, route=
         <Checks label="Người theo dõi" name="watcher" values={watchers} enabled={following} />
       </div>
     </details>
+  </>;
+}
+
+export function ProposalEditor({ reviewers, watchers, proposal, template, route=[], following=[] }) {
+  return <form className="stack" method="post" action={action(proposal ? "proposal-edit" : "proposal-create")}
+    encType={proposal ? undefined : "multipart/form-data"}>
+    {proposal && <input type="hidden" name="proposal" value={proposal.id} />}
+    {!proposal && template && <input type="hidden" name="template" value={template.id} />}
+    <label>Tiêu đề<input name="title" required maxLength={200} defaultValue={proposal?.title ?? template?.title} /></label>
+    <ProposalRouting reviewers={reviewers} watchers={watchers}
+      steps={proposal ? route.map(step=>step.id) : template?.reviewer_ids}
+      following={proposal ? following : template?.watcher_ids} />
+    {template?.review_hours && <p className="muted">Hạn xử lý theo mẫu · {template.review_hours} giờ cho mỗi cấp.</p>}
     <label>Nội dung<textarea name="body" required rows={8} maxLength={12000} defaultValue={proposal?.body ?? template?.body} /></label>
     {!proposal && <FileInput required={false} allowImages />}
     <button className="primary">{proposal ? "Lưu thay đổi" : "Lưu bản nháp"}</button>

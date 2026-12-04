@@ -116,13 +116,26 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const watcherId = choices.match(new RegExp(`name="watcher" value="(\\d+)"/><span>${outsiderName} · ${outsiderName}</span>`))?.[1];
   assert.ok(secondId && thirdId && watcherId);
   await expect(await post("proposal-create",{...values,second_reviewer:reviewer},author),400);
+  const preset = {name:"Luồng nhiều cấp "+suffix,title:"Tờ trình ba cấp",body:"Mẫu có lịch xử lý",active:"1",
+    reviewer,second_reviewer:secondId,reviewer_next:thirdId,watcher:watcherId,review_hours:"24"};
+  await expect(await post("proposal-template-save",{...preset,review_hours:"721"},admin),400);
+  await expect(await post("proposal-template-save",preset,admin),303);
+  const presetId = (await html("/to-trinh/tao",author)).match(new RegExp(`<option value="(\\d+)">Luồng nhiều cấp ${suffix}</option>`))?.[1];
+  assert.ok(presetId);
+  const routed = await html("/to-trinh/tao?template="+presetId,author);
+  assert.match(routed,new RegExp(`<option value="${secondId}" selected="">${secondName}`));
+  assert.match(routed,/Hạn xử lý theo mẫu/);
   const nextDraft = new FormData();
-  for(const [name,value] of Object.entries({...values,title:"Tờ trình ba cấp "+suffix,second_reviewer:secondId,reviewer_next:thirdId,watcher:watcherId})) nextDraft.set(name,value);
+  nextDraft.set("title","Tờ trình ba cấp "+suffix);
+  nextDraft.set("body","Nội dung hồ sơ theo mẫu");
+  nextDraft.set("template",presetId);
   nextDraft.set("file",new Blob([bytes]),"bao-gia.pdf");
   const next = await post("proposal-create",nextDraft,author);
   await expect(next,303);
   const nextPath = new URL(next.headers.get("location")).pathname;
   const item = nextPath.split("/").at(-1);
+  await expect(await post("proposal-template-save",{...preset,template:presetId,review_hours:"48"},admin),303);
+  assert.match((await html(nextPath,author)).replaceAll("<!-- -->",""),/24 giờ mỗi cấp/);
   const nextFile = (await html(nextPath,author)).match(/href="(\/api\/proposals\/\d+\/attachments\/\d+)"/)?.[1];
   assert.ok(nextFile);
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+eQAAAAASUVORK5CYII=","base64");
@@ -140,6 +153,8 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const decide = (operation,cookie,revision,note="") => post("proposal-"+operation,{proposal:item,revision,note},cookie);
   await expect(await request(nextPath,{cookie:outsider}),404);
   await expect(await send(),303);
+  assert.match(await html(nextPath,author),/Hạn xử lý cấp hiện tại/);
+  assert.doesNotMatch(await html("/to-trinh?tab=duyet&overdue=1",admin),/Tờ trình ba cấp/);
   assert.match(await html("/to-trinh?tab=theo-doi",outsider),/Tờ trình ba cấp/);
   assert.match(await html("/?view=notifications",outsider),/Tờ trình bạn theo dõi/);
   assert.doesNotMatch(await html(nextPath,outsider),/formAction="\/api\/action\/proposal-approve"/);
@@ -172,6 +187,7 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.match(result,/Duyệt cấp 2/);
   assert.match(result,/Duyệt cấp 3/);
   assert.match(result,/Kiểm tra dự toán/);
+  assert.doesNotMatch(result,/Hạn xử lý cấp hiện tại/);
   const nextCode = "TT-" + item.padStart(6,"0");
   const filter = (values,cookie) => html("/to-trinh?"+new URLSearchParams(values),cookie);
   assert.match(await filter({q:nextCode.toLowerCase(),status:"approved"},author),/Tờ trình ba cấp/);
