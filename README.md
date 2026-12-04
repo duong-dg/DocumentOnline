@@ -16,6 +16,8 @@ Khi bật cả hai, mỗi phân hệ có menu và thanh điều hướng điện
 
 Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản trị viên có thể bật **Cho phép duyệt tờ trình** cho từng tài khoản. Quản trị viên cũng có thể được chọn làm người duyệt. Người lập chọn từ 1 đến 8 cấp duyệt theo thứ tự. Các cấp phải là những người khác nhau và khác người lập. Người duyệt chỉ nhận hồ sơ khi đến lượt. Nếu bị trả lại hoặc thu hồi, lần gửi sau bắt đầu lại ở cấp 1. Nội dung mỗi lần gửi và lịch sử theo cấp được lưu.
 
+Người duyệt có thể **Trả lại để sửa** hoặc **Từ chối**. Cả hai thao tác yêu cầu lý do. Từ chối kết thúc luồng duyệt của hồ sơ, thông báo cho người lập và người theo dõi, đồng thời lưu lý do trong chi tiết và bản in. Báo cáo và Excel có trạng thái **Đã từ chối**.
+
 Người lập có thể thêm tối đa 30 người theo dõi, khác người lập và người duyệt. Họ xem hồ sơ cùng tệp đính kèm trong tab **Theo dõi** sau khi hồ sơ được gửi. Mỗi hồ sơ có tối đa 10 tệp. Tài liệu tối đa 20 MB mỗi tệp. Ảnh PNG, JPEG và WebP tối đa 10 MB mỗi tệp và có thể xem trực tiếp trong hồ sơ.
 
 Tìm tờ trình theo mã như `TT-000123` hoặc tiêu đề có dấu hay không dấu. Dùng bộ lọc trạng thái và tab **Đã xử lý** để tra lại hồ sơ đã duyệt hoặc trả lại. Nút **In / PDF** trong chi tiết mở bản in có nội dung, luồng duyệt, lịch sử và danh sách tệp đính kèm. Bản in vẫn yêu cầu quyền xem hồ sơ.

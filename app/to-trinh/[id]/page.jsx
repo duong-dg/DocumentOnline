@@ -10,6 +10,7 @@ import { ProposalEditor } from "../editor";
 import { ProposalFieldValues } from "../custom-fields";
 import { reminderAvailable } from "../../../lib/proposal-reminders.mjs";
 import Discussion from "./discussion";
+import AdminDialog from "../../admin-dialog";
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +22,8 @@ function ReviewProgress({item,route,reviewing}) {
       {route.map(step=>{
         const active = item.status === "submitted" && step.stage === item.review_stage;
         const complete = item.status === "approved" || (item.status !== "draft" && step.stage < item.review_stage);
-        const returned = item.status === "returned" && step.stage === item.review_stage;
-        const state = active ? "current" : complete ? "complete" : returned ? "returned" : "waiting";
+        const stopped = step.stage === item.review_stage && ["returned","rejected"].includes(item.status);
+        const state = active ? "current" : complete ? "complete" : stopped ? item.status : "waiting";
         const source = item.department_reviewer_id === step.id ? "Theo phòng ban" :
           item.review_conditions.some(rule=>rule.reviewer === step.id) ? "Theo điều kiện" : null;
         return <li key={step.stage} className={"review-step step-"+state} aria-current={active ? "step" : undefined}>
@@ -31,7 +32,8 @@ function ReviewProgress({item,route,reviewing}) {
             <small>Cấp {step.stage}{source && ` · ${source}`}</small>
             <strong>{step.display_name}</strong>
             <span className="review-step-status">{active ? reviewing ? "Đến lượt bạn" : "Đang chờ duyệt" :
-              complete ? "Đã duyệt" : returned ? "Đã trả lại" : "Chưa đến lượt"}</span>
+              complete ? "Đã duyệt" : stopped ? item.status === "rejected" ? "Đã từ chối" : "Đã trả lại" :
+              item.status === "rejected" ? "Dừng ở cấp trước" : "Chưa đến lượt"}</span>
           </div>
         </li>;
       })}
@@ -71,6 +73,7 @@ export default async function ProposalPage({params,searchParams}) {
     editable ? proposalWatcherOptions(user) : []
   ]);
   const reviewing = item.status === "submitted" && route[item.review_stage-1]?.id === user.id;
+  const rejection = item.status === "rejected" ? events.find(event=>event.event === "rejected") : null;
   const assigned = new Set([item.author_id,...route.map(person=>person.id),...following.map(person=>person.id)]);
   const fixedStage = item.review_route_locked || (item.review_stage === 1 && item.department_reviewer_id !== null);
   const delegates = reviewing && !fixedStage ? (await proposalReviewers(user)).filter(person=>!assigned.has(person.id)) : [];
@@ -101,6 +104,11 @@ export default async function ProposalPage({params,searchParams}) {
       <ReviewProgress item={item} route={route} reviewing={reviewing} />
       <div className="proposal-content">
         <section className="card admin-tools stack proposal-document">
+          {rejection && <section className="proposal-rejection">
+            <h2>Lý do từ chối</h2>
+            <small>{rejection.display_name} · {day(rejection.occurred_at)}</small>
+            <p className="proposal-copy">{rejection.note}</p>
+          </section>}
           <h2>Nội dung tờ trình</h2>
           <p className="proposal-copy">{item.body}</p>
           {item.form_fields.length > 0 && <section><h2>Thông tin theo mẫu</h2>
@@ -125,13 +133,25 @@ export default async function ProposalPage({params,searchParams}) {
             </form> : <small>Đã nhắc · {day(item.review_reminded_at)}. Có thể nhắc lại sau 24 giờ.</small>}
             <form method="post" action={action("proposal-withdraw")}>{reference}<button>Thu hồi về bản nháp</button></form>
           </div>}
-          {reviewing && <form id="xu-ly" className="stack proposal-decision" method="post">
-            <h2>Xử lý tờ trình</h2>
-            {reference}<input type="hidden" name="revision" value={item.review_revision} />
-            <label>Ý kiến<textarea name="note" rows={3} maxLength={2000} placeholder="Bắt buộc khi trả lại" /></label>
-            <div className="actions"><button className="primary" formAction={action("proposal-approve")}>Duyệt</button>
-              <button formAction={action("proposal-return")}>Trả lại</button></div>
-          </form>}
+          {reviewing && <section id="xu-ly" className="stack proposal-decision" aria-labelledby="decision-title">
+            <h2 id="decision-title">Xử lý tờ trình</h2>
+            <form id="proposal-decision" method="post">
+              {reference}<input type="hidden" name="revision" value={item.review_revision} />
+              <label>Ý kiến<textarea name="note" rows={3} maxLength={2000} placeholder="Bắt buộc khi trả lại" /></label>
+            </form>
+            <div className="actions">
+              <button className="primary" form="proposal-decision" formAction={action("proposal-approve")}>Duyệt</button>
+              <button form="proposal-decision" formAction={action("proposal-return")}>Trả lại để sửa</button>
+              <AdminDialog label="Từ chối" title="Từ chối tờ trình" context={item.title}>
+                <form className="stack" method="post" action={action("proposal-reject")}>
+                  {reference}<input type="hidden" name="revision" value={item.review_revision} />
+                  <p>Từ chối sẽ kết thúc luồng duyệt của hồ sơ này.</p>
+                  <label>Lý do từ chối<textarea name="note" rows={4} required maxLength={2000} /></label>
+                  <button className="danger">Xác nhận từ chối</button>
+                </form>
+              </AdminDialog>
+            </div>
+          </section>}
           {delegates.length > 0 && <details className="admin-action"><summary>Bàn giao lượt duyệt</summary>
             <form className="stack admin-action-body" method="post" action={action("proposal-delegate")}>
               {reference}<input type="hidden" name="revision" value={item.review_revision} />

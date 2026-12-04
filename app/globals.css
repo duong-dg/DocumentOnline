@@ -183,6 +183,7 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .proposal-status.status-submitted { background: #f9eedb; color: var(--accent-dark); }
 .proposal-status.status-approved { background: #e2f4e9; color: #12533c; }
 .proposal-status.status-returned { background: #fbe9ec; color: #8c2633; }
+.proposal-status.status-rejected { background: #8c2633; color: white; }
 .proposal-detail {
   display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr;
   gap: 16px; align-items: start;
@@ -262,6 +263,7 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .step-current .review-step-number { background: #f5bc54; color: #3e200d; }
 .step-complete .review-step-number { background: #e2f4e9; color: #12533c; }
 .step-returned .review-step-number { background: #fbe9ec; color: #8c2633; }
+.step-rejected .review-step-number { background: #8c2633; color: white; }
 .review-step-main { display: grid; justify-items: start; gap: 1px; overflow-wrap: anywhere; }
 .review-step-main strong { font-size: .9375rem; }
 .review-step-status { font-size: .8125rem; color: var(--muted); }
@@ -270,6 +272,9 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .proposal-deadline strong { display: block; }
 .proposal-progress > .button { margin-top: 12px; }
 .proposal-decision { background: #fff8ed; padding: 14px; border-radius: 10px; border: 1px solid #efd8ad; scroll-margin-top: 95px; }
+.proposal-decision button[aria-haspopup="dialog"] { padding: 8px 14px; min-height: 40px; }
+.proposal-rejection { background: #fff1f3; border-left: 3px solid #8c2633; padding: 12px 14px; border-radius: 8px; }
+.proposal-rejection p { margin-top: 6px; }
 .proposal-template-picker { border-top: 3px solid #de9314; }
 .proposal-editor-section + .proposal-editor-section { border-top: 1px solid var(--line); padding-top: 16px; }
 .proposal-editor-section h2 { margin: 0; }

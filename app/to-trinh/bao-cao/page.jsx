@@ -9,7 +9,7 @@ import { proposalReportFilters, proposalReportParams, reportExportLimit, reportP
 export const dynamic = "force-dynamic";
 
 const captions = {total:"Tổng hồ sơ",...proposalStatuses,overdue:"Quá hạn"};
-const metrics = ["total","draft","submitted","approved","returned","overdue"];
+const metrics = ["total",...Object.keys(proposalStatuses),"overdue"];
 const reportPath = "/to-trinh/bao-cao";
 const withQuery = (path,params) => params.size ? path + "?" + params : path;
 

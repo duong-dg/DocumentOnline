@@ -31,7 +31,7 @@ export default async function ProposalsPage({searchParams}) {
     CROSS JOIN term
     WHERE (CASE $2 WHEN 'duyet' THEN active_reviewer.employee_id=$1 AND p.status='submitted'
       WHEN 'da-xu-ly' THEN EXISTS(SELECT 1 FROM proposal_events h
-        WHERE h.proposal_id=p.id AND h.actor_id=$1 AND h.event IN ('approved','returned'))
+        WHERE h.proposal_id=p.id AND h.actor_id=$1 AND h.event IN ('approved','returned','rejected'))
       WHEN 'theo-doi' THEN EXISTS(SELECT 1 FROM proposal_watchers w WHERE w.proposal_id=p.id AND w.employee_id=$1)
       ELSE p.author_id=$1 END)
       AND can_view_proposal($1,p.id)

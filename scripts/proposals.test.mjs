@@ -434,4 +434,38 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.match(await html(conditionalPath,author),/Chờ duyệt cấp 3\/3/);
   await expect(await post("proposal-approve",{...target,revision:"1"},third),303);
   assert.match(await html(conditionalPath,author),/Đã duyệt/);
+
+  const rejectDraft = await post("proposal-create",{title:"Đề xuất bị từ chối "+suffix,body:"Nội dung đề xuất",
+    reviewer,second_reviewer:thirdId,watcher:watcherId},author);
+  await expect(rejectDraft,303);
+  const rejectedPath = new URL(rejectDraft.headers.get("location")).pathname;
+  const rejectedId = rejectedPath.split("/").at(-1);
+  const rejecting = {proposal:rejectedId,revision:"1",note:"Vượt phạm vi ngân sách đã duyệt"};
+  await expect(await post("proposal-submit",{proposal:rejectedId},author),303);
+  await expect(await post("proposal-reject",rejecting,author),400);
+  await expect(await post("proposal-reject",rejecting,third),400);
+  await expect(await post("proposal-reject",{...rejecting,revision:"0"},admin),400);
+  await expect(await post("proposal-reject",{...rejecting,note:" "},admin),400);
+  assert.match(await html(rejectedPath,admin),/Xác nhận từ chối/);
+  await expect(await post("proposal-reject",rejecting,admin),303);
+  await expect(await post("proposal-reject",rejecting,admin),400);
+  await expect(await post("proposal-submit",{proposal:rejectedId},author),400);
+  await expect(await post("proposal-edit",{proposal:rejectedId,title:"Sửa lại",body:"Sửa nội dung",reviewer},author),400);
+  await expect(await request(rejectedPath,{cookie:third}),404);
+  const rejectedDetail = await html(rejectedPath,author);
+  assert.match(rejectedDetail,/Đã từ chối/);
+  assert.match(rejectedDetail,/Vượt phạm vi ngân sách đã duyệt/);
+  assert.doesNotMatch(rejectedDetail,/action="\/api\/action\/proposal-submit"/);
+  assert.match(await html(rejectedPath+"/in",author),/Từ chối cấp 1/);
+  assert.match(await html("/?view=notifications",author),/<strong>Tờ trình đã bị từ chối<\/strong>/);
+  assert.match(await html("/?view=notifications",outsider),/<strong>Tờ trình đã bị từ chối<\/strong>/);
+  const rejectedCode = "TT-" + rejectedId.padStart(6,"0");
+  assert.match(await html("/to-trinh?tab=da-xu-ly&status=rejected",admin),new RegExp(rejectedCode));
+  assert.doesNotMatch(await html("/to-trinh?tab=duyet",admin),new RegExp(rejectedCode));
+  assert.match(await html("/to-trinh/bao-cao?status=rejected",author),new RegExp(rejectedCode));
+  const rejectedExport = await request("/api/proposals/report?status=rejected",{cookie:author});
+  assert.equal(rejectedExport.status,200);
+  const rejectionReport = new ExcelJS.Workbook();
+  await rejectionReport.xlsx.load(await rejectedExport.arrayBuffer());
+  assert.equal(rejectionReport.worksheets[0].getRow(2).getCell(6).value,"Đã từ chối");
 });
