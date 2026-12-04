@@ -4,6 +4,7 @@ import { workbook } from "../../../../lib/employees.mjs";
 import { moduleEnabled } from "../../../../lib/modules.mjs";
 import { proposalCode, proposalStatuses } from "../../../../lib/proposals.mjs";
 import { proposalPriorities } from "../../../../lib/proposal-priority.mjs";
+import { standaloneProposalLabel } from "../../../../lib/proposal-filters.mjs";
 import { proposalReportFilters, reportExportLimit, reportRows } from "../../../../lib/proposal-report.mjs";
 
 const noStore = { "Cache-Control":"private, no-store", "Cross-Origin-Resource-Policy":"same-origin" };
@@ -23,9 +24,10 @@ export async function GET(request) {
   try {
     const rows = await reportRows(user,filters,reportExportLimit+1);
     if (rows.length > reportExportLimit) return fail(400,`Tối đa ${reportExportLimit} hồ sơ mỗi tệp. Hãy thu hẹp bộ lọc.`);
-    const columns = ["Mã tờ trình","Tiêu đề","Người lập","Người duyệt ở cấp hiện tại","Cấp","Trạng thái","Cập nhật","Hạn xử lý","Quá hạn","Mức ưu tiên"];
+    const columns = ["Mã tờ trình","Tiêu đề","Người lập","Người duyệt ở cấp hiện tại","Cấp","Trạng thái","Cập nhật","Hạn xử lý","Quá hạn","Mức ưu tiên","Mẫu tờ trình"];
     const data = rows.map(row=>[proposalCode(row.id),row.title,row.author,row.reviewer,row.review_stage,proposalStatuses[row.status],
-      date.format(row.updated_at),row.review_due_at ? date.format(row.review_due_at) : "",row.overdue ? "Có" : "",proposalPriorities[row.priority]]);
+      date.format(row.updated_at),row.review_due_at ? date.format(row.review_due_at) : "",row.overdue ? "Có" : "",proposalPriorities[row.priority],
+      row.template_name ?? standaloneProposalLabel]);
     const file = await workbook(columns,data,"Tờ trình");
     await query("INSERT INTO audit_events(actor_id,action) VALUES ($1,'proposal_report_export')",[user.id]);
     return new Response(file,{headers:{...noStore,"X-Content-Type-Options":"nosniff",

@@ -6,6 +6,8 @@ import { moduleEnabled } from "../../../lib/modules.mjs";
 import { proposalCode, proposalStatuses } from "../../../lib/proposals.mjs";
 import { proposalReportFilters, proposalReportParams, reportExportLimit, reportPageSize, reportRows, reportSummary } from "../../../lib/proposal-report.mjs";
 import { ProposalPriorityBadge, ProposalPrioritySelect } from "../priority";
+import { ProposalTemplateSelect } from "../template-filter";
+import { visibleProposalTemplateOptions } from "../../../lib/proposal-filters.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +21,13 @@ export default async function ProposalReportPage({searchParams}) {
   const [user,params] = await Promise.all([viewer(),searchParams]);
   if (!user || user.must_change_password) redirect("/");
   const filters = proposalReportFilters(params);
-  const [summary,records] = filters.error ? [null,[]] : await Promise.all([
-    reportSummary(user,filters),
-    reportRows(user,filters,reportPageSize+1,(filters.page-1)*reportPageSize)
+  const [templates,summary,records] = await Promise.all([
+    visibleProposalTemplateOptions(user),
+    filters.error ? null : reportSummary(user,filters),
+    filters.error ? [] : reportRows(user,filters,reportPageSize+1,(filters.page-1)*reportPageSize)
   ]);
   const pageHref = page => withQuery(reportPath,proposalReportParams(filters,page));
-  const filtered = Boolean(filters.start || filters.end || filters.status || filters.priority || filters.overdue);
+  const filtered = Boolean(filters.start || filters.end || filters.status || filters.priority || filters.template || filters.overdue);
   return <Shell user={user} title="Báo cáo tờ trình" active="proposal-report" workspace="proposals">
     <div className="admin-toolbar proposal-detail-tools">
       <Link href="/to-trinh">Về danh sách tờ trình</Link>
@@ -40,6 +43,7 @@ export default async function ProposalReportPage({searchParams}) {
           {Object.entries(proposalStatuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}
         </select></label>
         <label>Mức ưu tiên<ProposalPrioritySelect value={filters.priority} filter /></label>
+        <label>Mẫu tờ trình<ProposalTemplateSelect value={filters.template} options={templates} /></label>
         <label className="proposal-overdue-filter"><input type="checkbox" name="overdue" value="1" defaultChecked={filters.overdue} /> Quá hạn</label>
         <div className="actions"><button>Lọc</button>{filtered && <Link className="button secondary" href={reportPath}>Xóa bộ lọc</Link>}</div>
       </form>
@@ -57,6 +61,7 @@ export default async function ProposalReportPage({searchParams}) {
         {records.length ? <ul>{records.slice(0,reportPageSize).map(item=><li key={item.id}>
           <div><Link href={"/to-trinh/"+item.id}>{item.title}</Link>
             <small>{proposalCode(item.id)} · Người lập {item.author} · {day(item.updated_at)}</small>
+            {item.template_name && <small>Mẫu · {item.template_name}</small>}
             {item.priority !== "normal" && <ProposalPriorityBadge priority={item.priority} />}
             {item.review_due_at && <small className={item.overdue ? "proposal-overdue" : undefined}>
               {item.overdue ? "Quá hạn từ" : "Hạn cấp hiện tại"} · {day(item.review_due_at)}

@@ -54,7 +54,10 @@ export default async function ProposalTemplatesPage({searchParams}) {
           {template.lock_review_route && " · Luồng bắt buộc"}
           {template.review_conditions.length > 0 && ` · ${template.review_conditions.length} cấp theo điều kiện`}
           {template.review_hours && ` · ${template.review_hours} giờ mỗi cấp`}</small></div>
-        <AdminDialog label="Sửa" title="Sửa mẫu tờ trình" context={template.name}><TemplateForm template={template} reviewers={reviewers} watchers={watchers} /></AdminDialog>
+        <div className="actions">
+          <Link className="button compact" href={`/to-trinh/bao-cao?template=${template.id}`}>Báo cáo theo mẫu</Link>
+          <AdminDialog label="Sửa" title="Sửa mẫu tờ trình" context={template.name}><TemplateForm template={template} reviewers={reviewers} watchers={watchers} /></AdminDialog>
+        </div>
       </li>)}</ul> : <p className="empty muted">Chưa có mẫu tờ trình.</p>}
     </section>
   </Shell>;
