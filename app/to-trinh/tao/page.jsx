@@ -22,7 +22,8 @@ export default async function NewProposalPage({searchParams}) {
   const names = new Map(reviewers.map(person=>[person.id,person.name]));
   const lockedNames = template?.lock_review_route ? route.map(person=>names.get(person)) : undefined;
   const blocked = template?.use_department_reviewer && !departmentLead?.available ? "Phòng ban của bạn chưa có người duyệt khả dụng. Liên hệ quản trị viên." :
-    lockedNames && (lockedNames.some(name=>!name) || new Set(route).size !== route.length) ?
+    lockedNames && (lockedNames.some(name=>!name) || new Set(route).size !== route.length ||
+      template.review_conditions.some(rule=>route.includes(rule.reviewer))) ?
       "Luồng duyệt bắt buộc hiện có người không khả dụng hoặc bị trùng. Liên hệ quản trị viên." : null;
   return <Shell user={user} title="Tạo tờ trình" active="proposals">
     <p className="back-link"><Link href="/to-trinh">Về danh sách tờ trình</Link></p>

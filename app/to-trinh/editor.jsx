@@ -50,6 +50,9 @@ export function ProposalEditor({ reviewers, watchers, proposal, template, route=
     <ProposalRouting reviewers={reviewers} watchers={watchers} departmentLead={departmentLead} lockedNames={lockedNames}
       steps={proposal ? route.map(step=>step.id) : [...(departmentLead ? [departmentLead.id] : []),...(template?.reviewer_ids ?? [])]}
       following={proposal ? following : template?.watcher_ids} />
+    {(proposal?.review_conditions ?? template?.review_conditions)?.length > 0 && <p className="muted">
+      Mẫu có cấp duyệt theo điều kiện. Lưu bản nháp để xem luồng duyệt ứng với dữ liệu đã nhập.
+    </p>}
     {template?.review_hours && <p className="muted">Hạn xử lý theo mẫu · {template.review_hours} giờ cho mỗi cấp.</p>}
     <label>Nội dung<textarea name="body" required rows={8} maxLength={12000} defaultValue={proposal?.body ?? template?.body} /></label>
     <ProposalFieldInputs fields={proposal?.form_fields ?? template?.form_fields} values={proposal?.form_values} />

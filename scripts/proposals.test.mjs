@@ -374,4 +374,39 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   await expect(await post("proposal-approve",{proposal:lockedId,revision:"1"},admin),303);
   await expect(await post("proposal-approve",{proposal:lockedId,revision:"1"},second),303);
   assert.match(await html(lockedPath,author),/Đã duyệt/);
+
+  const budgetField = {label:"Chi phí",type:"number",required:true};
+  const rule = {field:0,operator:"gte",threshold:"9999999999999999.000001",reviewer:thirdId};
+  const conditional = {...mandatory,name:"Duyệt theo chi phí "+suffix,
+    template_fields:JSON.stringify([budgetField]),review_conditions:JSON.stringify([rule])};
+  await expect(await post("proposal-template-save",{...conditional,lock_review_route:"0"},admin),400);
+  await expect(await post("proposal-template-save",{...conditional,template_fields:JSON.stringify([{...budgetField,required:false}])},admin),400);
+  await expect(await post("proposal-template-save",{...conditional,review_conditions:JSON.stringify([{...rule,reviewer:secondId}])},admin),400);
+  await expect(await post("proposal-template-save",conditional,admin),303);
+  const conditionalId = option(await html("/to-trinh/tao",author),conditional.name);
+  assert.ok(conditionalId);
+  assert.match(await html("/to-trinh/mau",admin),/Cấp duyệt theo điều kiện/);
+  const conditionalForm = {...forced,template:conditionalId,custom_fields_present:"1"};
+  const draftResponse = await post("proposal-create",{...conditionalForm,second_reviewer:thirdId},author);
+  await expect(draftResponse,303);
+  const conditionalPath = new URL(draftResponse.headers.get("location")).pathname;
+  const conditionalProposal = conditionalPath.split("/").at(-1);
+  const target = {proposal:conditionalProposal};
+  await expect(await post("proposal-submit",target,author),400);
+  const saveBudget = custom_0 => post("proposal-edit",{...conditionalForm,...target,custom_0},author);
+  await expect(await saveBudget(rule.threshold),303);
+  assert.ok((await html(conditionalPath,author)).includes("<small>Cấp 3<!-- -->"));
+  await expect(await saveBudget("9999999999999999.000000"),303);
+  assert.ok(!(await html(conditionalPath,author)).includes("<small>Cấp 3<!-- -->"));
+  await expect(await post("proposal-template-save",{...conditional,template:conditionalId,
+    review_conditions:JSON.stringify([{...rule,operator:"gt"}])},admin),303);
+  await expect(await post("proposal-create",{...conditionalForm,custom_0:rule.threshold},author),400);
+  await expect(await saveBudget(rule.threshold),303);
+  await expect(await post("proposal-submit",{...target,custom_0:"0"},author),303);
+  await expect(await post("proposal-approve",{...target,revision:"1"},third),400);
+  await expect(await post("proposal-approve",{...target,revision:"1"},admin),303);
+  await expect(await post("proposal-approve",{...target,revision:"1"},second),303);
+  assert.match(await html(conditionalPath,author),/Chờ duyệt cấp 3\/3/);
+  await expect(await post("proposal-approve",{...target,revision:"1"},third),303);
+  assert.match(await html(conditionalPath,author),/Đã duyệt/);
 });

@@ -8,6 +8,7 @@ import { proposalTemplates } from "../../../lib/proposal-templates.mjs";
 import { proposalReviewers, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { ProposalRouting } from "../editor";
 import { maxProposalFields, proposalFieldTypes } from "../../../lib/proposal-fields.mjs";
+import { reviewConditionLabels } from "../../../lib/proposal-conditions.mjs";
 import FieldBuilder from "./field-builder";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,8 @@ function TemplateForm({template,reviewers,watchers}) {
     <label>Tên mẫu<input name="name" required maxLength={120} defaultValue={template?.name} /></label>
     <label>Tiêu đề gợi ý<input name="title" maxLength={200} defaultValue={template?.title} /></label>
     <label>Nội dung mẫu<textarea name="body" required rows={8} maxLength={12000} defaultValue={template?.body} /></label>
-    <FieldBuilder initial={template?.form_fields ?? []} types={proposalFieldTypes} limit={maxProposalFields} />
+    <FieldBuilder initial={template?.form_fields ?? []} types={proposalFieldTypes} limit={maxProposalFields}
+      initialRules={template?.review_conditions ?? []} reviewers={reviewers} operators={reviewConditionLabels} />
     <label>Hạn xử lý mỗi cấp (giờ)<input name="review_hours" type="number" min={1} max={720} step={1}
       defaultValue={template?.review_hours ?? ""} placeholder="Không đặt hạn" /></label>
     <label className="permission"><input name="use_department_reviewer" type="checkbox" value="1" defaultChecked={template?.use_department_reviewer} />
@@ -50,6 +52,7 @@ export default async function ProposalTemplatesPage({searchParams}) {
           {template.reviewer_ids.length > 0 && ` · ${template.reviewer_ids.length} cấp duyệt mặc định`}
           {template.use_department_reviewer && " · Duyệt theo phòng ban"}
           {template.lock_review_route && " · Luồng bắt buộc"}
+          {template.review_conditions.length > 0 && ` · ${template.review_conditions.length} cấp theo điều kiện`}
           {template.review_hours && ` · ${template.review_hours} giờ mỗi cấp`}</small></div>
         <AdminDialog label="Sửa" title="Sửa mẫu tờ trình" context={template.name}><TemplateForm template={template} reviewers={reviewers} watchers={watchers} /></AdminDialog>
       </li>)}</ul> : <p className="empty muted">Chưa có mẫu tờ trình.</p>}

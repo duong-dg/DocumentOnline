@@ -37,6 +37,7 @@ try {
       GRANT UPDATE (name,title,body,active,reviewer_ids,watcher_ids,review_hours) ON proposal_templates TO document_runtime;
       GRANT UPDATE (form_fields,form_version) ON proposal_templates TO document_runtime;
       GRANT UPDATE (use_department_reviewer,lock_review_route) ON proposal_templates TO document_runtime;
+      GRANT UPDATE (review_conditions) ON proposal_templates TO document_runtime;
       GRANT UPDATE ON branding_settings, employee_imports TO document_runtime;
       GRANT UPDATE (name) ON folders TO document_runtime;
       GRANT UPDATE (name, parent_id) ON departments TO document_runtime;

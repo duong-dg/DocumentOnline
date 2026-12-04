@@ -30,6 +30,8 @@ Mỗi mẫu cũng có thể đặt danh sách duyệt, người theo dõi mặc 
 
 Trong **Phòng ban → Sửa**, admin chọn người duyệt tờ trình cho phòng ban. Để trống để áp dụng cấu hình của cấp trên gần nhất đã chỉ định. Trong **Quản lý mẫu**, bật **Dùng người duyệt của phòng ban làm cấp đầu tiên** để lấy người này làm cấp 1 và nối các cấp đã chọn phía sau. Bật **Khóa luồng duyệt theo mẫu** để giữ toàn bộ danh sách và thứ tự. Cấp cố định theo phòng ban và luồng đã khóa chặn bàn giao. Hồ sơ đã lập giữ quy trình lúc tạo. Nếu người duyệt cố định mất quyền, admin cần cập nhật cấu hình trước khi lập hồ sơ mới.
 
+Để thêm cấp duyệt theo điều kiện, bật khóa luồng, chọn ít nhất một cấp duyệt luôn có và tạo một trường kiểu **Số** với **Bắt buộc khi gửi duyệt**. Trong **Cấp duyệt theo điều kiện**, chọn trường, cách so sánh, ngưỡng và người duyệt. Ví dụ, thêm kế toán trưởng khi **Chi phí** từ **50000000** trở lên. Các cấp khớp được nối vào cuối theo thứ tự khai báo. Tổng số cấp cả cố định và theo điều kiện tối đa 8, mỗi cấp một người khác nhau. Bản nháp hiển thị luồng đã tính sau mỗi lần lưu và giữ cấu hình điều kiện gốc của mẫu.
+
 Người đang giữ lượt duyệt có thể **Bàn giao lượt duyệt** cho người có quyền duyệt nằm ngoài luồng và danh sách theo dõi hiện tại. Cấp duyệt và hạn vẫn tiếp tục. Người nhận mới và người lập nhận thông báo. Lịch sử ghi người bàn giao, người nhận và lý do. Quyền xem và xử lý của người bàn giao kết thúc khi lượt duyệt được chuyển.
 
 Người lập có thể bấm **Nhắc duyệt** khi tờ trình đang chờ. Cùng một lượt duyệt giới hạn một lần nhắc trong 24 giờ. Khi bật nhắc tự động, hệ thống kiểm tra mỗi 5 phút và gửi tối đa một thông báo quá hạn cho mỗi lượt được giao, vẫn áp dụng giới hạn 24 giờ. Thông báo hiện trong app và lịch sử hồ sơ.
