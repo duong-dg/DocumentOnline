@@ -22,6 +22,10 @@ Trong **Tờ trình → Báo cáo**, xem số hồ sơ theo trạng thái, lọc
 
 Trong **Tờ trình → Quản lý mẫu**, quản trị viên có thể lưu tên mẫu, tiêu đề gợi ý và nội dung soạn sẵn. Khi lập tờ trình, chọn mẫu và bấm **Điền mẫu** trước khi nhập nội dung. Sửa hoặc ngưng dùng mẫu chỉ áp dụng cho lần tạo mới. Tờ trình đã lưu giữ tên mẫu và nội dung của mình.
 
+Trong **Trường nhập liệu**, thêm tối đa 12 trường cho mỗi mẫu, gồm văn bản ngắn hoặc dài, số, ngày, danh sách chọn và Có/Không. Có thể lưu nháp khi chưa điền trường bắt buộc. Hệ thống kiểm tra các trường này trước khi gửi duyệt. Hồ sơ lưu riêng định nghĩa trường và giá trị của từng lần gửi. Bản in hiển thị các giá trị hiện hành.
+
+Sau khi gửi tờ trình, mọi người có quyền xem hồ sơ có thể dùng mục **Trao đổi** để hỏi và phản hồi. Hệ thống lưu người gửi và thời gian. Thông báo chỉ gửi cho người đang được phép xem. Một hồ sơ chỉ tạo một thông báo trao đổi chưa đọc cho mỗi người nhận tại một thời điểm.
+
 Mỗi mẫu cũng có thể đặt danh sách duyệt, người theo dõi mặc định và hạn từ 1 đến 720 giờ cho mỗi cấp. Người lập có thể sửa danh sách gợi ý trước khi lưu. Tờ trình lưu riêng luồng đã chọn và số giờ của mẫu tại thời điểm lập. Đồng hồ bắt đầu khi hồ sơ đến từng cấp, và bắt đầu lại khi chuyển cấp. Trong danh sách, chọn **Quá hạn** để lọc các hồ sơ chờ duyệt đã qua hạn.
 
 Người đang giữ lượt duyệt có thể **Bàn giao lượt duyệt** cho người có quyền duyệt nằm ngoài luồng và danh sách theo dõi hiện tại. Cấp duyệt và hạn vẫn tiếp tục. Người nhận mới và người lập nhận thông báo. Lịch sử ghi người bàn giao, người nhận và lý do. Quyền xem và xử lý của người bàn giao kết thúc khi lượt duyệt được chuyển.

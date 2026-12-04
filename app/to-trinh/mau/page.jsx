@@ -7,6 +7,8 @@ import { moduleEnabled } from "../../../lib/modules.mjs";
 import { proposalTemplates } from "../../../lib/proposal-templates.mjs";
 import { proposalReviewers, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { ProposalRouting } from "../editor";
+import { maxProposalFields, proposalFieldTypes } from "../../../lib/proposal-fields.mjs";
+import FieldBuilder from "./field-builder";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,7 @@ function TemplateForm({template,reviewers,watchers}) {
     <label>Tên mẫu<input name="name" required maxLength={120} defaultValue={template?.name} /></label>
     <label>Tiêu đề gợi ý<input name="title" maxLength={200} defaultValue={template?.title} /></label>
     <label>Nội dung mẫu<textarea name="body" required rows={8} maxLength={12000} defaultValue={template?.body} /></label>
+    <FieldBuilder initial={template?.form_fields ?? []} types={proposalFieldTypes} limit={maxProposalFields} />
     <label>Hạn xử lý mỗi cấp (giờ)<input name="review_hours" type="number" min={1} max={720} step={1}
       defaultValue={template?.review_hours ?? ""} placeholder="Không đặt hạn" /></label>
     <ProposalRouting reviewers={reviewers} watchers={watchers} steps={template?.reviewer_ids} following={template?.watcher_ids} required={false} />

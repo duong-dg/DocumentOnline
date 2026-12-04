@@ -1,5 +1,6 @@
 import { action, Checks, FileInput, Options } from "../ui";
 import { maxReviewStages } from "../../lib/proposals.mjs";
+import { ProposalFieldInputs } from "./custom-fields";
 
 export function ProposalRouting({reviewers,watchers,steps=[],following=[],required=true}) {
   const available = new Set(reviewers.map(person=>person.id));
@@ -33,13 +34,17 @@ export function ProposalEditor({ reviewers, watchers, proposal, template, route=
   return <form className="stack" method="post" action={action(proposal ? "proposal-edit" : "proposal-create")}
     encType={proposal ? undefined : "multipart/form-data"}>
     {proposal && <input type="hidden" name="proposal" value={proposal.id} />}
-    {!proposal && template && <input type="hidden" name="template" value={template.id} />}
+    {!proposal && template && <>
+      <input type="hidden" name="template" value={template.id} />
+      <input type="hidden" name="template_form_version" value={template.form_version} />
+    </>}
     <label>Tiêu đề<input name="title" required maxLength={200} defaultValue={proposal?.title ?? template?.title} /></label>
     <ProposalRouting reviewers={reviewers} watchers={watchers}
       steps={proposal ? route.map(step=>step.id) : template?.reviewer_ids}
       following={proposal ? following : template?.watcher_ids} />
     {template?.review_hours && <p className="muted">Hạn xử lý theo mẫu · {template.review_hours} giờ cho mỗi cấp.</p>}
     <label>Nội dung<textarea name="body" required rows={8} maxLength={12000} defaultValue={proposal?.body ?? template?.body} /></label>
+    <ProposalFieldInputs fields={proposal?.form_fields ?? template?.form_fields} values={proposal?.form_values} />
     {!proposal && <FileInput required={false} allowImages />}
     <button className="primary">{proposal ? "Lưu thay đổi" : "Lưu bản nháp"}</button>
   </form>;

@@ -174,6 +174,7 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .report-metric dt { font-size: .8125rem; }
 .report-metric dd { margin: 2px 0 0; font-size: 1.4rem; font-weight: 750; }
 .proposal-detail-tools { margin-bottom: 14px; }
+#trao-doi { scroll-margin-top: 80px; }
 .proposal-list ul, .proposal-files, .proposal-history { list-style: none; margin: 0; padding: 0; }
 .proposal-list li, .proposal-files li { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); }
 .proposal-list li { justify-content: space-between; }
@@ -186,6 +187,11 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .proposal-detail h2 { min-width: 0; overflow-wrap: anywhere; }
 .proposal-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .proposal-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.proposal-custom-inputs, .template-field { display: grid; gap: 12px; }
+.proposal-custom-values { margin: 8px 0 0; display: grid; gap: 8px; }
+.proposal-custom-values > div { border-top: 1px solid var(--line); padding-top: 7px; break-inside: avoid; }
+.proposal-custom-values dt { font-weight: 650; overflow-wrap: anywhere; }
+.proposal-custom-values dd { margin: 2px 0 0; }
 .proposal-files li { flex-wrap: wrap; padding-inline: 0; }
 .proposal-files form { margin-inline-start: auto; }
 .proposal-thumbnail { display: block; width: 64px; height: 52px; border: 1px solid var(--line); border-radius: 8px; object-fit: contain; }

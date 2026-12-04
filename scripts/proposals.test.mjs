@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";
 import ExcelJS from "exceljs";
 
@@ -157,7 +157,18 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const send = () => post("proposal-submit",{proposal:item},author);
   const decide = (operation,cookie,revision,note="") => post("proposal-"+operation,{proposal:item,revision,note},cookie);
   await expect(await request(nextPath,{cookie:outsider}),404);
+  const comment = {proposal:item,request_id:randomUUID(),message:"Đã bổ sung báo giá mới"};
+  await expect(await post("proposal-comment",comment,author),400);
   await expect(await send(),303);
+  await expect(await post("proposal-comment",comment,second),400);
+  await expect(await post("proposal-comment",comment,author),303);
+  await expect(await post("proposal-comment",{...comment,message:"Tin gửi trùng không lưu"},author),303);
+  assert.match(await html(nextPath,outsider),/Đã bổ sung báo giá mới/);
+  assert.doesNotMatch(await html(nextPath,outsider),/Tin gửi trùng không lưu/);
+  assert.match(await html("/?view=notifications",outsider),/Có trao đổi mới trong tờ trình/);
+  assert.doesNotMatch(await html("/?view=notifications",second),/Có trao đổi mới trong tờ trình/);
+  await expect(await post("proposal-comment",{...comment,request_id:randomUUID(),message:"Tôi đã xem báo giá"},outsider),303);
+  assert.match(await html("/?view=notifications",author),/Có trao đổi mới trong tờ trình/);
   assert.match(await html(nextPath,author),/Hạn xử lý cấp hiện tại/);
   assert.doesNotMatch(await html("/to-trinh?tab=duyet&overdue=1",admin),/Tờ trình ba cấp/);
   assert.match(await html("/to-trinh?tab=theo-doi",outsider),/Tờ trình ba cấp/);
@@ -177,6 +188,7 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.doesNotMatch(await html("/to-trinh?tab=duyet",admin),/Tờ trình ba cấp/);
   assert.match(await html("/?view=notifications",second),/Có tờ trình chờ duyệt/);
   await expect(await request(nextFile,{cookie:second}),200);
+  assert.match(await html(nextPath,second),/Đã bổ sung báo giá mới/);
   await expect(await decide("approve",admin,"1"),400);
   await expect(await decide("return",second,"1","Kiểm tra dự toán"),303);
   await expect(await send(),303);
@@ -272,4 +284,49 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   await expect(await post("proposal-approve",{proposal:assignedId,revision:"1"},third),400);
   await expect(await post("proposal-approve",{proposal:assignedId,revision:"2"},third),303);
   assert.doesNotMatch(await html("/?view=notifications",third),/Nhắc duyệt tờ trình/);
+
+  const fields = [
+    {label:"Số tiền dự kiến",type:"number",required:true},
+    {label:"Ngày cần hàng",type:"date",required:true},
+    {label:"Mức ưu tiên",type:"choice",options:["Bình thường","Gấp"]},
+    {label:"Đã có báo giá",type:"yesno"}
+  ];
+  const structured = {name:"Đề xuất có trường "+suffix,title:"Đề xuất theo mẫu",body:"Nội dung mẫu",active:"1"};
+  await expect(await post("proposal-template-save",{...structured,template_fields:JSON.stringify([fields[0],fields[0]])},admin),400);
+  await expect(await post("proposal-template-save",{...structured,template_fields:JSON.stringify(fields)},admin),303);
+  const structuredId = (await html("/to-trinh/tao",author)).match(new RegExp(`<option value="(\\d+)">Đề xuất có trường ${suffix}</option>`))?.[1];
+  assert.ok(structuredId);
+  const fullForm = await html("/to-trinh/tao?template="+structuredId,author);
+  assert.match(fullForm,/Số tiền dự kiến/);
+  assert.match(fullForm,/<input(?=[^>]*name="custom_0")(?=[^>]*type="number")[^>]*>/);
+  assert.match(fullForm,/name="custom_2"/);
+  const common = {...values,template:structuredId,template_form_version:"0",title:"Hồ sơ có dữ liệu riêng "+suffix};
+  await expect(await post("proposal-create",{...common,custom_0:"1e10"},author),400);
+  const blank = await post("proposal-create",common,author);
+  await expect(blank,303);
+  const filledPath = new URL(blank.headers.get("location")).pathname;
+  const filledId = filledPath.split("/").at(-1);
+  assert.match(await html(filledPath,author),/Cần bổ sung trước khi gửi/);
+  await expect(await post("proposal-submit",{proposal:filledId},author),400);
+  const filled = {...values,proposal:filledId,custom_fields_present:"1",custom_0:"1200000.5",custom_1:"2026-12-20",custom_2:"Gấp",custom_3:"Có"};
+  await expect(await post("proposal-edit",{...filled,custom_1:"2026-02-30"},author),400);
+  await expect(await post("proposal-edit",{...filled,custom_2:"Không tồn tại"},author),400);
+  await expect(await post("proposal-edit",filled,author),303);
+  await expect(await post("proposal-template-save",{...structured,template:structuredId,template_fields:JSON.stringify([
+    {...fields[0],label:"Ngân sách mới"},...fields.slice(1)
+  ])},admin),303);
+  await expect(await post("proposal-create",common,author),400);
+  assert.match(await html("/to-trinh/tao?template="+structuredId,author),/Ngân sách mới/);
+  assert.doesNotMatch(await html(filledPath,author),/Ngân sách mới/);
+  await expect(await post("proposal-submit",{proposal:filledId},author),303);
+  await expect(await post("proposal-return",{proposal:filledId,revision:"1",note:"Kiểm tra lại số tiền"},admin),303);
+  await expect(await post("proposal-edit",{...filled,custom_0:"1250000.5"},author),303);
+  await expect(await post("proposal-submit",{proposal:filledId},author),303);
+  const versioned = await html(filledPath,author);
+  assert.match(versioned,/1200000\.5/);
+  assert.match(versioned,/1250000\.5/);
+  const paper = await html(filledPath+"/in",author);
+  assert.match(paper,/1250000\.5/);
+  assert.doesNotMatch(paper,/1200000\.5/);
+  await expect(await request(filledPath,{cookie:outsider}),404);
 });

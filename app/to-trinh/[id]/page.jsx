@@ -7,7 +7,9 @@ import { moduleEnabled } from "../../../lib/modules.mjs";
 import { proposalCode, proposalEvents, proposalReviewers, proposalStatuses, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { previewImageTypes } from "../../../lib/upload-image.mjs";
 import { ProposalEditor } from "../editor";
+import { ProposalFieldValues } from "../custom-fields";
 import { reminderAvailable } from "../../../lib/proposal-reminders.mjs";
+import Discussion from "./discussion";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,7 @@ export default async function ProposalPage({params,searchParams}) {
   if (!item) notFound();
   const author = item.author_id === user.id;
   const editable = author && ["draft","returned"].includes(item.status);
+  const missingFields = item.form_fields.filter((field,index)=>field.required && !item.form_values[index]).map(field=>field.label);
   const [files,events,route,following,reviewers,watchers] = await Promise.all([
     rows(`SELECT id,file_name,media_type,octet_length(file_content) AS bytes FROM proposal_attachments
       WHERE proposal_id=$1 AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposalId,user.id]),
@@ -43,7 +46,10 @@ export default async function ProposalPage({params,searchParams}) {
   return <Shell user={user} title="Chi tiết tờ trình" active="proposals">
     <div className="admin-toolbar proposal-detail-tools">
       <Link href="/to-trinh">Về danh sách tờ trình</Link>
-      <Link className="button compact" href={`/to-trinh/${proposalId}/in`} target="_blank" rel="noopener" prefetch={false}>In / PDF</Link>
+      <div className="actions">
+        {item.status !== "draft" && <a className="button compact" href="#trao-doi">Trao đổi</a>}
+        <Link className="button compact" href={`/to-trinh/${proposalId}/in`} target="_blank" rel="noopener" prefetch={false}>In / PDF</Link>
+      </div>
     </div>
     {author && filters.reminded === "1" && <p className="message success" role="status">Đã gửi nhắc duyệt.</p>}
     <div className="proposal-detail">
@@ -61,12 +67,16 @@ export default async function ProposalPage({params,searchParams}) {
             {item.overdue ? "Quá hạn từ" : "Hạn xử lý cấp hiện tại"} · {day(item.review_due_at)}
           </p> : editable && item.review_hours && <small>Hạn bắt đầu khi đến lượt duyệt · {item.review_hours} giờ mỗi cấp</small>}
           <p className="proposal-copy">{item.body}</p>
-          {editable && <details className="admin-action"><summary>Chỉnh sửa tờ trình</summary>
+          {item.form_fields.length > 0 && <section><h2>Thông tin theo mẫu</h2>
+            <ProposalFieldValues fields={item.form_fields} values={item.form_values} /></section>}
+          {editable && <details className="admin-action" open={missingFields.length > 0 || undefined}><summary>Chỉnh sửa tờ trình</summary>
             <div className="admin-action-body"><ProposalEditor reviewers={reviewers} watchers={watchers} proposal={item}
               route={route} following={following.map(person=>person.id)} /></div>
           </details>}
-          {editable && <form method="post" action={action("proposal-submit")}>
-            {reference}<button className="primary">Gửi duyệt</button>
+          {editable && <form method="post" action={action("proposal-submit")} className="stack">
+            {reference}
+            {missingFields.length > 0 && <p className="muted">Cần bổ sung trước khi gửi · {missingFields.join(", ")}</p>}
+            <button className="primary" disabled={missingFields.length > 0}>Gửi duyệt</button>
           </form>}
           {author && item.status === "submitted" && <div className="actions">
             {item.can_remind ? <form method="post" action={action("proposal-remind")}>
@@ -92,6 +102,7 @@ export default async function ProposalPage({params,searchParams}) {
             </form>
           </details>}
         </section>
+        {item.status !== "draft" && <Discussion proposal={proposalId} user={user} before={filters.comment_before} />}
         <section className="card admin-tools stack">
           <h2>Tệp đính kèm</h2>
           {files.length ? <ul className="proposal-files">{files.map(file => {
@@ -120,6 +131,7 @@ export default async function ProposalPage({params,searchParams}) {
           {event.note && <p className="proposal-copy">{event.note}</p>}
           {event.submission_title && <details><summary>Nội dung lúc gửi</summary>
             <strong>{event.submission_title}</strong><p className="proposal-copy">{event.submission_body}</p>
+            {event.submission_values && <ProposalFieldValues fields={item.form_fields} values={event.submission_values} />}
           </details>}
         </li>)}</ol>
       </section>

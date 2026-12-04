@@ -133,7 +133,7 @@ export async function POST(request, { params }) {
     if (action.startsWith("proposal-")) {
       const operation = action.slice("proposal-".length);
       if (!moduleEnabled("proposals") ||
-          !["create","edit","attach","remove-file","submit","approve","return","withdraw","delegate","remind"].includes(operation)) {
+          !["create","edit","attach","remove-file","submit","approve","return","withdraw","delegate","remind","comment"].includes(operation)) {
         return status(404,"Không tìm thấy thao tác.");
       }
       if (operation === "create" || operation === "attach") {
