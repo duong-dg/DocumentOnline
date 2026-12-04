@@ -7,16 +7,17 @@ import { moduleEnabled } from "../../../lib/modules.mjs";
 import { proposalCode, proposalEvents, proposalReviewers, proposalStatuses, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { previewImageTypes } from "../../../lib/upload-image.mjs";
 import { ProposalEditor } from "../editor";
+import { reminderAvailable } from "../../../lib/proposal-reminders.mjs";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProposalPage({params}) {
+export default async function ProposalPage({params,searchParams}) {
   if (!moduleEnabled("proposals")) notFound();
-  const [user,path] = await Promise.all([viewer(),params]);
+  const [user,path,filters] = await Promise.all([viewer(),params,searchParams]);
   if (!user || user.must_change_password) redirect("/");
   const proposalId = id(path.id);
   if (!proposalId) notFound();
-  const [item] = await rows(`SELECT p.*,p.review_due_at<now() AS overdue,author.display_name AS author
+  const [item] = await rows(`SELECT p.*,p.review_due_at<now() AS overdue,${reminderAvailable} AS can_remind,author.display_name AS author
     FROM proposals p JOIN employees author ON author.id=p.author_id
     WHERE p.id=$1 AND can_view_proposal($2,p.id)`,[proposalId,user.id]);
   if (!item) notFound();
@@ -25,7 +26,7 @@ export default async function ProposalPage({params}) {
   const [files,events,route,following,reviewers,watchers] = await Promise.all([
     rows(`SELECT id,file_name,media_type,octet_length(file_content) AS bytes FROM proposal_attachments
       WHERE proposal_id=$1 AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposalId,user.id]),
-    rows(`SELECT h.*,e.display_name,recipient.display_name AS delegate FROM proposal_events h JOIN employees e ON e.id=h.actor_id
+    rows(`SELECT h.*,COALESCE(e.display_name,'Hệ thống') AS display_name,recipient.display_name AS delegate FROM proposal_events h LEFT JOIN employees e ON e.id=h.actor_id
       LEFT JOIN employees recipient ON recipient.id=h.delegate_id
       WHERE h.proposal_id=$1 AND can_view_proposal($2,h.proposal_id) ORDER BY h.id DESC`,[proposalId,user.id]),
     rows(`SELECT e.id,e.display_name,r.stage FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
@@ -44,6 +45,7 @@ export default async function ProposalPage({params}) {
       <Link href="/to-trinh">Về danh sách tờ trình</Link>
       <Link className="button compact" href={`/to-trinh/${proposalId}/in`} target="_blank" rel="noopener" prefetch={false}>In / PDF</Link>
     </div>
+    {author && filters.reminded === "1" && <p className="message success" role="status">Đã gửi nhắc duyệt.</p>}
     <div className="proposal-detail">
       <div>
         <section className="card admin-tools stack">
@@ -66,9 +68,14 @@ export default async function ProposalPage({params}) {
           {editable && <form method="post" action={action("proposal-submit")}>
             {reference}<button className="primary">Gửi duyệt</button>
           </form>}
-          {author && item.status === "submitted" && <form method="post" action={action("proposal-withdraw")}>
-            {reference}<button>Thu hồi về bản nháp</button>
-          </form>}
+          {author && item.status === "submitted" && <div className="actions">
+            {item.can_remind ? <form method="post" action={action("proposal-remind")}>
+              {reference}<input type="hidden" name="revision" value={item.review_revision} />
+              <input type="hidden" name="stage" value={item.review_stage} />
+              <button>Nhắc duyệt</button>
+            </form> : <small>Đã nhắc · {day(item.review_reminded_at)}. Có thể nhắc lại sau 24 giờ.</small>}
+            <form method="post" action={action("proposal-withdraw")}>{reference}<button>Thu hồi về bản nháp</button></form>
+          </div>}
           {reviewing && <form className="stack" method="post">
             {reference}<input type="hidden" name="revision" value={item.review_revision} />
             <label>Ý kiến<textarea name="note" rows={3} maxLength={2000} placeholder="Bắt buộc khi trả lại" /></label>

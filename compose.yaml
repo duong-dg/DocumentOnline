@@ -61,3 +61,16 @@ services:
       timeout: 5s
       retries: 12
     restart: unless-stopped
+  proposal-reminders:
+    profiles: ["proposal-reminders"]
+    image: document-online:local
+    command: ["node", "scripts/remind-proposal-reviews.mjs", "--watch"]
+    environment:
+      <<: *db-env
+      PGUSER: document_runtime
+      PGPASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
+      ENABLED_MODULES: "${ENABLED_MODULES:-documents}"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped

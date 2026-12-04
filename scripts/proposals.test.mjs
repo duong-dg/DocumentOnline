@@ -238,6 +238,11 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const assignedPath = new URL(assigned.headers.get("location")).pathname;
   const assignedId = assignedPath.split("/").at(-1);
   await expect(await post("proposal-submit",{proposal:assignedId},author),303);
+  const reminder = {proposal:assignedId,revision:"1",stage:"1"};
+  await expect(await post("proposal-remind",reminder,second),400);
+  await expect(await post("proposal-remind",reminder,author),303);
+  await expect(await post("proposal-remind",reminder,author),400);
+  assert.match(await html("/?view=notifications",admin),/Nhắc duyệt tờ trình/);
   const before = await html(assignedPath,admin);
   assert.match(before,/Bàn giao lượt duyệt/);
   const assignedFile = before.match(/href="(\/api\/proposals\/\d+\/attachments\/\d+)"/)?.[1];
@@ -259,8 +264,12 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.equal(deadline(after),deadline(before));
   assert.match(after,/Bàn giao cấp 1/);
   assert.match(after,/Vắng mặt, bàn giao đồng nghiệp/);
+  assert.match(after,/Nhắc duyệt cấp 1/);
+  await expect(await post("proposal-remind",{...reminder,revision:"2"},author),303);
+  assert.match(await html("/?view=notifications",third),/Nhắc duyệt tờ trình/);
   assert.match((await html(assignedPath+"/in",author)).replaceAll("<!-- -->",""),new RegExp("Người nhận · "+thirdName));
   assert.match(await html("/?view=notifications",author),/Đã bàn giao lượt duyệt/);
   await expect(await post("proposal-approve",{proposal:assignedId,revision:"1"},third),400);
   await expect(await post("proposal-approve",{proposal:assignedId,revision:"2"},third),303);
+  assert.doesNotMatch(await html("/?view=notifications",third),/Nhắc duyệt tờ trình/);
 });

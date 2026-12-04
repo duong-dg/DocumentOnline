@@ -26,6 +26,16 @@ Mỗi mẫu cũng có thể đặt danh sách duyệt, người theo dõi mặc 
 
 Người đang giữ lượt duyệt có thể **Bàn giao lượt duyệt** cho người có quyền duyệt nằm ngoài luồng và danh sách theo dõi hiện tại. Cấp duyệt và hạn vẫn tiếp tục. Người nhận mới và người lập nhận thông báo. Lịch sử ghi người bàn giao, người nhận và lý do. Quyền xem và xử lý của người bàn giao kết thúc khi lượt duyệt được chuyển.
 
+Người lập có thể bấm **Nhắc duyệt** khi tờ trình đang chờ. Cùng một lượt duyệt giới hạn một lần nhắc trong 24 giờ. Khi bật nhắc tự động, hệ thống kiểm tra mỗi 5 phút và gửi tối đa một thông báo quá hạn cho mỗi lượt được giao, vẫn áp dụng giới hạn 24 giờ. Thông báo hiện trong app và lịch sử hồ sơ.
+
+Sau khi cập nhật và chạy migration, bật nhắc tự động trên VM bằng:
+
+```bash
+docker compose --profile proposal-reminders up -d --no-deps --force-recreate proposal-reminders
+```
+
+Khi cập nhật app lần sau, chạy lại lệnh trên nếu đơn vị dùng nhắc tự động để dịch vụ lấy cùng image mới.
+
 ## Chức năng và phạm vi quyền
 
 - Quản trị viên cấp tài khoản, tạo phòng ban, quản lý nhóm, cấp quyền, xem nhật ký và khôi phục tài liệu. Hệ thống không có chức năng đăng ký công khai.
