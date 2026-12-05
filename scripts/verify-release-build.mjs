@@ -2,13 +2,13 @@ import { access,readdir,readFile,unlink } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const [edition,target="."] = process.argv.slice(2);
-if (!["documents","proposals","suite"].includes(edition)) throw Error("Invalid edition.");
+if (!["documents","proposals","tasks","suite"].includes(edition)) throw Error("Invalid edition.");
 const root = resolve(target);
 const standalone = resolve(root,".next/standalone");
 await access(resolve(standalone,"server.js"));
 const routes = Object.keys(JSON.parse(await readFile(resolve(root,".next/server/app-paths-manifest.json"),"utf8")));
 for (const [name,prefixes] of [
-  ["documents",["/documents/","/api/documents/"]],["proposals",["/to-trinh/","/api/proposals/"]]
+  ["documents",["/documents/","/api/documents/"]],["proposals",["/to-trinh/","/api/proposals/"]],["tasks",["/giao-viec/"]]
 ]) {
   for (const prefix of prefixes) {
     if (routes.some(route=>route.startsWith(prefix)) !== (edition === "suite" || edition === name)) {

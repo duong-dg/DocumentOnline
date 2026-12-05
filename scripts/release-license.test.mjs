@@ -16,6 +16,7 @@ test("Giấy phép chỉ chấp nhận đúng chữ ký, bản cài, phân hệ 
   };
   const token = issue(license);
   assert.deepEqual(readReleaseLicense(token,key,license.installation,now),license);
+  assert.deepEqual(readReleaseLicense(issue({...license,modules:["tasks"]}),key,license.installation,now)?.modules,["tasks"]);
   assert.equal(readReleaseLicense(token,key,"other-installation",now),null);
   assert.equal(readReleaseLicense(token,key,license.installation,now+1000),null);
   assert.equal(readReleaseLicense(issue({...license,modules:["unknown"]}),key,license.installation,now),null);

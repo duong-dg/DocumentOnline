@@ -9,8 +9,9 @@ const items = [
 ];
 const upload = { key:"upload", label:"Tải lên", url:"/?view=upload", path:"M4 15v5h16v-5 M12 16V4m-4 4 4-4 4 4" };
 const proposals = { key:"proposals", label:"Tờ trình", url:"/to-trinh", path:"M5 3h10l4 4v14H5z M8 13l3 3 5-6" };
+const work = { key:"work-tasks", label:"Công việc", url:"/giao-viec", path:"M5 4h14v16H5z M8 12l3 3 5-6" };
 
-export default function MobileBar({active,initialCount,showUpload,libraryUrl,showProposals,portalUrl,notificationsUrl,accountUrl}) {
+export default function MobileBar({active,initialCount,showUpload,libraryUrl,showProposals,showWorkTasks,portalUrl,notificationsUrl,accountUrl}) {
   const [count,setCount] = useState(initialCount);
   useEffect(() => setCount(initialCount),[initialCount]);
   useEffect(() => {
@@ -38,6 +39,7 @@ export default function MobileBar({active,initialCount,showUpload,libraryUrl,sho
       ...(libraryUrl ? [{key:"library",label:"Thư viện",url:libraryUrl,path:"M4 3h16v18H4z M8 7h8m-8 4h8m-8 4h5"}] : []),
       ...(showUpload ? [upload] : []),
       ...(showProposals ? [proposals] : []),
+      ...(showWorkTasks ? [work] : []),
       {...items[0],url:notificationsUrl},
       {...items[1],url:accountUrl}
     ].map(item => <Link key={item.key} href={item.url} prefetch={false}

@@ -4,8 +4,8 @@ import { relative,resolve,sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const [edition,target,keyFile] = process.argv.slice(2);
-const editions = {documents:["documents"],proposals:["proposals"],suite:["documents","proposals"]};
-if (!Object.hasOwn(editions,edition) || !target || !keyFile) throw Error("Usage: prepare-release.mjs {documents|proposals|suite} NEW_DIR PUBLIC_KEY");
+const editions = {documents:["documents"],proposals:["proposals"],tasks:["tasks"],suite:["documents","proposals","tasks"]};
+if (!Object.hasOwn(editions,edition) || !target || !keyFile) throw Error("Usage: prepare-release.mjs {documents|proposals|tasks|suite} NEW_DIR PUBLIC_KEY");
 const modules = editions[edition];
 const key = createPublicKey(await readFile(keyFile));
 if (key.asymmetricKeyType !== "ed25519") throw Error("Cần khóa công khai Ed25519.");
@@ -16,6 +16,10 @@ const root = fileURLToPath(new URL("../",import.meta.url));
 const out = resolve(target);
 const replacements = new Map();
 const omitted = new Set();
+if (!modules.includes("tasks")) {
+  for (const path of ["app/giao-viec","lib/work-tasks.mjs"]) omitted.add(path);
+  replacements.set("lib/work-task-actions.mjs","export async function createWorkTask() { throw Error('Unavailable'); }\nexport { createWorkTask as updateWorkTask };\n");
+}
 if (!modules.includes("documents")) {
   for (const path of ["app/documents","app/api/documents","app/folder-strip.jsx","app/member-picker.jsx","lib/folders.mjs"]) omitted.add(path);
   replacements.set("app/document-workspace.jsx",'import { notFound } from "next/navigation";\nexport default function DocumentWorkspace() { notFound(); }\n');

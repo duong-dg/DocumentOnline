@@ -10,7 +10,7 @@ export async function Notifications({user,parameters,workspace}) {
   const context = <input type="hidden" name="module" value={workspace} />;
   const page = typeof parameters.page === "string" && /^[1-9][0-9]{0,3}$/.test(parameters.page) ? Number(parameters.page) : 1;
   const [items,recipients] = await Promise.all([
-    rows(`SELECT n.id,n.title,n.body,n.created_at,n.document_id,n.proposal_id,e.display_name AS sender
+    rows(`SELECT n.id,n.title,n.body,n.created_at,n.document_id,n.proposal_id,n.work_task_id,e.display_name AS sender
       FROM notifications n JOIN employees e ON e.id=n.sender_id
       WHERE n.recipient_id=$1 AND n.read_at IS NULL AND ${visibleNotice()}
       ORDER BY n.id DESC LIMIT 31 OFFSET $2`,[user.id,(page-1)*30]),
@@ -33,7 +33,8 @@ export async function Notifications({user,parameters,workspace}) {
       <ul className="notifications-list">{items.slice(0,30).map(item => <NotificationItem key={item.id} id={item.id} workspace={workspace}
         title={item.title} metadata={`${item.sender} · ${day(item.created_at)}`}
         body={item.body} documentUrl={item.document_id ? fileAddress(item.document_id) : undefined}
-        proposalUrl={item.proposal_id ? "/to-trinh/" + item.proposal_id : undefined} />)}</ul>
+        proposalUrl={item.proposal_id ? "/to-trinh/" + item.proposal_id : undefined}
+        taskUrl={item.work_task_id ? "/giao-viec/" + item.work_task_id : undefined} />)}</ul>
       <div className="actions">{page>1 && <Link className="button secondary" href={url(page-1)}>Trang trước</Link>}
       {items.length>30 && <Link className="button secondary" href={url(page+1)}>Trang sau</Link>}</div>
     </section>
@@ -42,14 +43,16 @@ export async function Notifications({user,parameters,workspace}) {
 
 export function Tasks({user,workspace}) {
   const proposals = workspace === "proposals";
+  const tasks = workspace === "tasks";
   return <section className="card form-card"><div className="actions">
     {proposals ? <>
       <Link className="button secondary" href="/to-trinh">Tờ trình</Link>
       <Link className="button secondary" href="/to-trinh/tao">Tạo tờ trình</Link>
       <Link className="button secondary" href="/to-trinh/bao-cao">Báo cáo</Link>
       {user.role === "admin" && <Link className="button secondary" href="/to-trinh/mau">Quản lý mẫu</Link>}
-    </> : <Link className="button secondary" href={documentsPath()}>Tìm tài liệu</Link>}
-    {!proposals && canUpload(user) && <>
+    </> : tasks ? <Link className="button secondary" href="/giao-viec">Công việc của tôi</Link> :
+      <Link className="button secondary" href={documentsPath()}>Tìm tài liệu</Link>}
+    {workspace === "documents" && canUpload(user) && <>
       <Link className="button secondary" href="/?view=upload">Tải tài liệu lên</Link>
       <Link className="button secondary" href="/?view=folders">Thư mục</Link>
     </>}

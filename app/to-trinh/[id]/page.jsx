@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { action, day, FileInput, Options, Shell, size } from "../../ui";
 import { rows, viewer } from "../../../lib/current";
 import { id } from "../../../lib/manage.mjs";
-import { canUseModule, moduleEnabled } from "../../../lib/modules.mjs";
+import { canAssignTask, canUseModule, moduleEnabled } from "../../../lib/modules.mjs";
 import { canCancelProposal, hasProposalApproval, proposalCode, proposalEvents, proposalReviewers, proposalStatuses, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { previewImageTypes } from "../../../lib/upload-image.mjs";
 import { ProposalEditor } from "../editor";
@@ -97,6 +97,8 @@ export default async function ProposalPage({params,searchParams}) {
         Danh sách
       </Link>
       <div className="actions">
+        {item.status === "approved" && canAssignTask(user) &&
+          <Link className="button compact" href={`/giao-viec/tao?proposal=${proposalId}`}>Giao thực hiện</Link>}
         {item.participant && item.status !== "draft" && <a className="button compact proposal-desktop-discussion" href="#trao-doi">Trao đổi</a>}
         {author && <Link className="button compact" href={`/to-trinh/tao?copy=${proposalId}`}>Tạo từ tờ trình này</Link>}
         <Link className="button compact" href={`/to-trinh/${proposalId}/in`} target="_blank" rel="noopener" prefetch={false}>In / PDF</Link>

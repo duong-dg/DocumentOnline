@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import AdminDialog from "./admin-dialog";
 
-export default function NotificationItem({id, title, metadata, body, documentUrl, proposalUrl, workspace}) {
+export default function NotificationItem({id, title, metadata, body, documentUrl, proposalUrl, taskUrl, workspace}) {
   const router = useRouter();
   const updating = useRef(false);
 
@@ -29,8 +29,9 @@ export default function NotificationItem({id, title, metadata, body, documentUrl
     <strong>{title}</strong>
     <small>{metadata}</small>
     <div className="actions notice-item-actions">
-      {documentUrl || proposalUrl ? <a className="button secondary compact" href={documentUrl || proposalUrl} target="_blank" rel="noopener"
-        onClick={() => void markRead()} onAuxClick={event => { if (event.button === 1) void markRead(); }}>{proposalUrl ? "Mở tờ trình" : "Mở tài liệu"}</a> :
+      {documentUrl || proposalUrl || taskUrl ? <a className="button secondary compact" href={documentUrl || proposalUrl || taskUrl} target="_blank" rel="noopener"
+        onClick={() => void markRead()} onAuxClick={event => { if (event.button === 1) void markRead(); }}>
+          {taskUrl ? "Mở công việc" : proposalUrl ? "Mở tờ trình" : "Mở tài liệu"}</a> :
         <AdminDialog label="Xem thông báo" title={title} context={metadata} onClose={markRead}><p>{body}</p></AdminDialog>}
       <form method="post" action="/api/action/notification-read">
         <input type="hidden" name="notification" value={id} />

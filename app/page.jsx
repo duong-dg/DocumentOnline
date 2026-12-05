@@ -46,7 +46,7 @@ export default async function Page({ searchParams }) {
   if (view === "license") {
     if (!releasePolicy || user.role !== "admin") notFound();
     const license = releaseLicense();
-    const moduleNames = {documents:"Thư viện tài liệu",proposals:"Tờ trình"};
+    const moduleNames = {documents:"Thư viện tài liệu",proposals:"Tờ trình",tasks:"Giao việc"};
     return <Shell user={user} title="Giấy phép" active="license" workspace={workspace}>
       <section className="card form-card stack">
         <h2>{license ? "Giấy phép hợp lệ" : "Chưa có giấy phép hợp lệ"}</h2>
@@ -71,7 +71,7 @@ export default async function Page({ searchParams }) {
   if ((user.role === "admin" && Object.hasOwn(pages, view)) || (view === "folders" && canUpload(user))) {
     return <Shell user={user} title={titles[view]} active={view} workspace={documentViews.has(view) ? "documents" : workspace}>{await pages[view](user,parameters,workspace)}</Shell>;
   }
-  if (!canUseModule(user,"documents") || (moduleEntry && landing === "/to-trinh")) {
+  if (!canUseModule(user,"documents") || (moduleEntry && (landing === "/to-trinh" || landing === "/giao-viec"))) {
     redirect(landing);
   }
   return <DocumentWorkspace user={user} parameters={parameters} view={view} />;

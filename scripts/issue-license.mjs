@@ -2,10 +2,10 @@ import { createPrivateKey,randomUUID,sign } from "node:crypto";
 import { readFile,writeFile } from "node:fs/promises";
 
 const [privateKeyFile,installation,customer,edition,expires,output] = process.argv.slice(2);
-const editions = {documents:["documents"],proposals:["proposals"],suite:["documents","proposals"]};
+const editions = {documents:["documents"],proposals:["proposals"],tasks:["tasks"],suite:["documents","proposals","tasks"]};
 if (!output || !/^[A-Za-z0-9][A-Za-z0-9._-]{7,79}$/.test(installation ?? "") || !customer?.trim() ||
     customer.length>150 || !Object.hasOwn(editions,edition ?? "")) {
-  throw Error("Usage: issue-license.mjs PRIVATE_KEY INSTALLATION_ID CUSTOMER {documents|proposals|suite} {YYYY-MM-DD|perpetual} OUTPUT");
+  throw Error("Usage: issue-license.mjs PRIVATE_KEY INSTALLATION_ID CUSTOMER {documents|proposals|tasks|suite} {YYYY-MM-DD|perpetual} OUTPUT");
 }
 const issuedAt = Date.now();
 const expiresAt = expires === "perpetual" ? null : Date.parse(expires+"T17:00:00.000Z");

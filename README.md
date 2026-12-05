@@ -4,7 +4,7 @@ Next.js App Router, PostgreSQL 17 và Docker Compose. Bản cài mới cho mạn
 
 ## Phát hành bản thương mại
 
-Dùng `Dockerfile.release` để phát hành gói `proposals`, `documents` hoặc `suite`. Gói đơn lẻ loại bỏ trang, API chuyên biệt và phần triển khai chính của phân hệ còn lại trước khi biên dịch. Image chỉ cần bản build standalone, tài nguyên tĩnh và tập lệnh vận hành. Migration vẫn dùng lược đồ chung để nâng gói trên cùng cơ sở dữ liệu. Giữ repo và quy trình build bên nhà cung cấp.
+Dùng `Dockerfile.release` để phát hành gói `proposals`, `documents`, `tasks` hoặc `suite`. Gói đơn lẻ loại bỏ trang, API chuyên biệt và phần triển khai chính của phân hệ còn lại trước khi biên dịch. Image chỉ cần bản build standalone, tài nguyên tĩnh và tập lệnh vận hành. Migration vẫn dùng lược đồ chung để nâng gói trên cùng cơ sở dữ liệu. Giữ repo và quy trình build bên nhà cung cấp.
 
 Tạo khóa Ed25519 một lần trong thư mục quản lý khóa nằm ngoài checkout. Chỉ đưa khóa công khai vào bước build. Giữ khóa riêng ở máy phát hành.
 
@@ -34,12 +34,20 @@ node scripts/release-signature.mjs verify document-online-public.pem "$RELEASE_I
 Cấp một giấy phép cho mỗi mã bản cài. Dùng ngày dạng `YYYY-MM-DD` để hết hạn vào lúc 00:00 giờ Việt Nam của ngày đó, hoặc dùng `perpetual`.
 
 ```bash
-node scripts/issue-license.mjs /secure/document-online-private.pem +  hml-vm-001 "Khách hàng mẫu" proposals 2027-01-01 document-online.lic
+node scripts/issue-license.mjs /secure/document-online-private.pem hml-vm-001 "Khách hàng mẫu" proposals 2027-01-01 document-online.lic
 ```
 
 Bàn giao `compose.release.yaml`, file giấy phép và thông tin xác minh image. Trên máy khách, cấu hình `DOCUMENT_RELEASE_IMAGE` bằng địa chỉ kèm digest, `DOCUMENT_INSTALLATION_ID` bằng mã cấp license và `DOCUMENT_LICENSE_PATH` bằng đường dẫn tuyệt đối tới file. File phải đọc được từ container. Dùng các biến kết nối và HTTPS ở mục cài đặt bên dưới. Khởi động với `docker compose -f compose.release.yaml up -d`. Tạo admin lần đầu bằng `docker compose -f compose.release.yaml run --rm -T migrate node operations/scripts/create-admin.mjs` và nhập mật khẩu qua stdin.
 
 Khi gia hạn, thay file giấy phép rồi tạo lại container `app` và worker nhắc duyệt nếu đang bật. Trạng thái hiển thị trong **Quản trị chung → Giấy phép**. Nếu giấy phép thiếu, sai chữ ký, sai mã bản cài hoặc hết hạn, ứng dụng khóa các phân hệ và giữ dữ liệu để mở lại khi có license hợp lệ. Mã bản cài là mã quản lý do bạn cấp. Quản trị viên có toàn quyền máy chủ vẫn có thể sao chép cấu hình hoặc sửa chương trình đã nhận. Phần bảo vệ phân hệ chưa bán đến từ việc không đưa phần triển khai đó vào gói.
+
+## Bật phân hệ Giao việc
+
+Bản cài thường bật Giao việc bằng `ENABLED_MODULES=tasks` hoặc thêm `tasks` vào danh sách hiện có. Đặt `DEFAULT_MODULE=portal` để chọn phân hệ sau đăng nhập, hoặc `DEFAULT_MODULE=tasks` nếu Giao việc là màn hình chính. Bản thương mại dùng gói `tasks` hoặc `suite` và giấy phép có quyền `tasks`. Giấy phép Suite đã phát hành trước khi có Giao việc vẫn mở các phân hệ ghi trong giấy phép.
+
+Quản trị viên cấp **Giao việc** tại **Quản trị chung → Nhân viên → Phân quyền** cho người cần nhận việc. Bật **Cho phép giao việc cho người khác** cho người được tạo việc. Người giao và người thực hiện xem được công việc của mình. Người thực hiện chuyển trạng thái **Chờ làm → Đang làm → Hoàn thành**. Hệ thống gửi thông báo khi nhận việc và khi công việc hoàn thành.
+
+Từ tờ trình đã duyệt, người có quyền giao việc có thể chọn **Giao thực hiện**. Liên kết tờ trình chỉ hiện khi tài khoản cũng có quyền xem hồ sơ đó.
 
 ## Bật phân hệ Tờ trình
 

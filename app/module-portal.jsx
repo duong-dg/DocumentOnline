@@ -5,7 +5,8 @@ import { NavIcon } from "./navigation";
 export default function ModulePortal({user}) {
   const modules = {
     documents:{name:"Thư viện tài liệu",icon:"library",href:documentsPath(),summary:"Tra cứu và mở tài liệu bạn được cấp quyền xem."},
-    proposals:{name:"Tờ trình",icon:"proposals",href:"/to-trinh",summary:"Lập đề xuất, xử lý lượt duyệt và theo dõi tiến độ."}
+    proposals:{name:"Tờ trình",icon:"proposals",href:"/to-trinh",summary:"Lập đề xuất, xử lý lượt duyệt và theo dõi tiến độ."},
+    tasks:{name:"Giao việc",icon:"tasks",href:"/giao-viec",summary:"Giao việc, theo dõi hạn và cập nhật tiến độ."}
   };
   return <section className="module-portal" aria-labelledby="select-module">
     <header className="module-portal-banner">

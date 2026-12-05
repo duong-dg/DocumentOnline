@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { documentsPath, hasModulePortal, moduleView, portalPath } from "../lib/modules.mjs";
+import { canAssignTask, documentsPath, hasModulePortal, moduleHomePath, moduleView, portalPath, userModules } from "../lib/modules.mjs";
 import { releasePolicy } from "../lib/release-policy.mjs";
 
 const paths = {
@@ -23,7 +23,11 @@ const paths = {
   "proposal-coordination":"M5 4h6v6H5z M13 14h6v6h-6z M8 10v7h5m3-3V7h-5",
   switch:"M4 8h15l-4-4m5 12H5l4 4",
   modules:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-  license:"M5 4h14v12H5zM8 8h8m-8 4h5m-2 4v4l3-2 3 2v-4"
+  license:"M5 4h14v12H5zM8 8h8m-8 4h5m-2 4v4l3-2 3 2v-4",
+  tasks:"M5 4h14v16H5z M8 12l3 3 5-6",
+  "work-tasks":"M5 4h14v16H5z M8 12l3 3 5-6",
+  "work-sent":"M3 10l17-6-5 16-4-6-8-4z M11 14l9-10",
+  "work-new":"M5 4h14v16H5z M12 8v8m-4-4h8"
 };
 const docs = [["access","Phân quyền"],["trash","Thùng rác"]];
 const proposalItems = [
@@ -40,7 +44,9 @@ export function NavIcon({view}) {
 export function Navigation({user,role,active,unread,workspace}) {
   const proposals = workspace === "proposals";
   const portal = workspace === "portal";
-  const heading = portal ? "Trang tổng" : proposals ? "Tờ trình" : "Thư viện";
+  const tasks = workspace === "tasks";
+  const names = {documents:"Thư viện",proposals:"Tờ trình",tasks:"Giao việc"};
+  const heading = portal ? "Trang tổng" : names[workspace];
   const navLink = ([view,label,href]) => <Link href={href ?? "/?view=" + view}
     key={view} className={view === "upload" ? "navigation-link navigation-upload" : "navigation-link"} aria-current={active === view ? "page" : undefined} prefetch={false}>
     <NavIcon view={view} />
@@ -50,11 +56,15 @@ export function Navigation({user,role,active,unread,workspace}) {
     <summary>{label}</summary>{items.map(navLink)}
   </details>;
   return <nav className="site-navigation" aria-label={`Điều hướng ${heading}`}>
-    {!portal && <span className="navigation-workspace">{proposals ? heading : "Thư viện tài liệu"}</span>}
+    {!portal && <span className="navigation-workspace">{workspace === "documents" ? "Thư viện tài liệu" : heading}</span>}
     {portal ? navLink(["modules","Trang tổng",portalPath]) : proposals ? <>
       {proposalItems.map(navLink)}
       {role === "admin" && navLink(["proposal-templates","Quản lý mẫu","/to-trinh/mau"])}
       {role === "admin" && navLink(["proposal-coordination","Điều phối","/to-trinh/dieu-phoi"])}
+    </> : tasks ? <>
+      {navLink(["work-tasks","Công việc của tôi","/giao-viec"])}
+      {navLink(["work-sent","Việc đã giao","/giao-viec?view=sent"])}
+      {canAssignTask(user) && navLink(["work-new","Giao việc mới","/giao-viec/tao"])}
     </> : <>
       {navLink(["library","Thư viện",documentsPath()])}
       {role !== "employee" && navLink(["upload","Tải tài liệu lên"])}
@@ -63,7 +73,7 @@ export function Navigation({user,role,active,unread,workspace}) {
     </>}
     {navLink(["notifications","Thông báo",moduleView("notifications",workspace)])}
     {role === "admin" && group("Quản trị chung",[
-      ...(proposals || portal ? admin.filter(([view])=>view!=="groups") : admin)
+      ...(workspace !== "documents" ? admin.filter(([view])=>view!=="groups") : admin)
         .map(([view,label])=>[view,label,moduleView(view,workspace)]),
       ...(releasePolicy ? [["license","Giấy phép",moduleView("license",workspace)]] : [])
     ])}
@@ -71,9 +81,8 @@ export function Navigation({user,role,active,unread,workspace}) {
       <Link className="navigation-link navigation-portal" href={portalPath} prefetch={false}>
         <NavIcon view="modules" /><span>Về Trang tổng</span>
       </Link>
-      <Link className="navigation-link navigation-switch" href={proposals ? documentsPath() : "/to-trinh"} prefetch={false}>
-        <NavIcon view="switch" /><span>{proposals ? "Sang Thư viện" : "Sang Tờ trình"}</span>
-      </Link>
+      {userModules(user).filter(name=>name!==workspace).map(name=><Link key={name} className="navigation-link navigation-switch"
+        href={moduleHomePath(name)} prefetch={false}><NavIcon view="switch" /><span>{"Sang "+names[name]}</span></Link>)}
     </>}
   </nav>;
 }

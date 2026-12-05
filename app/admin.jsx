@@ -14,7 +14,7 @@ import { proposalCode, proposalReviewers, proposalSearchId } from "../lib/propos
 async function people(user, params) {
   const [employees, departments, groups] = await Promise.all([
     rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.job_title, e.role, e.active, e.department_id, e.email, e.can_edit_profile,e.can_review_proposals,
-      e.can_cancel_after_approval,e.allow_documents,e.allow_proposals,md5(e.avatar) AS avatar_version,d.path AS department,
+      e.can_cancel_after_approval,e.allow_documents,e.allow_proposals,e.allow_tasks,e.can_assign_tasks,md5(e.avatar) AS avatar_version,d.path AS department,
       ARRAY(SELECT group_id FROM group_members WHERE employee_id=e.id) AS groups
       FROM employees e LEFT JOIN department_paths d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`),
     departmentOptions(), groupsOptions()
@@ -71,6 +71,11 @@ async function people(user, params) {
                 <legend>Quyền vào phân hệ</legend><input type="hidden" name="module_access_policy" value="1" />
                 {moduleEnabled("documents") && <label className="permission"><input type="checkbox" name="allow_documents" defaultChecked={employee.allow_documents} /> Thư viện tài liệu</label>}
                 {moduleEnabled("proposals") && <label className="permission"><input type="checkbox" name="allow_proposals" defaultChecked={employee.allow_proposals} /> Tờ trình</label>}
+                {moduleEnabled("tasks") && <>
+                  <input type="hidden" name="task_access_policy" value="1" />
+                  <label className="permission"><input type="checkbox" name="allow_tasks" defaultChecked={employee.allow_tasks} /> Giao việc</label>
+                  <label className="permission"><input type="checkbox" name="can_assign_tasks" defaultChecked={employee.can_assign_tasks} /> Cho phép giao việc cho người khác</label>
+                </>}
               </fieldset>}
               {moduleEnabled("proposals") && employee.role !== "admin" && <>
                 <input type="hidden" name="proposal_review_policy" value="1" />
