@@ -5,7 +5,7 @@ import MobileNavigation from "./mobile-navigation";
 import { Navigation } from "./navigation";
 import { unreadNotices } from "../lib/document-notices.mjs";
 import { canUpload } from "../lib/current";
-import { moduleHomePath, moduleView, portalPath, workspaceModule } from "../lib/modules.mjs";
+import { canUseModule, moduleHomePath, moduleView, portalPath, workspaceModule } from "../lib/modules.mjs";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 export const roleLabel = role => roles[role] || role;
@@ -54,7 +54,7 @@ export async function Shell({ user, title, active="library", workspace="document
       selected === "tasks" && active.startsWith("work-") ? "work-tasks" : active}
       initialCount={unread.count} notificationsUrl={notificationsUrl} accountUrl={accountUrl}
       libraryUrl={selected === "documents" ? moduleHome : undefined} showUpload={selected === "documents" && canUpload(user)}
-      showProposals={proposals} showWorkTasks={selected === "tasks"} portalUrl={portal ? portalPath : undefined} />
+      showProposals={proposals} showWorkTasks={canUseModule(user,"tasks")} portalUrl={portal ? portalPath : undefined} />
   </div>;
 }
 

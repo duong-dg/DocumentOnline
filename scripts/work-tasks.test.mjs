@@ -13,6 +13,7 @@ const request = (path,cookie,form) => fetch(base+path,{redirect:"manual",
 const post = (action,cookie,form) => request("/api/action/"+action,cookie,form);
 const expect = async (response,status) => assert.equal(response.status,status,await response.clone().text());
 const html = async (path,cookie) => (await request(path,cookie)).text();
+const mobileBar = markup => markup.match(/<nav[^>]*class="mobile-bar"[^>]*>(.*?)<\/nav>/s)?.[1] ?? "";
 const location = response => new URL(response.headers.get("location"),base).pathname;
 
 async function login(username) {
@@ -33,12 +34,17 @@ test("Giao việc có phân quyền riêng, thông báo và chuyển tiến đ�
   assert.ok(creator && assignee && outsider);
   const [maker,worker,other] = await Promise.all(names.map(login));
   await expect(await request("/giao-viec",worker),404);
+  assert.doesNotMatch(mobileBar(await html("/?module=documents",worker)),/href="\/giao-viec"/);
   for (const employee of [creator,assignee,outsider]) {
     await expect(await post("employee-permissions",admin,{
       employee,role:"employee",task_access_policy:"1",allow_tasks:"on",...(employee===creator ? {can_assign_tasks:"on"} : {})
     }),303);
   }
   await expect(await request("/giao-viec",worker),200);
+  for (const path of ["/?module=documents","/to-trinh","/?view=modules"]) {
+    assert.match(mobileBar(await html(path,worker)),/href="\/giao-viec"/);
+  }
+  assert.match(mobileBar(await html("/giao-viec",worker)),/<a(?=[^>]*href="\/giao-viec")(?=[^>]*aria-current="page")[^>]*>/);
   await expect(await request("/giao-viec/tao",worker),404);
   const form = {title:"Kiểm tra thiết bị "+suffix,assignee,due_on:"2027-01-05",request_key:randomUUID()};
   await expect(await post("work-task-create",worker,form),403);
@@ -79,5 +85,6 @@ test("Giao việc có phân quyền riêng, thông báo và chuyển tiến đ�
   assert.match(await html("/?view=notifications&module=tasks",maker),/Công việc đã hoàn thành/);
   await expect(await post("employee-permissions",admin,{employee:assignee,role:"employee",task_access_policy:"1"}),303);
   await expect(await request(path,worker),404);
+  assert.doesNotMatch(mobileBar(await html("/to-trinh",worker)),/href="\/giao-viec"/);
   assert.doesNotMatch(await html("/?view=notifications",worker),/Bạn được giao việc mới/);
 });

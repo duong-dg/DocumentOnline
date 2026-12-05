@@ -9,7 +9,7 @@ const items = [
 ];
 const upload = { key:"upload", label:"Tải lên", url:"/?view=upload", path:"M4 15v5h16v-5 M12 16V4m-4 4 4-4 4 4" };
 const proposals = { key:"proposals", label:"Tờ trình", url:"/to-trinh", path:"M5 3h10l4 4v14H5z M8 13l3 3 5-6" };
-const work = { key:"work-tasks", label:"Công việc", url:"/giao-viec", path:"M5 4h14v16H5z M8 12l3 3 5-6" };
+const work = { key:"work-tasks", label:"Giao việc", url:"/giao-viec", path:"M5 4h14v16H5z M8 12l3 3 5-6" };
 
 export default function MobileBar({active,initialCount,showUpload,libraryUrl,showProposals,showWorkTasks,portalUrl,notificationsUrl,accountUrl}) {
   const [count,setCount] = useState(initialCount);
