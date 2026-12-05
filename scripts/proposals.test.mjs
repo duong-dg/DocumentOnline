@@ -34,7 +34,7 @@ test("Tắt Tài liệu: truy cập thẳng, API và điều hướng", {skip:!p
   assert.match(home,/Tạo tờ trình/);
   assert.doesNotMatch(home,/href="\/\?view=upload"/);
   assert.doesNotMatch(home,/Sang Thư viện/);
-  assert.doesNotMatch(home,/Về trang chủ/);
+  assert.doesNotMatch(home,/navigation-portal/);
   const portal = await request("/?view=modules",{cookie});
   await expect(portal,307);
   assert.equal(new URL(portal.headers.get("location"),base).pathname,"/to-trinh");
@@ -45,7 +45,7 @@ test("Tách điều hướng giữa Thư viện và Tờ trình", {skip:process.
   const proposals = await html("/to-trinh/bao-cao",cookie);
   assert.match(proposals,/Điều hướng Tờ trình/);
   assert.match(proposals,/<a(?=[^>]*href="\/to-trinh\/bao-cao")(?=[^>]*aria-current="page")[^>]*>/);
-  assert.match(proposals,/Về trang chủ/);
+  assert.match(proposals,/Trang chủ/);
   assert.doesNotMatch(proposals,/Sang Thư viện|Sang Giao việc/);
   for (const view of ["people","departments","audit","branding","smtp"]) {
     assert.match(await html("/?view="+view+"&module=proposals",cookie),/Điều hướng Tờ trình/);
@@ -53,7 +53,7 @@ test("Tách điều hướng giữa Thư viện và Tờ trình", {skip:process.
   assert.doesNotMatch(proposals,/href="\/\?view=(upload|folders|access)(?:&amp;|")/);
   const library = await html("/?module=documents",cookie);
   assert.match(library,/Điều hướng Thư viện/);
-  assert.match(library,/Về trang chủ/);
+  assert.match(library,/Trang chủ/);
   assert.doesNotMatch(library,/Sang Tờ trình|Sang Giao việc/);
   assert.doesNotMatch(library,/href="\/to-trinh\/(tao|bao-cao|mau)"/);
   for (const view of ["account","notifications"]) {
@@ -66,7 +66,7 @@ test("Tách điều hướng giữa Thư viện và Tờ trình", {skip:process.
   assert.match(await html(redirected.pathname+redirected.search,cookie),/Điều hướng Thư viện/);
 });
 
-test("Trang tổng mở các phân hệ và giữ ngữ cảnh khi vào Tài khoản", {skip:process.env.TEST_PROPOSALS_ONLY === "1"}, async () => {
+test("Trang chủ mở các phân hệ và giữ ngữ cảnh khi vào Tài khoản", {skip:process.env.TEST_PROPOSALS_ONLY === "1"}, async () => {
   const {cookie,location} = await login("admin");
   if (process.env.TEST_PORTAL_DEFAULT === "1") {
     assert.equal(location,"/?view=modules");
@@ -75,11 +75,12 @@ test("Trang tổng mở các phân hệ và giữ ngữ cảnh khi vào Tài kho
   }
   assert.doesNotMatch(await html("/?view=modules"),/class="module-grid"/);
   const portal = await html("/?view=modules",cookie);
-  assert.match(portal,/Điều hướng Trang tổng/);
+  assert.match(portal,/Điều hướng Trang chủ/);
+  assert.match(portal,/<h1 class="mobile-page-title">Trang chủ<\/h1>/);
   assert.match(portal,/class="module-card module-card-documents"/);
   assert.match(portal,/class="module-card module-card-proposals" href="\/to-trinh"/);
-  assert.match(await html("/?view=account&module=portal",cookie),/Điều hướng Trang tổng/);
-  assert.match(await html("/to-trinh",cookie),/Về trang chủ/);
+  assert.match(await html("/?view=account&module=portal",cookie),/Điều hướng Trang chủ/);
+  assert.match(await html("/to-trinh",cookie),/Trang chủ/);
 });
 
 test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và duyệt", {timeout:45000}, async () => {

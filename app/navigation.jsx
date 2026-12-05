@@ -45,7 +45,7 @@ export function Navigation({user,role,active,unread,workspace}) {
   const portal = workspace === "portal";
   const tasks = workspace === "tasks";
   const names = {documents:"Thư viện",proposals:"Tờ trình",tasks:"Giao việc"};
-  const heading = portal ? "Trang tổng" : names[workspace];
+  const heading = portal ? "Trang chủ" : names[workspace];
   const navLink = ([view,label,href]) => <Link href={href ?? "/?view=" + view}
     key={view} className={view === "upload" ? "navigation-link navigation-upload" : "navigation-link"} aria-current={active === view ? "page" : undefined} prefetch={false}>
     <NavIcon view={view} />
@@ -56,7 +56,7 @@ export function Navigation({user,role,active,unread,workspace}) {
   </details>;
   return <nav className="site-navigation" aria-label={`Điều hướng ${heading}`}>
     {!portal && <span className="navigation-workspace">{workspace === "documents" ? "Thư viện tài liệu" : heading}</span>}
-    {portal ? navLink(["modules","Trang tổng",portalPath]) : proposals ? <>
+    {portal ? navLink(["modules","Trang chủ",portalPath]) : proposals ? <>
       {proposalItems.map(navLink)}
       {role === "admin" && navLink(["proposal-templates","Quản lý mẫu","/to-trinh/mau"])}
       {role === "admin" && navLink(["proposal-coordination","Điều phối","/to-trinh/dieu-phoi"])}
@@ -78,7 +78,7 @@ export function Navigation({user,role,active,unread,workspace}) {
     ])}
     {!portal && hasModulePortal(user) &&
       <Link className="navigation-link navigation-portal" href={portalPath} prefetch={false}>
-        <NavIcon view="modules" /><span>Về trang chủ</span>
+        <NavIcon view="modules" /><span>Trang chủ</span>
       </Link>}
   </nav>;
 }

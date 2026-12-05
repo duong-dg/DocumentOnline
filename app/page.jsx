@@ -40,7 +40,7 @@ export default async function Page({ searchParams }) {
   const moduleEntry = !view && !parameters.folder && !parameters.q && parameters.module !== "documents";
   if (view === "modules" || (moduleEntry && landing === portalPath)) {
     if (userModules(user).length === 1) redirect(landing);
-    return <Shell user={user} title="Trang tổng" active="modules" workspace="portal"><ModulePortal user={user} /></Shell>;
+    return <Shell user={user} title="Trang chủ" active="modules" workspace="portal"><ModulePortal user={user} /></Shell>;
   }
   const workspace = workspaceModule(parameters.module,user);
   if (view === "license") {

@@ -59,7 +59,7 @@ Thêm hai biến vào `.env` của từng đơn vị rồi chạy các bước c
 | Tờ trình | `proposals` | `proposals` |
 | Tài liệu và Tờ trình | `documents,proposals` | `portal`, `documents` hoặc `proposals` |
 
-Khi bật cả hai, mở **Trang tổng** từ menu để chọn phân hệ. Đặt `DEFAULT_MODULE=portal` để mở trang này ngay sau khi đăng nhập. Mỗi phân hệ có menu riêng và nút **Về Trang tổng**. Khi chỉ bật một phân hệ, đăng nhập xong sẽ mở thẳng phân hệ đó. Hai bên dùng cùng tài khoản và hộp thông báo trên một tên miền.
+Khi bật nhiều phân hệ, mở **Trang chủ** từ menu để chọn phân hệ. Đặt `DEFAULT_MODULE=portal` để mở trang này ngay sau khi đăng nhập. Khi chỉ bật một phân hệ, đăng nhập xong sẽ mở thẳng phân hệ đó. Các phân hệ dùng cùng tài khoản và hộp thông báo trên một tên miền.
 
 Trong **Nhân viên → Phân quyền → Quyền vào phân hệ**, chọn Thư viện và Tờ trình theo từng tài khoản. Tài khoản cũ giữ quyền vào các phân hệ đang bật sau nâng cấp. Tài khoản quản trị giữ quyền vào các phân hệ đang bật để quản lý. Quyền vào phân hệ áp dụng cùng với quyền xem từng hồ sơ hoặc tài liệu.
 
