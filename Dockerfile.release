@@ -1,0 +1,27 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /source
+ENV NEXT_TELEMETRY_DISABLED=1 DOCUMENT_RELEASE_BUILD=1
+ARG EDITION
+ARG LICENSE_PUBLIC_KEY
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY app ./app
+COPY lib ./lib
+COPY db ./db
+COPY scripts ./scripts
+COPY next.config.mjs ./
+RUN printf '%s' "$LICENSE_PUBLIC_KEY" | base64 -d > /tmp/license-public.pem \
+  && node scripts/prepare-release.mjs "$EDITION" /release /tmp/license-public.pem \
+  && mv /source/node_modules /release/node_modules
+WORKDIR /release
+RUN npm run build && node /source/scripts/verify-release-build.mjs "$EDITION" /release
+
+FROM node:24-bookworm-slim
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
+COPY --from=build --chown=node:node /release/.next/standalone ./
+COPY --from=build --chown=node:node /release/.next/static ./.next/static
+COPY --from=build --chown=node:node /release/operations ./operations
+USER node
+EXPOSE 3000
+CMD ["node","server.js"]

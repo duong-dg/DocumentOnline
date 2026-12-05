@@ -1,5 +1,11 @@
+import { fileURLToPath } from "node:url";
+
 export default {
   poweredByHeader: false,
+  ...(process.env.DOCUMENT_RELEASE_BUILD === "1" ? {
+    output:"standalone",productionBrowserSourceMaps:false,
+    turbopack:{root:fileURLToPath(new URL(".",import.meta.url))}
+  } : {}),
   async headers() {
     return [{
       source: "/:path*",

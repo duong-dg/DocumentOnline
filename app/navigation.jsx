@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { documentsPath, hasModulePortal, moduleView, portalPath } from "../lib/modules.mjs";
+import { releasePolicy } from "../lib/release-policy.mjs";
 
 const paths = {
   library:"M5 4h14v16H5z M9 8h6m-6 4h6m-6 4h4",
@@ -21,7 +22,8 @@ const paths = {
   "proposal-templates":"M4 5h16v14H4z M8 9h8m-8 4h5",
   "proposal-coordination":"M5 4h6v6H5z M13 14h6v6h-6z M8 10v7h5m3-3V7h-5",
   switch:"M4 8h15l-4-4m5 12H5l4 4",
-  modules:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"
+  modules:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  license:"M5 4h14v12H5zM8 8h8m-8 4h5m-2 4v4l3-2 3 2v-4"
 };
 const docs = [["access","Phân quyền"],["trash","Thùng rác"]];
 const proposalItems = [
@@ -60,7 +62,10 @@ export function Navigation({user,role,active,unread,workspace}) {
       {role === "admin" && group("Quản lý tài liệu",docs)}
     </>}
     {navLink(["notifications","Thông báo",moduleView("notifications",workspace)])}
-    {role === "admin" && group("Quản trị chung",proposals || portal ? admin.filter(([view])=>view!=="groups") : admin)}
+    {role === "admin" && group("Quản trị chung",[
+      ...(proposals || portal ? admin.filter(([view])=>view!=="groups") : admin),
+      ...(releasePolicy ? [["license","Giấy phép"]] : [])
+    ])}
     {!portal && hasModulePortal(user) && <>
       <Link className="navigation-link navigation-portal" href={portalPath} prefetch={false}>
         <NavIcon view="modules" /><span>Về Trang tổng</span>

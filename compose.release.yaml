@@ -1,0 +1,78 @@
+name: document-online
+
+x-db: &db
+  PGHOST: db
+  PGDATABASE: document_online
+  PGUSER: document_online
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+
+x-app: &app
+  <<: *db
+  PGUSER: document_runtime
+  PGPASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+  DOCUMENT_INSTALLATION_ID: ${DOCUMENT_INSTALLATION_ID:?Set DOCUMENT_INSTALLATION_ID}
+  DEFAULT_MODULE: ${DEFAULT_MODULE:-}
+  PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL}
+
+x-license: &license
+  type: bind
+  source: ${DOCUMENT_LICENSE_PATH:?Set DOCUMENT_LICENSE_PATH}
+  target: /run/document-online/license
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: document_online
+      POSTGRES_USER: document_online
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
+    volumes:
+      - type: bind
+        source: ${POSTGRES_DATA_DIR:?Set POSTGRES_DATA_DIR}
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U document_online -d document_online"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  migrate:
+    image: ${DOCUMENT_RELEASE_IMAGE:?Set DOCUMENT_RELEASE_IMAGE}
+    command: ["sh","-ec","node operations/scripts/migrate.mjs && node operations/scripts/provision-runtime.mjs"]
+    environment:
+      <<: *db
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    image: ${DOCUMENT_RELEASE_IMAGE:?Set DOCUMENT_RELEASE_IMAGE}
+    environment:
+      <<: *app
+      BRAND_NAME: ${BRAND_NAME:-Document Online}
+      BRAND_LOGO_URL: ${BRAND_LOGO_URL:-}
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-0}
+      PROXY_IP_TOKEN: ${PROXY_IP_TOKEN:-}
+      SMTP_ENCRYPTION_KEY: ${SMTP_ENCRYPTION_KEY:-}
+    volumes: [*license]
+    ports: ["${APP_BIND_IP:-127.0.0.1}:${APP_PORT:-3100}:3000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  proposal-reminders:
+    profiles: ["proposal-reminders"]
+    image: ${DOCUMENT_RELEASE_IMAGE:?Set DOCUMENT_RELEASE_IMAGE}
+    command: ["node","operations/scripts/remind-proposal-reviews.mjs","--watch"]
+    environment: *app
+    volumes: [*license]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped

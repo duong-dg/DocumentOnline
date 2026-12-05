@@ -2,6 +2,45 @@
 
 Next.js App Router, PostgreSQL 17 và Docker Compose. Bản cài mới cho mạng nội bộ.
 
+## Phát hành bản thương mại
+
+Dùng `Dockerfile.release` để phát hành gói `proposals`, `documents` hoặc `suite`. Gói đơn lẻ loại bỏ trang, API chuyên biệt và phần triển khai chính của phân hệ còn lại trước khi biên dịch. Image chỉ cần bản build standalone, tài nguyên tĩnh và tập lệnh vận hành. Migration vẫn dùng lược đồ chung để nâng gói trên cùng cơ sở dữ liệu. Giữ repo và quy trình build bên nhà cung cấp.
+
+Tạo khóa Ed25519 một lần trong thư mục quản lý khóa nằm ngoài checkout. Chỉ đưa khóa công khai vào bước build. Giữ khóa riêng ở máy phát hành.
+
+```bash
+umask 077
+openssl genpkey -algorithm ED25519 -out /secure/document-online-private.pem
+openssl pkey -in /secure/document-online-private.pem -pubout -out /secure/document-online-public.pem
+```
+
+Build và đẩy gói vào registry riêng. Thay tên registry bằng địa chỉ của bạn.
+
+```bash
+docker build -f Dockerfile.release \
+  --build-arg EDITION=proposals \
+  --build-arg LICENSE_PUBLIC_KEY="$(base64 -w0 /secure/document-online-public.pem)" \
+  -t registry.example.com/document-online/proposals:1.0.0 .
+docker push registry.example.com/document-online/proposals:1.0.0
+```
+
+Dùng địa chỉ đầy đủ kèm digest `@sha256:…` do registry trả về. Ký đúng địa chỉ đó và giữ file chữ ký đi cùng thông tin phát hành. Bên nhận dùng khóa công khai đã được cung cấp qua kênh tin cậy để xác minh trước khi triển khai.
+
+```bash
+node scripts/release-signature.mjs sign /secure/document-online-private.pem "$RELEASE_IMAGE_WITH_DIGEST" release.sig
+node scripts/release-signature.mjs verify document-online-public.pem "$RELEASE_IMAGE_WITH_DIGEST" release.sig
+```
+
+Cấp một giấy phép cho mỗi mã bản cài. Dùng ngày dạng `YYYY-MM-DD` để hết hạn vào lúc 00:00 giờ Việt Nam của ngày đó, hoặc dùng `perpetual`.
+
+```bash
+node scripts/issue-license.mjs /secure/document-online-private.pem +  hml-vm-001 "Khách hàng mẫu" proposals 2027-01-01 document-online.lic
+```
+
+Bàn giao `compose.release.yaml`, file giấy phép và thông tin xác minh image. Trên máy khách, cấu hình `DOCUMENT_RELEASE_IMAGE` bằng địa chỉ kèm digest, `DOCUMENT_INSTALLATION_ID` bằng mã cấp license và `DOCUMENT_LICENSE_PATH` bằng đường dẫn tuyệt đối tới file. File phải đọc được từ container. Dùng các biến kết nối và HTTPS ở mục cài đặt bên dưới. Khởi động với `docker compose -f compose.release.yaml up -d`. Tạo admin lần đầu bằng `docker compose -f compose.release.yaml run --rm -T migrate node operations/scripts/create-admin.mjs` và nhập mật khẩu qua stdin.
+
+Khi gia hạn, thay file giấy phép rồi tạo lại container `app` và worker nhắc duyệt nếu đang bật. Trạng thái hiển thị trong **Quản trị chung → Giấy phép**. Nếu giấy phép thiếu, sai chữ ký, sai mã bản cài hoặc hết hạn, ứng dụng khóa các phân hệ và giữ dữ liệu để mở lại khi có license hợp lệ. Mã bản cài là mã quản lý do bạn cấp. Quản trị viên có toàn quyền máy chủ vẫn có thể sao chép cấu hình hoặc sửa chương trình đã nhận. Phần bảo vệ phân hệ chưa bán đến từ việc không đưa phần triển khai đó vào gói.
+
 ## Bật phân hệ Tờ trình
 
 Thêm hai biến vào `.env` của từng đơn vị rồi chạy các bước cập nhật và migration bên dưới. Khi chưa cấu hình, app tiếp tục mở Thư viện tài liệu.

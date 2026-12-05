@@ -1,7 +1,8 @@
 import { NextResponse, after } from "next/server";
 import { inspectProxyIp } from "../../../../lib/proxy-ip.mjs";
 import { cookieName, login, logout, origin, secure, sessionAge, sessionUser, changeInitialPassword, changePassword } from "../../../../lib/auth.mjs";
-import { actions, AppError, limit } from "../../../../lib/manage.mjs";
+import { actions as sharedActions, AppError, limit } from "../../../../lib/manage.mjs";
+import { documentActionHandlers } from "../../../../lib/document-actions.mjs";
 import { importEmployees, stageEmployees } from "../../../../lib/employees.mjs";
 import { saveBranding } from "../../../../lib/save-branding.mjs";
 import { inboxAction } from "../../../../lib/inbox.mjs";
@@ -9,10 +10,10 @@ import { deleteEmployee, updateAvatar, updateProfile } from "../../../../lib/acc
 import { finishReset, requestReset } from "../../../../lib/recovery.mjs";
 import { saveSmtp, verifySmtp } from "../../../../lib/smtp.mjs";
 import { canUseModule, documentActions, homePath, moduleEnabled, moduleView } from "../../../../lib/modules.mjs";
-import { changeProposal } from "../../../../lib/proposals.mjs";
-import { saveProposalTemplate } from "../../../../lib/proposal-templates.mjs";
+import { changeProposal, saveProposalTemplate } from "../../../../lib/proposal-actions.mjs";
 
 const smallLimit = 256 * 1024;
+const actions = Object.freeze({...sharedActions,...documentActionHandlers});
 const multipartLimit = limit + 64 * 1024;
 let activeUploads = 0;
 let activeLogins = 0;

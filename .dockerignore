@@ -4,3 +4,8 @@ node_modules
 .env.*
 .git
 .local-qa
+*.pem
+**/*.pem
+*.lic
+**/*.lic
+release.sig
