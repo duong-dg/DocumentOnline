@@ -41,10 +41,17 @@ test("Giao việc có phân quyền riêng, thông báo và chuyển tiến đ�
     }),303);
   }
   await expect(await request("/giao-viec",worker),200);
-  for (const path of ["/?module=documents","/to-trinh","/?view=modules"]) {
-    assert.match(mobileBar(await html(path,worker)),/href="\/giao-viec"/);
+  for (const [path,tabLabel] of [["/?module=documents","Thư viện"],["/to-trinh","Tờ trình"],["/?view=modules","Trang chủ"]]) {
+    const markup = await html(path,worker);
+    const bar = mobileBar(markup);
+    assert.ok(bar.includes(`<span>${tabLabel}</span>`),`Thiếu tab ${tabLabel} trên ${path}`);
+    assert.doesNotMatch(bar,/href="\/giao-viec"/);
+    assert.match(markup,path === "/?view=modules" ? /href="\/giao-viec"/ : /href="\/\?view=modules"/);
   }
   assert.match(mobileBar(await html("/giao-viec",worker)),/<a(?=[^>]*href="\/giao-viec")(?=[^>]*aria-current="page")[^>]*>/);
+  for (const path of ["/?view=notifications&module=tasks","/?view=account&module=tasks"]) {
+    assert.match(mobileBar(await html(path,worker)),/href="\/giao-viec"/);
+  }
   await expect(await request("/giao-viec/tao",worker),404);
   const form = {title:"Kiểm tra thiết bị "+suffix,assignee,due_on:"2027-01-05",request_key:randomUUID()};
   await expect(await post("work-task-create",worker,form),403);

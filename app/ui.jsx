@@ -5,7 +5,7 @@ import MobileNavigation from "./mobile-navigation";
 import { Navigation } from "./navigation";
 import { unreadNotices } from "../lib/document-notices.mjs";
 import { canUpload } from "../lib/current";
-import { canUseModule, moduleHomePath, moduleView, portalPath, workspaceModule } from "../lib/modules.mjs";
+import { moduleHomePath, moduleView, portalPath, workspaceModule } from "../lib/modules.mjs";
 
 const roles = { admin:"Quản trị viên", uploader:"Người tải lên", employee:"Nhân viên" };
 export const roleLabel = role => roles[role] || role;
@@ -37,6 +37,7 @@ export async function Shell({ user, title, active="library", workspace="document
   const unread = await unreadNotices(user.id);
   const selected = workspaceModule(workspace,user);
   const proposals = selected === "proposals";
+  const tasks = selected === "tasks";
   const portal = selected === "portal";
   const moduleHome = moduleHomePath(selected);
   const notificationsUrl = moduleView("notifications",selected);
@@ -51,10 +52,10 @@ export async function Shell({ user, title, active="library", workspace="document
       <MobileNavigation>{navigation}</MobileNavigation>
     </header><main><h1 className="mobile-page-title">{title}</h1>{cta && <div className="workspace-actions">{cta}</div>}{children}</main></div>
     <MobileBar active={proposals && (active === "proposals" || active.startsWith("proposal-")) ? "proposals" :
-      selected === "tasks" && active.startsWith("work-") ? "work-tasks" : active}
+      tasks && active.startsWith("work-") ? "work-tasks" : active}
       initialCount={unread.count} notificationsUrl={notificationsUrl} accountUrl={accountUrl}
       libraryUrl={selected === "documents" ? moduleHome : undefined} showUpload={selected === "documents" && canUpload(user)}
-      showProposals={proposals} showWorkTasks={canUseModule(user,"tasks")} portalUrl={portal ? portalPath : undefined} />
+      showProposals={proposals} showWorkTasks={tasks} portalUrl={portal ? portalPath : undefined} />
   </div>;
 }
 
