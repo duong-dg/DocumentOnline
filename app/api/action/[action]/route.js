@@ -113,12 +113,12 @@ export async function POST(request, { params }) {
       const form = await body(request, 8192);
       if (!form) return status(413, "Biểu mẫu vượt giới hạn.");
       if (activeLogins >= 4) return status(503, "Đang có nhiều lượt đăng nhập. Hãy thử lại sau.");
-      const username = String(form.get("username") || "").trim().toLowerCase();
+      const identifier = String(form.get("username") || "");
       const password = String(form.get("password") || "");
       activeLogins++;
       let next;
       try {
-        next = await login(username, password, inspectProxyIp(request.headers).address ?? null);
+        next = await login(identifier, password, inspectProxyIp(request.headers).address ?? null);
       } finally {
         activeLogins--;
       }
