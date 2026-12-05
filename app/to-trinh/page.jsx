@@ -9,6 +9,7 @@ import { validProposalPriority } from "../../lib/proposal-priority.mjs";
 import { ProposalPriorityBadge, ProposalPrioritySelect } from "./priority";
 import { matchesProposalTemplate, proposalTemplateFilter, visibleProposalTemplateOptions } from "../../lib/proposal-filters.mjs";
 import { ProposalTemplateSelect } from "./template-filter";
+import ProposalFilterPanel from "./filter-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function ProposalsPage({searchParams}) {
   const priority = validProposalPriority(params.priority) ? params.priority : "";
   const template = proposalTemplateFilter(params.template);
   const overdue = params.overdue === "1";
+  const filterCount = [status,priority,template,overdue].filter(Boolean).length;
   const page = typeof params.page === "string" && /^[1-9]\d{0,3}$/.test(params.page) ? Number(params.page) : 1;
   const [records,[queue],templates] = await Promise.all([rows(`WITH term AS (SELECT ${searchText("$4::text")} AS needle)
     SELECT p.id,p.title,p.status,p.priority,p.template_name,p.updated_at,p.review_stage,p.review_due_at,
@@ -74,13 +76,15 @@ export default async function ProposalsPage({searchParams}) {
     {params.delegated === "1" && <p className="message success" role="status">Đã bàn giao lượt duyệt.</p>}
     <section className="proposal-overview" aria-labelledby="proposal-workspace">
       <div>
-        <h2 id="proposal-workspace">Hồ sơ và phê duyệt</h2>
-        <p>{queue.pending ? `Bạn có ${queue.pending} tờ trình cần duyệt${queue.overdue ? `, ${queue.overdue} đã quá hạn` : ""}.`
-          : "Không có tờ trình đến lượt bạn."}</p>
+        <h2 id="proposal-workspace" className="proposal-overview-heading">Hồ sơ và phê duyệt</h2>
+        <Link href={href("duyet",1,false)} className="proposal-queue-link">
+          <strong>{queue.pending} chờ bạn duyệt</strong>
+          {queue.overdue > 0 && <span>{queue.overdue} quá hạn</span>}
+        </Link>
       </div>
       <div className="actions">
-        <Link className="button" href={template ? `/to-trinh/bao-cao?template=${template}` : "/to-trinh/bao-cao"}>Báo cáo</Link>
-        {user.role === "admin" && <Link className="button" href="/to-trinh/mau">Quản lý mẫu</Link>}
+        <Link className="button proposal-overview-secondary" href={template ? `/to-trinh/bao-cao?template=${template}` : "/to-trinh/bao-cao"}>Báo cáo</Link>
+        {user.role === "admin" && <Link className="button proposal-overview-secondary" href="/to-trinh/mau">Quản lý mẫu</Link>}
         <Link className="button proposal-new" href="/to-trinh/tao">Tạo tờ trình</Link>
       </div>
     </section>
@@ -93,26 +97,33 @@ export default async function ProposalsPage({searchParams}) {
             </Link>)}
         </nav>
       </header>
-      <form className="filters proposal-filters" action="/to-trinh" method="get">
+      <form className="proposal-filters" action="/to-trinh" method="get">
         <input type="hidden" name="tab" value={tab} />
-        <label className="search-input"><span className="sr-only">Tìm tờ trình</span>
-          <input type="search" name="q" maxLength={200} placeholder="Tìm theo mã hoặc tiêu đề" defaultValue={keyword} /></label>
-        {!reviewing && <select name="status" aria-label="Trạng thái" defaultValue={status}>
-          <option value="">Tất cả trạng thái</option>
-          {Object.entries(proposalStatuses).map(([value,label])=><option value={value} key={value}>{label}</option>)}
-        </select>}
-        <ProposalPrioritySelect value={priority} filter />
-        <ProposalTemplateSelect value={template} options={templates} />
-        <label className="proposal-overdue-filter"><input type="checkbox" name="overdue" value="1" defaultChecked={overdue} /> Quá hạn</label>
-        <button>Tìm kiếm</button>
-        {(keyword || status || overdue || priority || template) && <Link className="reset" href={href(tab,1,false)}>Xóa bộ lọc</Link>}
+        <div className="proposal-search-row">
+          <label className="search-input"><span className="sr-only">Tìm tờ trình</span>
+            <input type="search" name="q" maxLength={200} placeholder="Tìm mã hoặc tiêu đề" defaultValue={keyword} /></label>
+          <button className="secondary">Tìm</button>
+        </div>
+        <ProposalFilterPanel activeCount={filterCount}>
+          <div className="filters proposal-filter-fields">
+            {!reviewing && <select name="status" aria-label="Trạng thái" defaultValue={status}>
+              <option value="">Tất cả trạng thái</option>
+              {Object.entries(proposalStatuses).map(([value,label])=><option value={value} key={value}>{label}</option>)}
+            </select>}
+            <ProposalPrioritySelect value={priority} filter />
+            <ProposalTemplateSelect value={template} options={templates} />
+            <label className="proposal-overdue-filter"><input type="checkbox" name="overdue" value="1" defaultChecked={overdue} /> Quá hạn</label>
+            <button className="secondary">Áp dụng</button>
+          </div>
+        </ProposalFilterPanel>
+        {(keyword || filterCount > 0) && <Link className="reset proposal-filter-reset" href={href(tab,1,false)}>Xóa bộ lọc</Link>}
       </form>
       {records.length ? <ul>{records.slice(0,30).map(item => <li key={item.id} className="proposal-inbox-row">
         <div className="proposal-row-reference"><small className="proposal-reference">{proposalCode(item.id)}</small>
           {item.priority !== "normal" && <ProposalPriorityBadge priority={item.priority} />}</div>
         <div className="proposal-row-main">
           <Link className="proposal-row-link" href={"/to-trinh/" + item.id}>{item.title}</Link>
-          <small>{tab === "cua-toi" ? "Người duyệt" : "Người lập"} · {item.person}</small>
+          {item.person && <small>{tab === "cua-toi" ? "Người duyệt" : "Người lập"} · {item.person}</small>}
           {item.template_name && <small>Mẫu · {item.template_name}</small>}
         </div>
         <small className={item.overdue ? "proposal-row-date proposal-overdue" : "proposal-row-date"}>

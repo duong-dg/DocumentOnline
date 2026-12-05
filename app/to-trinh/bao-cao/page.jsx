@@ -8,13 +8,23 @@ import { proposalReportFilters, proposalReportParams, reportExportLimit, reportP
 import { ProposalPriorityBadge, ProposalPrioritySelect } from "../priority";
 import { ProposalTemplateSelect } from "../template-filter";
 import { visibleProposalTemplateOptions } from "../../../lib/proposal-filters.mjs";
+import ProposalFilterPanel from "../filter-panel";
 
 export const dynamic = "force-dynamic";
 
 const captions = {total:"Tổng hồ sơ",...proposalStatuses,overdue:"Quá hạn"};
-const metrics = ["total",...Object.keys(proposalStatuses),"overdue"];
+const metrics = ["total","submitted","approved","overdue"];
+const otherMetrics = Object.keys(proposalStatuses).filter(status=>!metrics.includes(status));
 const reportPath = "/to-trinh/bao-cao";
 const withQuery = (path,params) => params.size ? path + "?" + params : path;
+
+function ReportMetrics({summary,keys,label}) {
+  return <dl className="report-metrics" aria-label={label}>
+    {keys.map(key=><div key={key} className={`card report-metric${key==="overdue" && summary.overdue ? " proposal-overdue" : ""}`}>
+      <dt>{captions[key]}</dt><dd>{summary[key].toLocaleString("vi-VN")}</dd>
+    </div>)}
+  </dl>;
+}
 
 export default async function ProposalReportPage({searchParams}) {
   if (!moduleEnabled("proposals")) notFound();
@@ -28,14 +38,16 @@ export default async function ProposalReportPage({searchParams}) {
     filters.error ? [] : reportRows(user,filters,reportPageSize+1,(filters.page-1)*reportPageSize)
   ]);
   const pageHref = page => withQuery(reportPath,proposalReportParams(filters,page));
-  const filtered = Boolean(filters.start || filters.end || filters.status || filters.priority || filters.template || filters.overdue);
+  const filterCount = [filters.start,filters.end,filters.status,filters.priority,filters.template,filters.overdue].filter(Boolean).length;
   return <Shell user={user} title="Báo cáo tờ trình" active="proposal-report" workspace="proposals">
     <div className="admin-toolbar proposal-detail-tools">
       <Link href="/to-trinh">Về danh sách tờ trình</Link>
       {summary?.total > 0 && summary.total <= reportExportLimit &&
         <a className="button primary" href={withQuery("/api/proposals/report",proposalReportParams(filters))}>Xuất Excel</a>}
     </div>
-    <section className="card admin-tools">
+    {summary && <ReportMetrics summary={summary} keys={metrics} label="Tổng hợp theo trạng thái" />}
+    <section className="card admin-tools proposal-report-controls">
+      <ProposalFilterPanel activeCount={filterCount} show={Boolean(filters.error)}>
       <form className="report-filters" method="get" action={reportPath}>
         <label>Cập nhật từ ngày<input name="start" type="date" defaultValue={filters.start} /></label>
         <label>Cập nhật đến ngày<input name="end" type="date" defaultValue={filters.end} /></label>
@@ -46,19 +58,19 @@ export default async function ProposalReportPage({searchParams}) {
         <label>Mức ưu tiên<ProposalPrioritySelect value={filters.priority} filter /></label>
         <label>Mẫu tờ trình<ProposalTemplateSelect value={filters.template} options={templates} /></label>
         <label className="proposal-overdue-filter"><input type="checkbox" name="overdue" value="1" defaultChecked={filters.overdue} /> Quá hạn</label>
-        <div className="actions"><button>Lọc</button>{filtered && <Link className="button secondary" href={reportPath}>Xóa bộ lọc</Link>}</div>
+        <div className="actions"><button>Lọc</button>{filterCount > 0 && <Link className="button secondary" href={reportPath}>Xóa bộ lọc</Link>}</div>
       </form>
+      </ProposalFilterPanel>
       {filters.error && <p className="message error report-message" role="alert">{filters.error}</p>}
       {summary?.total > reportExportLimit && <p className="muted report-message">Thu hẹp bộ lọc để xuất tối đa {reportExportLimit} hồ sơ mỗi tệp.</p>}
     </section>
     {summary && <>
-      <dl className="report-metrics" aria-label="Tổng hợp theo trạng thái">
-        {metrics.map(key=><div key={key} className={`card report-metric${key==="overdue" && summary.overdue ? " proposal-overdue" : ""}`}>
-          <dt>{captions[key]}</dt><dd>{summary[key].toLocaleString("vi-VN")}</dd>
-        </div>)}
-      </dl>
+      <details className="proposal-report-other">
+        <summary>Thống kê trạng thái khác</summary>
+        <ReportMetrics summary={summary} keys={otherMetrics} label="Các trạng thái còn lại" />
+      </details>
       <section className="card proposal-list">
-        <header className="admin-toolbar"><h2>Hồ sơ trong phạm vi bạn được xem</h2></header>
+        <header className="admin-toolbar"><h2>Hồ sơ</h2></header>
         {records.length ? <ul>{records.slice(0,reportPageSize).map(item=><li key={item.id}>
           <div><Link href={"/to-trinh/"+item.id}>{item.title}</Link>
             <small>{proposalCode(item.id)} · Người lập {item.author} · {day(item.updated_at)}</small>

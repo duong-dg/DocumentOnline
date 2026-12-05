@@ -18,7 +18,7 @@ import AdminDialog from "../../admin-dialog";
 export const dynamic = "force-dynamic";
 
 function ReviewProgress({item,route,reviewing}) {
-  return <section className="card proposal-progress" aria-labelledby="proposal-route">
+  return <section id="tien-trinh" className="card proposal-progress" aria-labelledby="proposal-route">
     <h2 id="proposal-route">Luồng duyệt</h2>
     {item.review_route_locked && <small>Luồng duyệt bắt buộc theo mẫu</small>}
     {item.parallel_count > 0 && <small>Cấp {item.parallel_start} duyệt song song · {item.parallel_mode === "any" ? "Một người đồng ý" : "Tất cả đồng ý"}</small>}
@@ -49,7 +49,7 @@ function ReviewProgress({item,route,reviewing}) {
       <strong>{item.overdue ? "Quá hạn từ" : "Hạn xử lý cấp hiện tại"}</strong>
       <time dateTime={new Date(item.review_due_at).toISOString()}>{day(item.review_due_at)}</time>
     </p>}
-    {reviewing && <a className="button primary" href="#xu-ly">Xử lý tờ trình</a>}
+    {reviewing && <a className="button primary proposal-desktop-review" href="#xu-ly">Xử lý tờ trình</a>}
   </section>;
 }
 
@@ -90,10 +90,14 @@ export default async function ProposalPage({params,searchParams}) {
   const departmentLead = item.department_reviewer_id ? {id:item.department_reviewer_id,name:reviewerLabel(route[0])} : undefined;
   const reference = <input type="hidden" name="proposal" value={proposalId} />;
   return <Shell user={user} title="Chi tiết tờ trình" active="proposals" workspace="proposals">
-    <div className="admin-toolbar proposal-detail-tools">
-      <Link href="/to-trinh">Về danh sách tờ trình</Link>
+    <div className="admin-toolbar proposal-detail-tools proposal-record-tools">
+      <Link className="proposal-back" href="/to-trinh">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"
+          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+        Danh sách
+      </Link>
       <div className="actions">
-        {item.participant && item.status !== "draft" && <a className="button compact" href="#trao-doi">Trao đổi</a>}
+        {item.participant && item.status !== "draft" && <a className="button compact proposal-desktop-discussion" href="#trao-doi">Trao đổi</a>}
         {author && <Link className="button compact" href={`/to-trinh/tao?copy=${proposalId}`}>Tạo từ tờ trình này</Link>}
         <Link className="button compact" href={`/to-trinh/${proposalId}/in`} target="_blank" rel="noopener" prefetch={false}>In / PDF</Link>
       </div>
@@ -113,10 +117,19 @@ export default async function ProposalPage({params,searchParams}) {
         <span className={`proposal-status status-${item.status}`}>{
             item.status === "submitted" && stageCount > 1 ? `Chờ duyệt cấp ${item.review_stage}/${stageCount}` : proposalStatuses[item.status]
         }</span>
+        {reviewing && <a className="button primary proposal-mobile-review" href="#xu-ly">Xử lý tờ trình</a>}
       </header>
-      <ReviewProgress item={item} route={route} reviewing={reviewing} />
+      <nav className="proposal-detail-jumps" aria-label="Mục trong tờ trình">
+        <a href="#noi-dung">Nội dung</a>
+        <a href="#tien-trinh">Tiến trình</a>
+        {item.participant && <>
+          {files.length > 0 && <a href="#tep-dinh-kem">Tệp ({files.length})</a>}
+          {item.status !== "draft" && <a href="#trao-doi">Trao đổi</a>}
+          {events.length > 0 && <a href="#lich-su">Lịch sử</a>}
+        </>}
+      </nav>
       <div className="proposal-content">
-        <section className="card admin-tools stack proposal-document">
+        <section id="noi-dung" className="card admin-tools stack proposal-document">
           {closed && <section className="proposal-rejection">
             <h2>{item.status === "cancelled" ? "Lý do hủy" : "Lý do từ chối"}</h2>
             <small>{closed.display_name} · {day(closed.occurred_at)}</small>
@@ -167,7 +180,7 @@ export default async function ProposalPage({params,searchParams}) {
               {reference}<input type="hidden" name="revision" value={item.review_revision} />
               <label>Ý kiến<textarea name="note" rows={3} maxLength={2000} placeholder="Bắt buộc khi trả lại" /></label>
             </form>
-            <div className="actions">
+            <div className="actions proposal-decision-actions">
               <button className="primary" form="proposal-decision" formAction={action("proposal-approve")}>Duyệt</button>
               <button form="proposal-decision" formAction={action("proposal-return")}>Trả lại để sửa</button>
               <AdminDialog label="Từ chối" title="Từ chối tờ trình" context={item.title}>
@@ -192,7 +205,7 @@ export default async function ProposalPage({params,searchParams}) {
         </section>
         {item.participant && item.status !== "draft" && <Discussion proposal={proposalId} user={user} before={filters.comment_before}
           author={author} readOnly={item.status === "cancelled"} />}
-        {item.participant && <section className="card admin-tools stack">
+        {item.participant && <section id="tep-dinh-kem" className="card admin-tools stack">
           <h2>Tệp đính kèm</h2>
           {files.length ? <ul className="proposal-files">{files.map(file => {
             const url = `/api/proposals/${proposalId}/attachments/${file.id}`;
@@ -212,7 +225,8 @@ export default async function ProposalPage({params,searchParams}) {
           </details>}
         </section>}
       </div>
-      {item.participant && <section className="card admin-tools proposal-timeline">
+      <ReviewProgress item={item} route={route} reviewing={reviewing} />
+      {item.participant && <section id="lich-su" className="card admin-tools proposal-timeline">
         <h2>{author ? "Lịch sử xử lý" : "Lịch sử lượt gửi hiện tại"}</h2>
         <ol className="proposal-history">{events.map(event => <li key={event.id}>
           <strong>{event.review_stage ? `${proposalEvents[event.event]} cấp ${event.review_stage}` : proposalEvents[event.event]}</strong>
