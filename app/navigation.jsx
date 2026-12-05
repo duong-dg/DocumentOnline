@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { canAssignTask, documentsPath, hasModulePortal, moduleHomePath, moduleView, portalPath, userModules } from "../lib/modules.mjs";
+import { canAssignTask, documentsPath, hasModulePortal, moduleView, portalPath } from "../lib/modules.mjs";
 import { releasePolicy } from "../lib/release-policy.mjs";
 
 const paths = {
@@ -21,7 +21,6 @@ const paths = {
   "proposal-report":"M4 4v16h16 M8 15v-3m4 3V8m4 7v-5",
   "proposal-templates":"M4 5h16v14H4z M8 9h8m-8 4h5",
   "proposal-coordination":"M5 4h6v6H5z M13 14h6v6h-6z M8 10v7h5m3-3V7h-5",
-  switch:"M4 8h15l-4-4m5 12H5l4 4",
   modules:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   license:"M5 4h14v12H5zM8 8h8m-8 4h5m-2 4v4l3-2 3 2v-4",
   tasks:"M5 4h14v16H5z M8 12l3 3 5-6",
@@ -77,12 +76,9 @@ export function Navigation({user,role,active,unread,workspace}) {
         .map(([view,label])=>[view,label,moduleView(view,workspace)]),
       ...(releasePolicy ? [["license","Giấy phép",moduleView("license",workspace)]] : [])
     ])}
-    {!portal && hasModulePortal(user) && <>
+    {!portal && hasModulePortal(user) &&
       <Link className="navigation-link navigation-portal" href={portalPath} prefetch={false}>
-        <NavIcon view="modules" /><span>Về Trang tổng</span>
-      </Link>
-      {userModules(user).filter(name=>name!==workspace).map(name=><Link key={name} className="navigation-link navigation-switch"
-        href={moduleHomePath(name)} prefetch={false}><NavIcon view="switch" /><span>{"Sang "+names[name]}</span></Link>)}
-    </>}
+        <NavIcon view="modules" /><span>Về trang chủ</span>
+      </Link>}
   </nav>;
 }
