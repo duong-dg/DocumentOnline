@@ -11,7 +11,7 @@ import { finishReset, requestReset } from "../../../../lib/recovery.mjs";
 import { saveSmtp, verifySmtp } from "../../../../lib/smtp.mjs";
 import { canAssignTask, canUseModule, documentActions, homePath, moduleEnabled, moduleView } from "../../../../lib/modules.mjs";
 import { changeProposal, saveProposalTemplate } from "../../../../lib/proposal-actions.mjs";
-import { createWorkTask,updateWorkTask } from "../../../../lib/work-task-actions.mjs";
+import { workTaskActions } from "../../../../lib/work-task-actions.mjs";
 
 const smallLimit = 256 * 1024;
 const actions = Object.freeze({...sharedActions,...documentActionHandlers});
@@ -144,12 +144,12 @@ export async function POST(request, { params }) {
         "/?error=password" + (returnTo ? "&next=" + encodeURIComponent(returnTo) : ""));
     }
     if (user.must_change_password) return status(403,"Cần đổi mật khẩu tạm.");
-    if (action === "work-task-create" || action === "work-task-status") {
+    if (Object.hasOwn(workTaskActions,action)) {
       if (!canUseModule(user,"tasks")) return status(404,"Không tìm thấy thao tác.");
-      if (action === "work-task-create" && !canAssignTask(user)) return status(403,"Bạn chưa có quyền giao việc.");
+      if (["work-task-create","work-task-edit"].includes(action) && !canAssignTask(user)) return status(403,"Bạn chưa có quyền giao việc.");
       const form = await body(request,smallLimit);
       if (!form) return status(413,"Dữ liệu gửi lên vượt giới hạn.");
-      const destination = await (action === "work-task-create" ? createWorkTask(user,form) : updateWorkTask(user,form));
+      const destination = await workTaskActions[action](user,form);
       return destination ? redirect(destination) : status(404,"Không tìm thấy công việc.");
     }
     if (action === "proposal-template-save") {

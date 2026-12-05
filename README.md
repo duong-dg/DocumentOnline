@@ -47,6 +47,8 @@ Bản cài thường bật Giao việc bằng `ENABLED_MODULES=tasks` hoặc th�
 
 Quản trị viên cấp **Giao việc** tại **Quản trị chung → Nhân viên → Phân quyền** cho người cần nhận việc. Bật **Cho phép giao việc cho người khác** cho người được tạo việc. Người giao và người thực hiện xem được công việc của mình. Người thực hiện chuyển trạng thái **Chờ làm → Đang làm → Hoàn thành**. Hệ thống gửi thông báo khi nhận việc và khi công việc hoàn thành.
 
+Người giao và người thực hiện có thể trao đổi trong từng việc. Người giao có quyền giao việc có thể đổi hạn hoặc bàn giao việc đang mở. Sau bàn giao, người mới nhận được thông báo và xem được nội dung trao đổi để tiếp tục, còn tài khoản cũ mất quyền nếu không phải người giao. Người thực hiện có thể ghi kết quả khi hoàn thành. Lịch sử lưu người thao tác và thời điểm đổi hạn, bàn giao hoặc chuyển trạng thái.
+
 Từ tờ trình đã duyệt, người có quyền giao việc có thể chọn **Giao thực hiện**. Liên kết tờ trình chỉ hiện khi tài khoản cũng có quyền xem hồ sơ đó.
 
 ## Bật phân hệ Tờ trình

@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { searchKey } from "../../lib/search.mjs";
 
-export default function AssigneePicker({people}) {
+export default function AssigneePicker({people,initialAssignee=""}) {
   const [term,setTerm] = useState("");
-  const [selected,setSelected] = useState("");
+  const [selected,setSelected] = useState(initialAssignee);
   const needle = searchKey(term);
   const matches = people.filter(person=>person.id === selected || searchKey(person.name).includes(needle));
   return <div className="stack">

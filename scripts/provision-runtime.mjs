@@ -28,8 +28,8 @@ try {
       GRANT UPDATE (can_cancel_after_approval) ON employees TO document_runtime;
       GRANT UPDATE (allow_documents,allow_proposals) ON employees TO document_runtime;
       GRANT UPDATE (allow_tasks,can_assign_tasks) ON employees TO document_runtime;
-      GRANT SELECT, INSERT ON work_tasks, work_task_events TO document_runtime;
-      GRANT UPDATE (status,updated_at) ON work_tasks TO document_runtime;
+      GRANT SELECT, INSERT ON work_tasks, work_task_events, work_task_updates TO document_runtime;
+      GRANT UPDATE (status,updated_at,due_on,assignee_id,revision) ON work_tasks TO document_runtime;
       GRANT SELECT, INSERT ON proposals, proposal_attachments, proposal_events TO document_runtime;
       GRANT SELECT, INSERT ON proposal_comments TO document_runtime;
       GRANT SELECT, INSERT ON proposal_submission_attachments TO document_runtime;

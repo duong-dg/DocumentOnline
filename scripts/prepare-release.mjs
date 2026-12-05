@@ -18,7 +18,7 @@ const replacements = new Map();
 const omitted = new Set();
 if (!modules.includes("tasks")) {
   for (const path of ["app/giao-viec","lib/work-tasks.mjs"]) omitted.add(path);
-  replacements.set("lib/work-task-actions.mjs","export async function createWorkTask() { throw Error('Unavailable'); }\nexport { createWorkTask as updateWorkTask };\n");
+  replacements.set("lib/work-task-actions.mjs","export const workTaskActions = Object.freeze({});\n");
 }
 if (!modules.includes("documents")) {
   for (const path of ["app/documents","app/api/documents","app/folder-strip.jsx","app/member-picker.jsx","lib/folders.mjs"]) omitted.add(path);
