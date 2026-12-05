@@ -120,12 +120,18 @@ async function people(user, params) {
 
 async function departments() {
   const proposals = moduleEnabled("proposals");
-  const [entries,reviewers] = await Promise.all([rows(`${departmentPaths} SELECT d.*,base.proposal_reviewer_id,EXISTS(SELECT 1 FROM employees e WHERE e.department_id=d.id) AS used,
+  const tasks = moduleEnabled("tasks");
+  const [entries,reviewers,workLeads] = await Promise.all([rows(`${departmentPaths} SELECT d.*,base.proposal_reviewer_id,base.work_lead_id,
+    EXISTS(SELECT 1 FROM employees e WHERE e.department_id=d.id) AS used,
     EXISTS(SELECT 1 FROM folder_department_access a WHERE a.department_id=d.id
       UNION ALL SELECT 1 FROM document_department_access a WHERE a.department_id=d.id) AS granted
-    FROM department_paths d JOIN departments base ON base.id=d.id ORDER BY d.path`), proposals ? proposalReviewers() : []]);
+    FROM department_paths d JOIN departments base ON base.id=d.id ORDER BY d.path`), proposals ? proposalReviewers() : [],
+    tasks ? rows(`SELECT e.id,concat_ws(' · ',e.display_name,e.username,e.job_title) AS name
+      FROM employees e WHERE employee_module_access(e.id,'tasks') ORDER BY e.display_name,e.id`) : []]);
   const reviewLead = department => proposals && <Options name="proposal_reviewer_id" label="Người duyệt tờ trình của phòng ban"
     blank="Theo phòng ban cấp trên" initial={department?.proposal_reviewer_id} data={reviewers} />;
+  const workLead = department => tasks && <Options name="work_lead_id" label="Người nhận việc của phòng ban"
+    blank="Chưa cấu hình" initial={department?.work_lead_id} data={workLeads} />;
   const children = new Map();
   for (const department of entries) {
     const peers = children.get(department.parent_id) || [];
@@ -145,6 +151,7 @@ async function departments() {
           <Options name="parent" label="Cấp trên" blank="Cấp ngoài cùng" initial={department.parent_id}
             data={entries.filter(item => !item.ancestors.includes(department.id)).map(item => ({id:item.id,name:item.path}))} />
           {reviewLead(department)}
+          {workLead(department)}
           <button>Lưu phòng ban</button>
         </form>
         <DeleteCatalog kind="departments" record={department.id} label="phòng ban" visible blocked={children.has(department.id) ? "Chuyển hoặc xóa các cấp dưới trước." :
@@ -158,6 +165,7 @@ async function departments() {
         <form className="stack" action={action("department")} method="post">{field("name","Tên phòng ban")}
           <Options name="parent" label="Cấp trên" blank="Cấp ngoài cùng" data={options} />
           {reviewLead(null)}
+          {workLead(null)}
           <button className="primary">Tạo phòng ban</button>
         </form>
       </AdminDialog>

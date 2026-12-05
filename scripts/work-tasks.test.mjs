@@ -139,8 +139,11 @@ test("Giao theo phòng ban, phối hợp và bàn giao giữ đúng phạm vi",a
   const [maker,lead,next,partner] = await Promise.all(names.map(login));
   const input = {title:"Kiểm tra giao theo phòng ban "+suffix,department,due_on:"2027-02-10",
     request_key:randomUUID(),allow_delegation:"on"};
+  await expect(await post("work-task-create",maker,input),400);
+  await expect(await post("department",admin,{department,name:deptName,work_lead_id:assignee}),303);
+  assert.match(await html("/?view=departments",admin),/Người nhận việc của phòng ban/);
   await expect(await post("work-task-create",maker,{...input,assignee:helper}),400);
-  const created=await post("work-task-create",maker,{...input,assignee});
+  const created=await post("work-task-create",maker,input);
   await expect(created,303);
   const path=location(created);
   const task=path.split("/").at(-1);
@@ -167,5 +170,46 @@ test("Giao theo phòng ban, phối hợp và bàn giao giữ đúng phạm vi",a
   await expect(await post("work-task-team",maker,{task,revision:"2"}),303);
   await expect(await request(path,partner),404);
   await expect(await post("work-task-status",next,{task,status:"in_progress"}),303);
+  const shared = (title,people,extra={}) => {
+    const fields = new URLSearchParams({title,due_on:"2027-02-10",request_key:randomUUID(),...extra});
+    for(const person of people) fields.append("assignee",person);
+    return fields;
+  };
+  const taskIn = async (cookie,title) => (await html("/giao-viec",cookie))
+    .match(new RegExp(`href="/giao-viec/(\\d+)">${title}</a>`))?.[1];
+  assert.match(await html(path,next),/Chia việc cho nhân viên/);
+  const childTitle="Chia ca trực "+suffix;
+  const children=shared(childTitle,[assignee,replacement],{parent_task:task});
+  await expect(await post("work-task-create",partner,children),404);
+  await expect(await post("work-task-create",next,shared(childTitle,[helper],{parent_task:task})),400);
+  await expect(await post("work-task-create",next,children),303);
+  await expect(await post("work-task-create",next,children),303);
+  assert.match(await html(path,maker),/Việc đã chia/);
+  assert.match(await html(path,maker),new RegExp(childTitle));
+  await expect(await post("work-task-status",next,{task,status:"completed"}),400);
+  const [firstChild,secondChild]=await Promise.all([taskIn(lead,childTitle),taskIn(next,childTitle)]);
+  assert.ok(firstChild && secondChild && firstChild!==secondChild);
+  await expect(await request("/giao-viec/"+firstChild,maker),404);
+  await expect(await post("work-task-edit",next,{task:firstChild,revision:"0",assignee:helper}),400);
+  await expect(await post("work-task-edit",next,{task:firstChild,revision:"0",assignee,due_on:"2027-02-09"}),303);
+  await expect(await post("work-task-status",lead,{task:firstChild,status:"in_progress"}),303);
+  await expect(await post("work-task-status",lead,{task:firstChild,status:"completed"}),303);
+  await expect(await post("work-task-status",next,{task:secondChild,status:"in_progress"}),303);
+  await expect(await post("work-task-status",next,{task:secondChild,status:"completed"}),303);
   await expect(await post("work-task-status",next,{task,status:"completed"}),303);
+
+  const directTitle="Giao trực tiếp nhiều người "+suffix;
+  const direct = shared(directTitle,[helper,assignee]);
+  await expect(await post("work-task-create",maker,shared("Lô không hợp lệ "+suffix,[helper,"999999"])),400);
+  assert.equal(await taskIn(partner,"Lô không hợp lệ "+suffix),undefined);
+  const batch = await post("work-task-create",maker,direct);
+  await expect(batch,303);
+  assert.match(batch.headers.get("location"),/\/giao-viec\?view=sent$/);
+  const duplicate = await post("work-task-create",maker,direct);
+  assert.equal(duplicate.headers.get("location"),batch.headers.get("location"));
+  const [forLead,forPartner] = await Promise.all([taskIn(lead,directTitle),taskIn(partner,directTitle)]);
+  assert.ok(forLead && forPartner && forLead!==forPartner);
+  await expect(await post("work-task-status",lead,{task:forLead,status:"in_progress"}),303);
+  await expect(await post("work-task-status",lead,{task:forLead,status:"completed"}),303);
+  assert.match(await html("/giao-viec/"+forPartner,partner),/Chờ làm/);
 });

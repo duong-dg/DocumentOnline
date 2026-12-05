@@ -49,7 +49,9 @@ Quản trị viên cấp **Giao việc** tại **Quản trị chung → Nhân vi
 
 Người giao và người thực hiện có thể trao đổi trong từng việc. Người giao có quyền giao việc có thể đổi hạn hoặc bàn giao việc đang mở. Sau bàn giao, người mới nhận được thông báo và xem được nội dung trao đổi để tiếp tục, còn tài khoản cũ mất quyền nếu không phải người giao. Người thực hiện có thể ghi kết quả khi hoàn thành. Lịch sử lưu người thao tác và thời điểm đổi hạn, bàn giao hoặc chuyển trạng thái.
 
-Khi giao theo phòng ban, chọn một người thực hiện chính thuộc phòng ban đó hoặc phòng ban trực thuộc. Quyền xem công việc chỉ cấp cho người giao, người thực hiện và người phối hợp được thêm. Người phối hợp thấy việc ở mục **Phối hợp**, có thể trao đổi và nhận thông báo. Người giao có thể bật quyền để người thực hiện chính thêm người phối hợp hoặc bàn giao cho người khác. Quyền đổi hạn, đổi phòng ban và bỏ người phối hợp thuộc về người giao.
+Trong **Quản trị chung → Phòng ban**, cấu hình **Người nhận việc của phòng ban**. Khi giao theo phòng ban, hệ thống gửi thẳng đến tài khoản đó. Người nhận có thể chia việc cho nhân viên thuộc phòng ban hoặc phòng ban trực thuộc. Việc của phòng ban chỉ được hoàn thành khi các việc đã chia hoàn thành. Khi giao trực tiếp cho nhiều người, mỗi người nhận một việc và cập nhật tiến độ riêng.
+
+Quyền xem chi tiết công việc chỉ cấp cho người giao, người thực hiện và người phối hợp được thêm. Người phối hợp thấy việc ở mục **Phối hợp**, có thể trao đổi và nhận thông báo. Người giao có thể bật quyền để người thực hiện chính thêm người phối hợp hoặc bàn giao cho người khác. Quyền đổi hạn, đổi phòng ban và bỏ người phối hợp thuộc về người giao.
 
 Từ tờ trình đã duyệt, người có quyền giao việc có thể chọn **Giao thực hiện**. Liên kết tờ trình chỉ hiện khi tài khoản cũng có quyền xem hồ sơ đó.
 

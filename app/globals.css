@@ -529,6 +529,10 @@ summary { cursor: pointer; color: var(--accent-dark); overflow-wrap: anywhere; }
 .work-meta dd { margin: 2px 0 0; font-weight: 650; overflow-wrap: anywhere; }
 .work-source { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff9ef; overflow-wrap: anywhere; }
 .work-form > .work-source { margin-bottom: 12px; }
+.work-person-options { display: grid; gap: 5px; max-height: 205px; overflow: auto; }
+.work-person-options > button { width: 100%; min-width: 0; text-align: start; justify-content: start; overflow-wrap: anywhere; }
+.work-person-picker .item-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.work-person-picker .item-list span { min-width: 0; }
 @media (max-width: 760px) {
   .workspace-actions:has(.work-cta) { display: flex; justify-content: flex-start; }
   .work-filters { padding-inline: 12px; }

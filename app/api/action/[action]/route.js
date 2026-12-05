@@ -146,9 +146,9 @@ export async function POST(request, { params }) {
     if (user.must_change_password) return status(403,"Cần đổi mật khẩu tạm.");
     if (Object.hasOwn(workTaskActions,action)) {
       if (!canUseModule(user,"tasks")) return status(404,"Không tìm thấy thao tác.");
-      if (action === "work-task-create" && !canAssignTask(user)) return status(403,"Bạn chưa có quyền giao việc.");
       const form = await body(request,smallLimit);
       if (!form) return status(413,"Dữ liệu gửi lên vượt giới hạn.");
+      if (action === "work-task-create" && !form.has("parent_task") && !canAssignTask(user)) return status(403,"Bạn chưa có quyền giao việc.");
       const destination = await workTaskActions[action](user,form);
       return destination ? redirect(destination) : status(404,"Không tìm thấy công việc.");
     }
