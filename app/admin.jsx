@@ -13,7 +13,7 @@ import { proposalCode, proposalReviewers, proposalSearchId } from "../lib/propos
 
 async function people(user, params) {
   const [employees, departments, groups] = await Promise.all([
-    rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, e.can_edit_profile,e.can_review_proposals,
+    rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.job_title, e.role, e.active, e.department_id, e.email, e.can_edit_profile,e.can_review_proposals,
       e.can_cancel_after_approval,e.allow_documents,e.allow_proposals,md5(e.avatar) AS avatar_version,d.path AS department,
       ARRAY(SELECT group_id FROM group_members WHERE employee_id=e.id) AS groups
       FROM employees e LEFT JOIN department_paths d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`),
@@ -30,6 +30,7 @@ async function people(user, params) {
         <AdminDialog label="Tạo tài khoản" primary>
           <form action={action("employee")} method="post" className="stack">
             <label>Tên đăng nhập<input name="username" required maxLength={40} autoComplete="off" /></label>{field("display", "Họ tên")}
+            <label>Chức vụ<input name="job_title" maxLength={120} placeholder="Ví dụ Kế toán trưởng" /></label>
             <label>Email<input name="email" type="email" maxLength={254} /></label>
             <label>Mật khẩu ban đầu<input type="password" name="password" minLength={12} maxLength={128} required autoComplete="new-password" /></label>
             <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} />
@@ -54,7 +55,8 @@ async function people(user, params) {
     <AdminTable title="Nhân viên" columns={["Họ tên","Tên đăng nhập","Email","Phòng ban","Vai trò","Trạng thái","Thao tác"]}
       empty={employees.length ? null : "Chưa có nhân viên."}>
       {employees.map(employee => <tr key={employee.id}>
-        <td><div className="admin-person"><Avatar user={employee} /><strong>{employee.display_name}</strong></div></td>
+        <td><div className="admin-person"><Avatar user={employee} /><div><strong>{employee.display_name}</strong>
+          {employee.job_title && <small className="employee-job-title">{employee.job_title}</small>}</div></div></td>
         <td>{employee.username}</td><td>{employee.email || "—"}</td><td>{employee.department || "—"}</td>
         <td>{roleLabel(employee.role)}</td><td>{employee.active ? "Hoạt động" : "Đã khóa"}</td>
         <td><div className="admin-row-actions">
@@ -86,6 +88,7 @@ async function people(user, params) {
             <form action={action("employee-update")} method="post" className="stack">
               <input type="hidden" name="employee" value={employee.id} />
               <label>Họ tên hiển thị<input name="display_name" defaultValue={employee.display_name} required maxLength={120} /></label>
+              <label>Chức vụ<input name="job_title" defaultValue={employee.job_title ?? ""} maxLength={120} /></label>
               <label>Email<input name="email" type="email" defaultValue={employee.email || ""} maxLength={254} /></label>
               {employee.role !== "admin" && <><label>Mật khẩu mới<input name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" /></label>
                 <label className="permission"><input type="checkbox" name="active" defaultChecked={employee.active} />Cho phép đăng nhập</label></>}

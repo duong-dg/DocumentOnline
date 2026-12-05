@@ -37,6 +37,7 @@ function ReviewProgress({item,route,reviewing}) {
           <div className="review-step-main">
             <small>Cấp {step.stage}{source && ` · ${source}`}</small>
             <strong>{step.display_name}</strong>
+            {step.job_title && <small className="employee-job-title">{step.job_title}</small>}
             <span className="review-step-status">{active ? reviewing ? "Đến lượt bạn" : "Đang chờ duyệt" :
               complete ? "Đã duyệt" : passed ? "Đã qua cấp" : item.status === "cancelled" ? "Dừng xử lý" : stopped ? item.status === "rejected" ? "Đã từ chối" : "Đã trả lại" :
               item.status === "rejected" ? "Dừng ở cấp trước" : "Chưa đến lượt"}</span>
@@ -61,7 +62,7 @@ export default async function ProposalPage({params,searchParams}) {
   if (!canUseModule(user,"proposals")) notFound();
   const [item] = await rows(`SELECT p.*,p.updated_at::text AS version,p.review_due_at<now() AS overdue,
     can_view_proposal($2,p.id) AS participant,
-    ${hasProposalApproval("p.id")} AS has_approval,${reminderAvailable} AS can_remind,author.display_name AS author
+    ${hasProposalApproval("p.id")} AS has_approval,${reminderAvailable} AS can_remind,author.display_name AS author,author.job_title AS author_job_title
     FROM proposals p JOIN employees author ON author.id=p.author_id
     WHERE p.id=$1 AND ($3::boolean OR can_view_proposal($2,p.id))`,[proposalId,user.id,user.role === "admin"]);
   if (!item) notFound();
@@ -72,9 +73,9 @@ export default async function ProposalPage({params,searchParams}) {
     rows(`SELECT id,file_name,media_type,octet_length(file_content) AS bytes FROM proposal_attachments
       WHERE proposal_id=$1 AND removed_at IS NULL AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposalId,user.id]),
     proposalHistory(proposalId,user.id),
-    rows(`SELECT e.id,e.display_name,r.stage,r.approved_revision FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
+    rows(`SELECT e.id,e.display_name,e.job_title,r.stage,r.approved_revision FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
       WHERE r.proposal_id=$1 ORDER BY r.stage,e.id`,[proposalId]),
-    rows(`SELECT e.id,e.display_name FROM proposal_watchers w JOIN employees e ON e.id=w.employee_id
+    rows(`SELECT e.id,concat_ws(' · ',e.display_name,e.job_title) AS label FROM proposal_watchers w JOIN employees e ON e.id=w.employee_id
       WHERE w.proposal_id=$1 AND can_view_proposal($2,w.proposal_id) ORDER BY e.display_name,e.id`,[proposalId,user.id]),
     editable ? proposalReviewers(user) : [],
     editable ? proposalWatcherOptions(user) : []
@@ -85,7 +86,8 @@ export default async function ProposalPage({params,searchParams}) {
   const assigned = new Set([item.author_id,...route.map(person=>person.id),...following.map(person=>person.id)]);
   const fixedStage = item.review_route_locked || (item.review_stage === 1 && item.department_reviewer_id !== null);
   const delegates = reviewing && !fixedStage ? (await proposalReviewers(user)).filter(person=>!assigned.has(person.id)) : [];
-  const departmentLead = item.department_reviewer_id ? {id:item.department_reviewer_id,name:route[0]?.display_name} : undefined;
+  const reviewerLabel = step => [step?.display_name,step?.job_title].filter(Boolean).join(" · ");
+  const departmentLead = item.department_reviewer_id ? {id:item.department_reviewer_id,name:reviewerLabel(route[0])} : undefined;
   const reference = <input type="hidden" name="proposal" value={proposalId} />;
   return <Shell user={user} title="Chi tiết tờ trình" active="proposals" workspace="proposals">
     <div className="admin-toolbar proposal-detail-tools">
@@ -102,7 +104,7 @@ export default async function ProposalPage({params,searchParams}) {
         <div>
           <small className="proposal-reference">{proposalCode(proposalId)}</small>
           <h2>{item.title}</h2>
-          <div className="proposal-meta"><small>Người lập · {item.author}</small>
+          <div className="proposal-meta"><small>Người lập · {item.author}{item.author_job_title && ` · ${item.author_job_title}`}</small>
             {item.template_name && <small>Mẫu · {item.template_name}</small>}
             {author && item.copied_from_id && <small><Link href={`/to-trinh/${item.copied_from_id}`}>Tờ trình gốc {proposalCode(item.copied_from_id)}</Link></small>}
             <ProposalPriorityBadge priority={item.priority} />
@@ -124,12 +126,12 @@ export default async function ProposalPage({params,searchParams}) {
           <p className="proposal-copy">{item.body}</p>
           {item.form_fields.length > 0 && <section><h2>Thông tin theo mẫu</h2>
             <ProposalFieldValues fields={item.form_fields} values={item.form_values} /></section>}
-          {following.length > 0 && <small>Người theo dõi · {following.map(person=>person.display_name).join(", ")}</small>}
+          {following.length > 0 && <small>Người theo dõi · {following.map(person=>person.label).join(", ")}</small>}
           {editable && item.review_hours && <small>Hạn bắt đầu khi đến lượt duyệt · {item.review_hours} giờ mỗi cấp</small>}
           {editable && <details className="admin-action" open={missingFields.length > 0 || undefined}><summary>Chỉnh sửa tờ trình</summary>
             <div className="admin-action-body"><ProposalEditor reviewers={reviewers} watchers={watchers} proposal={item}
               route={route} following={following.map(person=>person.id)} departmentLead={departmentLead}
-              lockedNames={item.review_route_locked ? route.map(step=>step.display_name) : undefined} /></div>
+              lockedNames={item.review_route_locked ? route.map(reviewerLabel) : undefined} /></div>
           </details>}
           {editable && <form method="post" action={action("proposal-submit")} className="stack">
             {reference}

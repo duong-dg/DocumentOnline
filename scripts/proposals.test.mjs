@@ -904,3 +904,31 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   await expect(await request("/?view=folders",{cookie:outsider}),404);
   assert.equal((await login(outsiderName)).location,"/to-trinh");
 });
+
+test("Chức vụ hiển thị trên tờ trình và quyền duyệt được cấp riêng", async () => {
+  const {cookie:admin} = await login("admin");
+  const suffix = randomBytes(4).toString("hex");
+  const reviewerName = "finance-" + suffix;
+  const watcherName = "office-" + suffix;
+  await expect(await post("employee",{username:reviewerName,display:"Người kiểm tra tài chính",password,
+    role:"employee",job_title:"Kế toán trưởng"},admin),303);
+  await expect(await post("employee",{username:watcherName,display:"Người theo dõi kiểm thử",password,
+    role:"employee",job_title:"Trưởng phòng"},admin),303);
+  const options = await html("/to-trinh/tao",admin);
+  const reviewer = options.match(new RegExp(`name="watcher" value="(\\d+)"/><span>[^<]*${reviewerName} · Kế toán trưởng`))?.[1];
+  const watcher = options.match(new RegExp(`name="watcher" value="(\\d+)"/><span>[^<]*${watcherName} · Trưởng phòng`))?.[1];
+  assert.ok(reviewer && watcher);
+  const {cookie:staff} = await login(reviewerName);
+  await expect(await post("employee-update",{employee:reviewer,active:"on",job_title:"Giám đốc"},staff),403);
+  const form = {title:"Kiểm tra chức vụ",body:"Quyền duyệt cấp riêng",reviewer,watcher};
+  await expect(await post("proposal-create",form,admin),400);
+  await expect(await post("employee-permissions",{employee:reviewer,role:"employee",
+    proposal_review_policy:"1",can_review_proposals:"on"},admin),303);
+  await expect(await post("employee-update",{employee:reviewer,active:"on",job_title:"Giám đốc tài chính"},admin),303);
+  const created = await post("proposal-create",form,admin);
+  await expect(created,303);
+  const path = new URL(created.headers.get("location")).pathname;
+  assert.match(await html(path,admin),/Giám đốc tài chính/);
+  assert.match(await html(path,admin),/Trưởng phòng/);
+  assert.match(await html(path+"/in",admin),/Giám đốc tài chính/);
+});

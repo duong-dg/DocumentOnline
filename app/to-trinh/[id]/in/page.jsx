@@ -23,13 +23,13 @@ export default async function ProposalPrintPage({params}) {
   const detailPath = "/to-trinh/" + proposal;
   if (!user || user.must_change_password) redirect("/?next="+encodeURIComponent(detailPath+"/in"));
   if (!canUseModule(user,"proposals")) notFound();
-  const [item] = await rows(`SELECT p.title,p.body,p.status,p.priority,p.template_name,p.form_fields,p.form_values,p.author_id,p.updated_at,e.display_name AS author
+  const [item] = await rows(`SELECT p.title,p.body,p.status,p.priority,p.template_name,p.form_fields,p.form_values,p.author_id,p.updated_at,concat_ws(' · ',e.display_name,e.job_title) AS author
     FROM proposals p JOIN employees e ON e.id=p.author_id
     WHERE p.id=$1 AND ($3::boolean OR can_view_proposal($2,p.id))`,[proposal,user.id,user.role === "admin"]);
   if (!item) notFound();
   const [brand,route,events,files,qr] = await Promise.all([
     branding(),
-    rows(`SELECT r.stage,e.id,e.display_name FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
+    rows(`SELECT r.stage,e.id,concat_ws(' · ',e.display_name,e.job_title) AS label FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
       WHERE r.proposal_id=$1 ORDER BY r.stage,e.id`,[proposal]),
     proposalHistory(proposal,user.id),
     rows(`SELECT id,file_name FROM proposal_attachments
@@ -65,7 +65,7 @@ export default async function ProposalPrintPage({params}) {
       {item.form_fields.length > 0 && <section><h2>Thông tin theo mẫu</h2>
         <ProposalFieldValues fields={item.form_fields} values={item.form_values} /></section>}
       {route.length > 0 && <section><h2>Người duyệt</h2><ul>{[...reviewGroups].map(([stage,people])=>
-        <li key={stage}>{people.map(person=>person.display_name).join(", ")}{people.length > 1 && " · Duyệt song song"}</li>)}</ul></section>}
+        <li key={stage}>{people.map(person=>person.label).join(", ")}{people.length > 1 && " · Duyệt song song"}</li>)}</ul></section>}
       {files.length > 0 && <section><h2>Danh sách tệp đính kèm</h2><ul>{files.map(file=><li key={file.id}>{file.file_name}</li>)}</ul></section>}
       {events.length > 0 && <section><h2>{item.author_id === user.id ? "Lịch sử xử lý" : "Lịch sử lượt gửi hiện tại"}</h2><ul className="proposal-print-history">
         {events.toReversed().map(event=><li key={event.id}>
