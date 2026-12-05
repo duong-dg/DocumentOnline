@@ -14,7 +14,7 @@ import { releasePolicy } from "../lib/release-policy.mjs";
 import { releaseLicense } from "../lib/release-license.mjs";
 
 export const dynamic = "force-dynamic";
-const titles = { upload:"Tải tài liệu lên", people:"Nhân viên", departments:"Phòng ban", groups:"Nhóm quyền", folders:"Thư mục",
+const titles = { upload:"Tải tài liệu lên", people:"Nhân viên", departments:"Phòng ban", "job-titles":"Chức vụ", groups:"Nhóm quyền", folders:"Thư mục",
   access:"Phân quyền tài liệu", trash:"Thùng rác", audit:"Nhật ký hoạt động", branding:"Cài đặt thương hiệu", smtp:"Email SMTP" };
 const scalar = value => typeof value === "string" ? value : "";
 

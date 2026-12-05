@@ -11,13 +11,13 @@ import { AdminAction,AdminTable,DeleteCatalog,departmentOptions,field,groupsOpti
 import { moduleEnabled, moduleView } from "../lib/modules.mjs";
 import { proposalCode, proposalReviewers, proposalSearchId } from "../lib/proposal-admin.mjs";
 
-async function people(user, params) {
-  const [employees, departments, groups] = await Promise.all([
+async function people(user, params, workspace) {
+  const [employees, departments, groups, titles] = await Promise.all([
     rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.job_title, e.role, e.active, e.department_id, e.email, e.can_edit_profile,e.can_review_proposals,
       e.can_cancel_after_approval,e.allow_documents,e.allow_proposals,e.allow_tasks,e.can_assign_tasks,md5(e.avatar) AS avatar_version,d.path AS department,
       ARRAY(SELECT group_id FROM group_members WHERE employee_id=e.id) AS groups
       FROM employees e LEFT JOIN department_paths d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`),
-    departmentOptions(), groupsOptions()
+    departmentOptions(), groupsOptions(), rows("SELECT name AS id,name FROM job_titles ORDER BY name")
   ]);
   const token = typeof params.batch === "string" ? params.batch : "";
   const batch = await readBatch(user,token);
@@ -27,17 +27,20 @@ async function people(user, params) {
     <section className="card admin-tools">
       <div className="admin-toolbar">
         <h2>Nhập và xuất Excel</h2>
-        <AdminDialog label="Tạo tài khoản" primary>
-          <form action={action("employee")} method="post" className="stack">
-            <label>Tên đăng nhập<input name="username" required maxLength={40} autoComplete="off" /></label>{field("display", "Họ tên")}
-            <label>Chức vụ<input name="job_title" maxLength={120} placeholder="Ví dụ Kế toán trưởng" /></label>
-            <label>Email<input name="email" type="email" maxLength={254} /></label>
-            <label>Mật khẩu ban đầu<input type="password" name="password" minLength={12} maxLength={128} required autoComplete="new-password" /></label>
-            <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} />
-            <RoleSelect allowAdmin />
-            <button className="primary">Tạo tài khoản</button>
-          </form>
-        </AdminDialog>
+        <div className="actions">
+          <a className="button secondary" href={moduleView("job-titles",workspace)}>Danh mục chức vụ</a>
+          <AdminDialog label="Tạo tài khoản" primary>
+            <form action={action("employee")} method="post" className="stack">
+              <label>Tên đăng nhập<input name="username" required maxLength={40} autoComplete="off" /></label>{field("display", "Họ tên")}
+              <Options name="job_title" label="Chức vụ" blank="Chưa gán" data={titles} />
+              <label>Email<input name="email" type="email" maxLength={254} /></label>
+              <label>Mật khẩu ban đầu<input type="password" name="password" minLength={12} maxLength={128} required autoComplete="new-password" /></label>
+              <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} />
+              <RoleSelect allowAdmin />
+              <button className="primary">Tạo tài khoản</button>
+            </form>
+          </AdminDialog>
+        </div>
       </div>
       <form className="admin-excel" action={action("employee-preview")} method="post" encType="multipart/form-data">
         <label>Tệp Excel<input name="file" type="file" accept=".xlsx" required aria-describedby="excel-help" /></label>
@@ -45,8 +48,9 @@ async function people(user, params) {
         <a className="button secondary" href="/api/employees/template">Tải mẫu Excel</a>
         <a className="button secondary" href="/api/employees/list">Xuất danh sách</a>
       </form>
-      <p id="excel-help" className="muted admin-excel-help">Tối đa 100 nhân viên mỗi tệp. Email có thể để trống.</p>
-      {batch && <><ul>{batch.rows.map(row => <li key={row.index}>Dòng {row.index} · {row.username || "—"} · {row.error || (batch.completed ? "Đã tạo" : "Hợp lệ")}</li>)}</ul>
+      <p id="excel-help" className="muted admin-excel-help">Tối đa 100 nhân viên mỗi tệp. Email và chức vụ có thể để trống.</p>
+      {batch && <><ul>{batch.rows.map(row => <li key={row.index}>Dòng {row.index} · {row.username || "—"}{row.jobTitle && ` · ${row.jobTitle}`}
+        {" · "}{row.error || (batch.completed ? "Đã tạo" : "Hợp lệ")}</li>)}</ul>
         {batch.completed ? <a className="button secondary" href={"/api/employees/result?batch=" + token}>Xuất kết quả</a> :
           batch.rows.some(row => !row.error) && <form method="post" action={action("employee-import")} className="stack">
             <input type="hidden" name="batch" value={token} /><p className="muted">Mật khẩu tạm hiển thị một lần sau khi tạo.</p><button className="primary">Tạo các tài khoản hợp lệ</button>
@@ -93,7 +97,7 @@ async function people(user, params) {
             <form action={action("employee-update")} method="post" className="stack">
               <input type="hidden" name="employee" value={employee.id} />
               <label>Họ tên hiển thị<input name="display_name" defaultValue={employee.display_name} required maxLength={120} /></label>
-              <label>Chức vụ<input name="job_title" defaultValue={employee.job_title ?? ""} maxLength={120} /></label>
+              <Options name="job_title" label="Chức vụ" blank="Chưa gán" data={titles} initial={employee.job_title} />
               <label>Email<input name="email" type="email" defaultValue={employee.email || ""} maxLength={254} /></label>
               {employee.role !== "admin" && <><label>Mật khẩu mới<input name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" /></label>
                 <label className="permission"><input type="checkbox" name="active" defaultChecked={employee.active} />Cho phép đăng nhập</label></>}
@@ -116,6 +120,30 @@ async function people(user, params) {
       </tr>)}
     </AdminTable>
   </>;
+}
+
+async function jobTitles() {
+  const titles = await rows(`SELECT t.id,t.name,(SELECT count(*)::int FROM employees e WHERE e.job_title=t.name) AS used
+    FROM job_titles t ORDER BY t.name`);
+  const create = <AdminDialog label="Tạo chức vụ" primary>
+    <form className="stack" action={action("job-title")} method="post">
+      {field("name","Tên chức vụ")}<button className="primary">Tạo chức vụ</button>
+    </form>
+  </AdminDialog>;
+  return <AdminTable title="Danh mục chức vụ" columns={["Chức vụ","Số tài khoản","Thao tác"]}
+    toolbar={create} empty={!titles.length ? "Chưa có chức vụ." : null}>
+    {titles.map(title=><tr key={title.id}><td><strong>{title.name}</strong></td><td>{title.used}</td><td>
+      <AdminDialog label="Sửa" title="Sửa chức vụ" context={title.name}>
+        <form className="stack" action={action("job-title")} method="post">
+          <input type="hidden" name="job_title_id" value={title.id} />
+          <label>Tên chức vụ<input name="name" maxLength={120} defaultValue={title.name} required /></label>
+          <button className="primary">Lưu chức vụ</button>
+        </form>
+        <DeleteCatalog kind="job_titles" record={title.id} label="chức vụ"
+          blocked={title.used > 0 ? "Chức vụ đang được gán cho tài khoản." : undefined} />
+      </AdminDialog>
+    </td></tr>)}
+  </AdminTable>;
 }
 
 async function departments() {
@@ -177,6 +205,7 @@ async function departments() {
 const events = {
   login:"Đăng nhập", logout:"Đăng xuất", upload:"Tải lên", version:"Thêm phiên bản", preview:"Xem PDF", download:"Tải xuống",
   folder_rename:"Đổi tên thư mục", folder_create:"Tạo thư mục", department_create:"Tạo phòng ban", department_update:"Cập nhật phòng ban", employee_create:"Tạo tài khoản",
+  job_title_create:"Tạo chức vụ", job_title_update:"Sửa chức vụ", job_title_delete:"Xóa chức vụ",
   employee_update:"Cập nhật tài khoản", employee_permissions:"Cập nhật quyền tài khoản", group_members:"Đổi thành viên nhóm", group_create:"Tạo nhóm", folder_permissions:"Cấp quyền thư mục",
   document_permissions:"Cấp quyền tài liệu", trash:"Đưa vào thùng rác", restore:"Khôi phục",
   employee_import:"Nhập nhân viên", branding_update:"Đổi thương hiệu", password_change:"Đổi mật khẩu tạm",
@@ -260,4 +289,4 @@ async function smtpPage(user,params) {
     </AdminDialog></div>
   </section>;
 }
-export const adminPages = { people, departments, audit, branding:brandSettings, smtp:smtpPage };
+export const adminPages = { people, departments, "job-titles":jobTitles, audit, branding:brandSettings, smtp:smtpPage };

@@ -12,6 +12,7 @@ const paths = {
   trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7",
   people:"M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-1a8 6 0 0 1 16 0v1",
   departments:"M9 3h6v5H9zM3 16h6v5H3zm12 0h6v5h-6zM12 8v5m-6 3v-3h12v3",
+  "job-titles":"M4 7h16v13H4z M9 7V4h6v3 M4 12h16 M10 12v2h4v-2",
   groups:"M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm6-6a3 3 0 0 1 0 6M3 20v-2a6 5 0 0 1 12 0v2m2-6a5 4 0 0 1 4 4v2",
   audit:"M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h8",
   branding:"M12 3l9 9-9 9-9-9z M12 8l4 4-4 4-4-4z",
@@ -33,7 +34,7 @@ const proposalItems = [
   ["proposals","Danh sách tờ trình","/to-trinh"],["proposal-review","Chờ tôi duyệt","/to-trinh?tab=duyet"],
   ["proposal-new","Tạo tờ trình","/to-trinh/tao"],["proposal-report","Báo cáo","/to-trinh/bao-cao"]
 ];
-const admin = [["people","Nhân viên"],["departments","Phòng ban"],["groups","Nhóm quyền"],
+const admin = [["people","Nhân viên"],["departments","Phòng ban"],["job-titles","Chức vụ"],["groups","Nhóm quyền"],
   ["audit","Nhật ký"],["branding","Thương hiệu"],["smtp","Email SMTP"]];
 
 export function NavIcon({view}) {

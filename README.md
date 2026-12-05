@@ -236,7 +236,9 @@ Sau khi đã cập nhật mã lần đầu, các lần đổi thương hiệu ch
 
 Mở **Thương hiệu** để đổi tên hiển thị hoặc tải logo PNG, JPEG, WebP tối đa 1 MB. Tên và ảnh do Admin lưu được ưu tiên trên trang đăng nhập.
 
-Trong **Nhân viên**, tải mẫu Excel, điền tối đa 100 dòng, tải lên rồi xem trước và xác nhận các dòng hợp lệ. Email có thể bỏ trống. Điền tên phòng ban đã tạo và chọn vai trò Nhân viên hoặc Người tải lên. Mỗi tài khoản nhập hàng loạt có mật khẩu tạm riêng, hiển thị đúng một lần sau khi tạo. Người dùng phải đổi mật khẩu tạm trước khi truy cập tài liệu. File Excel kết quả không chứa mật khẩu.
+Tạo danh mục tại **Quản trị chung → Chức vụ**, rồi chọn chức vụ khi tạo hoặc sửa tài khoản. Khi đổi tên trong danh mục, tên mới được cập nhật cho các tài khoản đang dùng chức vụ đó.
+
+Trong **Nhân viên**, tải mẫu Excel, điền tối đa 100 dòng, tải lên rồi xem trước và xác nhận các dòng hợp lệ. Email và chức vụ có thể bỏ trống. Điền tên phòng ban đã tạo và chọn vai trò Nhân viên hoặc Người tải lên. Có thể điền tên chức vụ từ trang tính **Chức vụ** trong mẫu Excel. Mẫu cũ thiếu cột này vẫn dùng được. Mỗi tài khoản nhập hàng loạt có mật khẩu tạm riêng, hiển thị đúng một lần sau khi tạo. Người dùng phải đổi mật khẩu tạm trước khi truy cập tài liệu. File Excel kết quả không chứa mật khẩu.
 
 ### Hiện IP đăng nhập sau Nginx Proxy Manager
 

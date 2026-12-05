@@ -24,6 +24,8 @@ try {
       GRANT UPDATE (department_id, active, password_hash, email) ON employees TO document_runtime;
       GRANT UPDATE (must_change_password, display_name, deleted_at, avatar, avatar_media_type) ON employees TO document_runtime;
       GRANT UPDATE (can_edit_profile, role, job_title) ON employees TO document_runtime;
+      GRANT SELECT, INSERT, DELETE ON job_titles TO document_runtime;
+      GRANT UPDATE (name) ON job_titles TO document_runtime;
       GRANT UPDATE (can_review_proposals) ON employees TO document_runtime;
       GRANT UPDATE (can_cancel_after_approval) ON employees TO document_runtime;
       GRANT UPDATE (allow_documents,allow_proposals) ON employees TO document_runtime;

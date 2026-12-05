@@ -913,6 +913,9 @@ test("Chức vụ hiển thị trên tờ trình và quyền duyệt được c�
   const suffix = randomBytes(4).toString("hex");
   const reviewerName = "finance-" + suffix;
   const watcherName = "office-" + suffix;
+  for (const name of ["Kế toán trưởng","Trưởng phòng","Giám đốc tài chính"]) {
+    await expect(await post("job-title",{name},admin),303);
+  }
   await expect(await post("employee",{username:reviewerName,display:"Người kiểm tra tài chính",password,
     role:"employee",job_title:"Kế toán trưởng"},admin),303);
   await expect(await post("employee",{username:watcherName,display:"Người theo dõi kiểm thử",password,
@@ -934,4 +937,44 @@ test("Chức vụ hiển thị trên tờ trình và quyền duyệt được c�
   assert.match(await html(path,admin),/Giám đốc tài chính/);
   assert.match(await html(path,admin),/Trưởng phòng/);
   assert.match(await html(path+"/in",admin),/Giám đốc tài chính/);
+});
+
+test("Danh mục chức vụ dùng được trong Excel và khi đổi tên",async()=>{
+  const {cookie:admin} = await login("admin");
+  const suffix = randomBytes(4).toString("hex");
+  const name = "Quản lý bộ phận "+suffix;
+  const renamed = "Trưởng bộ phận "+suffix;
+  await expect(await post("job-title",{name},admin),303);
+  await expect(await post("job-title",{name:name.toUpperCase()},admin),409);
+  const catalog = await html("/?view=job-titles",admin);
+  const titleId = catalog.match(new RegExp(`<strong>${name}</strong>[\\s\\S]*?name="job_title_id" value="(\\d+)"`))?.[1];
+  assert.ok(titleId);
+  const template = await request("/api/employees/template",{cookie:admin});
+  await expect(template,200);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(await template.arrayBuffer());
+  assert.equal(book.worksheets[0].getRow(1).getCell(6).value,"Chức vụ");
+  assert.ok(book.getWorksheet("Chức vụ").getColumn(1).values.includes(name));
+  const username = "bulk-"+suffix;
+  book.worksheets[0].addRow([username,"Nhân viên nhập Excel","","","Nhân viên",name.toUpperCase()]);
+  book.worksheets[0].addRow(["invalid-"+suffix,"Chức vụ chưa tạo","","","Nhân viên","Tên không có trong danh mục"]);
+  const form = new FormData();
+  form.set("file",new Blob([await book.xlsx.writeBuffer()]),"employees.xlsx");
+  const staged = await post("employee-preview",form,admin);
+  await expect(staged,303);
+  const preview = new URL(staged.headers.get("location"));
+  assert.match(await html(preview.pathname+preview.search,admin),/Chức vụ chưa có trong danh mục/);
+  await expect(await post("job-title",{job_title_id:titleId,name:renamed},admin),303);
+  const batch = preview.searchParams.get("batch");
+  await expect(await post("employee-import",{batch},admin),200);
+  const exported = await request("/api/employees/list",{cookie:admin});
+  await expect(exported,200);
+  const accounts=new ExcelJS.Workbook();
+  await accounts.xlsx.load(await exported.arrayBuffer());
+  const entries=accounts.worksheets[0].getRows(2,accounts.worksheets[0].rowCount-1);
+  assert.equal(entries.find(row=>row.getCell(1).value===username)?.getCell(6).value,renamed);
+  assert.ok(!entries.some(row=>row.getCell(1).value==="invalid-"+suffix));
+  await expect(await post("catalog-delete",{kind:"job_titles",record:titleId,confirmed:"on"},admin),400);
+  await expect(await post("job-title",{job_title_id:titleId,name},admin),303);
+  assert.match(await html("/?view=people",admin),new RegExp(name));
 });

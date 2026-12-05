@@ -35,11 +35,13 @@ function saveCookie(response, token, age) {
 
 function adminReturn(request,path) {
   const referer = URL.parse(request.headers.get("referer") || "");
-  if (referer?.origin !== origin() || referer.pathname !== "/" || referer.searchParams.get("module") !== "proposals") return path;
+  if (referer?.origin !== origin() || referer.pathname !== "/") return path;
+  const workspace = referer.searchParams.get("module");
+  if (!["proposals","tasks"].includes(workspace)) return path;
   const target = new URL(path,origin());
   if (target.origin === origin() && target.pathname === "/" &&
-      ["people","departments","audit","branding","smtp"].includes(target.searchParams.get("view"))) {
-    target.searchParams.set("module","proposals");
+      ["people","departments","job-titles","audit","branding","smtp"].includes(target.searchParams.get("view"))) {
+    target.searchParams.set("module",workspace);
     return target.pathname + target.search;
   }
   return path;
@@ -218,7 +220,8 @@ export async function POST(request, { params }) {
       const result = await importEmployees(user,batch);
       if (!result) return status(400,"Phiên nhập hết hạn hoặc đã được xử lý.");
       const lines = result.map(([name,password]) => `${name}\t${password}`).join("\n");
-      return new Response(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kết quả nhập nhân viên</title><main><h1>Đã tạo ${result.length} tài khoản</h1><p>Mật khẩu tạm chỉ hiển thị tại đây. Gửi riêng cho từng nhân viên.</p><pre>${lines}</pre><p><a href="/api/employees/result?batch=${batch}">Tải kết quả Excel</a> · <a href="/?view=people&amp;batch=${batch}">Về Nhân viên</a></p></main></html>`, {
+      const returnToPeople = adminReturn(request,"/?view=people&batch="+batch).replaceAll("&","&amp;");
+      return new Response(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Kết quả nhập nhân viên</title><main><h1>Đã tạo ${result.length} tài khoản</h1><p>Mật khẩu tạm chỉ hiển thị tại đây. Gửi riêng cho từng nhân viên.</p><pre>${lines}</pre><p><a href="/api/employees/result?batch=${batch}">Tải kết quả Excel</a> · <a href="${returnToPeople}">Về Nhân viên</a></p></main></html>`, {
         headers: { "Content-Type":"text/html; charset=utf-8", "Cache-Control":"no-store", "Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'" }
       });
     }
