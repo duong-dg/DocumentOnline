@@ -49,21 +49,26 @@ export default async function NewProposalPage({searchParams}) {
       {originalTemplate && <p className="result-count">Áp dụng cấu hình hiện tại của mẫu {originalTemplate.name}.</p>}
       {needsReplacement && <p className="result-count">Mẫu {copy.template_name} đã ngưng dùng.</p>}
     </section>}
-    {reviewers.length > 0 && templates.length > 0 && !originalTemplate && <section className="card form-card proposal-template-picker">
-      <form method="get" action="/to-trinh/tao" className="inline-form">
+    {!originalTemplate && (templates.length > 0 || user.role === "admin") && <section className="card form-card proposal-template-picker">
+      <header className="admin-toolbar">
+        <h2>Mẫu theo nghiệp vụ</h2>
+        {user.role === "admin" && <Link className="button secondary" href="/to-trinh/mau">Quản lý mẫu</Link>}
+      </header>
+      {templates.length > 0 ? <form method="get" action="/to-trinh/tao" className="inline-form">
         {copy && <input type="hidden" name="copy" value={copy.id} />}
         <label>Mẫu tờ trình<select name="template" defaultValue={template?.id || ""} required={needsReplacement}>
           <option value="" disabled={needsReplacement}>{needsReplacement ? "Chọn mẫu thay thế" : "Tờ trình trống"}</option>
           {templates.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
         <button>Áp dụng mẫu</button>
-      </form>
-      {template && <p className="result-count">Đang dùng mẫu {template.name}. Bạn có thể sửa tiêu đề và nội dung trước khi lưu.</p>}
+      </form> : <p className="muted">Tạo mẫu mua sắm, thanh toán hoặc xử lý vi phạm và lưu sẵn người duyệt cho từng nghiệp vụ.</p>}
+      {template && <p className="result-count">Đang dùng mẫu {template.name}{template.lock_review_route ? " · Luồng duyệt bắt buộc" :
+        template.reviewer_ids.length || template.use_department_reviewer ? " · Đã điền người duyệt theo mẫu" : ""}.</p>}
     </section>}
     {params.template && !template && <p className="message error" role="status">Mẫu này hiện không khả dụng. Hãy chọn một mẫu đang dùng.</p>}
     <section className="card form-card">
       {blocked ? <p className="message error" role="alert">{blocked}</p> : reviewers.length ?
-        <ProposalEditor reviewers={reviewers} watchers={watchers} template={template} copy={copy} copyValues={copyValues}
+        <ProposalEditor key={template?.id ?? "blank"} reviewers={reviewers} watchers={watchers} template={template} copy={copy} copyValues={copyValues}
           departmentLead={departmentLead ?? undefined} lockedNames={lockedNames} />
         : <p>Chưa có người duyệt khả dụng. Liên hệ quản trị viên để cấp quyền duyệt cho một tài khoản khác.</p>}
     </section>

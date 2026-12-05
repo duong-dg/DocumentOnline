@@ -63,8 +63,9 @@ export function Navigation({user,role,active,unread,workspace}) {
     </>}
     {navLink(["notifications","Thông báo",moduleView("notifications",workspace)])}
     {role === "admin" && group("Quản trị chung",[
-      ...(proposals || portal ? admin.filter(([view])=>view!=="groups") : admin),
-      ...(releasePolicy ? [["license","Giấy phép"]] : [])
+      ...(proposals || portal ? admin.filter(([view])=>view!=="groups") : admin)
+        .map(([view,label])=>[view,label,moduleView(view,workspace)]),
+      ...(releasePolicy ? [["license","Giấy phép",moduleView("license",workspace)]] : [])
     ])}
     {!portal && hasModulePortal(user) && <>
       <Link className="navigation-link navigation-portal" href={portalPath} prefetch={false}>

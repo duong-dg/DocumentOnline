@@ -54,14 +54,15 @@ function ReviewProgress({item,route,reviewing}) {
 export default async function ProposalPage({params,searchParams}) {
   if (!moduleEnabled("proposals")) notFound();
   const [user,path,filters] = await Promise.all([viewer(),params,searchParams]);
-  if (!user || user.must_change_password) redirect("/");
-  if (!canUseModule(user,"proposals")) notFound();
   const proposalId = id(path.id);
   if (!proposalId) notFound();
+  if (!user || user.must_change_password) redirect("/?next="+encodeURIComponent("/to-trinh/"+proposalId));
+  if (!canUseModule(user,"proposals")) notFound();
   const [item] = await rows(`SELECT p.*,p.updated_at::text AS version,p.review_due_at<now() AS overdue,
+    can_view_proposal($2,p.id) AS participant,
     ${hasProposalApproval("p.id")} AS has_approval,${reminderAvailable} AS can_remind,author.display_name AS author
     FROM proposals p JOIN employees author ON author.id=p.author_id
-    WHERE p.id=$1 AND can_view_proposal($2,p.id)`,[proposalId,user.id]);
+    WHERE p.id=$1 AND ($3::boolean OR can_view_proposal($2,p.id))`,[proposalId,user.id,user.role === "admin"]);
   if (!item) notFound();
   const author = item.author_id === user.id;
   const editable = author && ["draft","returned"].includes(item.status);
@@ -71,13 +72,13 @@ export default async function ProposalPage({params,searchParams}) {
       WHERE proposal_id=$1 AND removed_at IS NULL AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposalId,user.id]),
     proposalHistory(proposalId,user.id),
     rows(`SELECT e.id,e.display_name,r.stage,r.approved_revision FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
-      WHERE r.proposal_id=$1 AND can_view_proposal($2,r.proposal_id) ORDER BY r.stage,e.id`,[proposalId,user.id]),
+      WHERE r.proposal_id=$1 ORDER BY r.stage,e.id`,[proposalId]),
     rows(`SELECT e.id,e.display_name FROM proposal_watchers w JOIN employees e ON e.id=w.employee_id
       WHERE w.proposal_id=$1 AND can_view_proposal($2,w.proposal_id) ORDER BY e.display_name,e.id`,[proposalId,user.id]),
     editable ? proposalReviewers(user) : [],
     editable ? proposalWatcherOptions(user) : []
   ]);
-  const reviewing = item.status === "submitted" && route.some(step=>step.stage === item.review_stage && step.id === user.id && step.approved_revision !== item.review_revision);
+  const reviewing = item.participant && item.status === "submitted" && route.some(step=>step.stage === item.review_stage && step.id === user.id && step.approved_revision !== item.review_revision);
   const stageCount = route.at(-1)?.stage ?? 0;
   const closed = ["rejected","cancelled"].includes(item.status) ? events.find(event=>event.event === item.status) : null;
   const assigned = new Set([item.author_id,...route.map(person=>person.id),...following.map(person=>person.id)]);
@@ -89,7 +90,7 @@ export default async function ProposalPage({params,searchParams}) {
     <div className="admin-toolbar proposal-detail-tools">
       <Link href="/to-trinh">Về danh sách tờ trình</Link>
       <div className="actions">
-        {item.status !== "draft" && <a className="button compact" href="#trao-doi">Trao đổi</a>}
+        {item.participant && item.status !== "draft" && <a className="button compact" href="#trao-doi">Trao đổi</a>}
         {author && <Link className="button compact" href={`/to-trinh/tao?copy=${proposalId}`}>Tạo từ tờ trình này</Link>}
         <Link className="button compact" href={`/to-trinh/${proposalId}/in`} target="_blank" rel="noopener" prefetch={false}>In / PDF</Link>
       </div>
@@ -186,9 +187,9 @@ export default async function ProposalPage({params,searchParams}) {
             </form>
           </details>}
         </section>
-        {item.status !== "draft" && <Discussion proposal={proposalId} user={user} before={filters.comment_before}
+        {item.participant && item.status !== "draft" && <Discussion proposal={proposalId} user={user} before={filters.comment_before}
           author={author} readOnly={item.status === "cancelled"} />}
-        <section className="card admin-tools stack">
+        {item.participant && <section className="card admin-tools stack">
           <h2>Tệp đính kèm</h2>
           {files.length ? <ul className="proposal-files">{files.map(file => {
             const url = `/api/proposals/${proposalId}/attachments/${file.id}`;
@@ -205,9 +206,9 @@ export default async function ProposalPage({params,searchParams}) {
               {reference}<FileInput allowImages /><button>Tải lên</button>
             </form>
           </details>}
-        </section>
+        </section>}
       </div>
-      <section className="card admin-tools proposal-timeline">
+      {item.participant && <section className="card admin-tools proposal-timeline">
         <h2>{author ? "Lịch sử xử lý" : "Lịch sử lượt gửi hiện tại"}</h2>
         <ol className="proposal-history">{events.map(event => <li key={event.id}>
           <strong>{event.review_stage ? `${proposalEvents[event.event]} cấp ${event.review_stage}` : proposalEvents[event.event]}</strong>
@@ -227,7 +228,7 @@ export default async function ProposalPage({params,searchParams}) {
             </section>}
           </details>}
         </li>)}</ol>
-      </section>
+      </section>}
     </div>
   </Shell>;
 }

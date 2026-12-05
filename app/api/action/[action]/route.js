@@ -1,6 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { inspectProxyIp } from "../../../../lib/proxy-ip.mjs";
-import { cookieName, login, logout, origin, secure, sessionAge, sessionUser, changeInitialPassword, changePassword } from "../../../../lib/auth.mjs";
+import { cookieName, login, logout, origin, proposalReturnPath, secure, sessionAge, sessionUser, changeInitialPassword, changePassword } from "../../../../lib/auth.mjs";
 import { actions as sharedActions, AppError, limit } from "../../../../lib/manage.mjs";
 import { documentActionHandlers } from "../../../../lib/document-actions.mjs";
 import { importEmployees, stageEmployees } from "../../../../lib/employees.mjs";
@@ -30,6 +30,18 @@ function redirect(path) {
 function saveCookie(response, token, age) {
   response.cookies.set(cookieName(), token, { httpOnly: true, secure: secure(), sameSite: "lax", path: "/", maxAge: age });
   return response;
+}
+
+function adminReturn(request,path) {
+  const referer = URL.parse(request.headers.get("referer") || "");
+  if (referer?.origin !== origin() || referer.pathname !== "/" || referer.searchParams.get("module") !== "proposals") return path;
+  const target = new URL(path,origin());
+  if (target.origin === origin() && target.pathname === "/" &&
+      ["people","departments","audit","branding","smtp"].includes(target.searchParams.get("view"))) {
+    target.searchParams.set("module","proposals");
+    return target.pathname + target.search;
+  }
+  return path;
 }
 
 export async function GET(request, { params }) {
@@ -107,9 +119,14 @@ export async function POST(request, { params }) {
       } finally {
         activeLogins--;
       }
-      if (!next) return redirect("/?error=login");
+      const returnTo = proposalReturnPath(form.get("next"));
+      const destination = returnTo ? "&next=" + encodeURIComponent(returnTo) : "";
+      if (!next) return redirect("/?error=login" + destination);
       await logout(token, await sessionUser(token));
-      return saveCookie(redirect(homePath(await sessionUser(next))), next, sessionAge);
+      const signedIn = await sessionUser(next);
+      const target = signedIn?.must_change_password && returnTo ? "/?next=" + encodeURIComponent(returnTo) :
+        returnTo && canUseModule(signedIn,"proposals") ? returnTo : homePath(signedIn);
+      return saveCookie(redirect(target), next, sessionAge);
     }
     const user = await sessionUser(token);
     if (!user) return status(401, "Cần đăng nhập.");
@@ -121,7 +138,9 @@ export async function POST(request, { params }) {
       const form = await body(request,8192);
       const password = String(form?.get("password") || "");
       const changed = password === form?.get("repeat") && await changeInitialPassword(user,token,password);
-      return redirect(changed ? homePath(user) : "/?error=password");
+      const returnTo = proposalReturnPath(form?.get("next"));
+      return redirect(changed ? (returnTo && canUseModule(user,"proposals") ? returnTo : homePath(user)) :
+        "/?error=password" + (returnTo ? "&next=" + encodeURIComponent(returnTo) : ""));
     }
     if (user.must_change_password) return status(403,"Cần đổi mật khẩu tạm.");
     if (action === "proposal-template-save") {
@@ -152,7 +171,7 @@ export async function POST(request, { params }) {
       const adminOnly = ["employee-delete","smtp-save","smtp-verify"].includes(action);
       if (adminOnly && user.role !== "admin") return status(403,"Bạn không có quyền thực hiện thao tác này.");
       if (action.startsWith("smtp-") && !secure()) return status(400,"Dùng HTTPS để cấu hình SMTP.");
-      if (action === "smtp-verify") return redirect("/?view=smtp&status=" + (await verifySmtp() ? "verified" : "verify-error"));
+      if (action === "smtp-verify") return redirect(adminReturn(request,"/?view=smtp&status=" + (await verifySmtp() ? "verified" : "verify-error")));
       const form = await body(request,action === "avatar" ? 1100 * 1024 : 8192);
       if (!form) return status(413,"Dữ liệu vượt giới hạn.");
       if (action === "profile" && !user.can_edit_profile) return status(403,"Bạn chưa có quyền tự sửa hồ sơ.");
@@ -161,8 +180,8 @@ export async function POST(request, { params }) {
       }
       if (action === "profile") return redirect(await updateProfile(user,form));
       if (action === "avatar") return redirect(await updateAvatar(user,form));
-      if (action === "employee-delete") return redirect(await deleteEmployee(user,form));
-      if (action === "smtp-save") return redirect("/?view=smtp&status=" + (await saveSmtp(user,form) ? "saved" : "invalid"));
+      if (action === "employee-delete") return redirect(adminReturn(request,await deleteEmployee(user,form)));
+      if (action === "smtp-save") return redirect(adminReturn(request,"/?view=smtp&status=" + (await saveSmtp(user,form) ? "saved" : "invalid")));
       const password = String(form.get("password") || "");
       const changed = password === form.get("repeat") && await changePassword(user,token,String(form.get("current") || ""),password);
       return redirect(moduleView("account",form.get("module"),changed ? {saved:"password"} : {error:"password"}));
@@ -177,13 +196,13 @@ export async function POST(request, { params }) {
       if (user.role !== "admin") return status(403,"Bạn không có quyền thực hiện thao tác này.");
       const form = await body(request,1100 * 1024);
       if (!form) return status(413,"Tệp vượt giới hạn.");
-      if (action === "branding") return redirect(await saveBranding(user,form));
+      if (action === "branding") return redirect(adminReturn(request,await saveBranding(user,form)));
       if (action === "employee-preview") {
         const file = form.get("file");
         if (!(file instanceof File) || !file.name.toLowerCase().endsWith(".xlsx") || file.size > 256 * 1024) {
           return status(400,"Chọn tệp Excel .xlsx tối đa 256 KB.");
         }
-        try { return redirect(await stageEmployees(user,file)); }
+        try { return redirect(adminReturn(request,await stageEmployees(user,file))); }
         catch { return status(400,"Không thể đọc bảng. Dùng đúng mẫu và tối đa 100 dòng."); }
       }
       const batch = String(form.get("batch") || "");
@@ -204,7 +223,7 @@ export async function POST(request, { params }) {
     }
     const form = await body(request, upload ? multipartLimit : smallLimit);
     if (!form) return status(413, "Dữ liệu gửi lên vượt giới hạn.");
-    return redirect(await actions[action](user, form));
+    return redirect(adminReturn(request,await actions[action](user, form)));
   } catch (error) {
     if (error instanceof AppError) return status(400, error.message);
     if (error.code === "23505") return status(409, "Tên hoặc dữ liệu đã tồn tại.");

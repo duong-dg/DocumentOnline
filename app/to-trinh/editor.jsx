@@ -1,13 +1,13 @@
-import { action, Checks, FileInput, Options } from "../ui";
+import { action, Checks, FileInput } from "../ui";
 import { maxReviewStages } from "../../lib/proposals.mjs";
 import { ProposalFieldInputs } from "./custom-fields";
 import { ProposalPrioritySelect } from "./priority";
+import ReviewerPicker from "./reviewer-picker";
 
 export function ProposalRouting({reviewers,watchers,steps=[],following=[],required=true,departmentLead,lockedNames,parallelStart,parallelCount,parallelMode}) {
   const available = new Set(reviewers.map(person=>person.id));
   const viewable = new Set(watchers.map(person=>person.id));
-  const pick = stage => available.has(steps[stage]) ? steps[stage] : "";
-  const unavailable = steps.some(person=>!available.has(person)) || following.some(person=>!viewable.has(person));
+  const unavailable = steps.some(person=>person !== departmentLead?.id && !available.has(person)) || following.some(person=>!viewable.has(person));
   return <>
     <input type="hidden" name="watchers_provided" value="1" />
     {unavailable && <p className="message error" role="status">{lockedNames ?
@@ -18,21 +18,8 @@ export function ProposalRouting({reviewers,watchers,steps=[],following=[],requir
         {parallelStart && index>=parallelStart-1 && index<parallelStart+parallelCount-1 && " · Duyệt song song"}
       </li>)}</ol>
       {parallelCount > 0 && <small>{parallelMode === "any" ? "Một người đồng ý để qua cấp song song." : "Tất cả phải đồng ý để qua cấp song song."}</small>}
-    </section> : <>
-    {departmentLead ? <p><strong>Cấp 1 theo phòng ban</strong> · {departmentLead.name}
-      <input type="hidden" name="reviewer" value={departmentLead.id} /></p> :
-      <Options name="reviewer" label="Người duyệt cấp 1" blank={required ? "Chọn người duyệt" : "Người lập tự chọn"} data={reviewers}
-        initial={pick(0)} required={required} />}
-    <details open={steps.length > 1 || undefined}><summary>Thêm cấp duyệt</summary>
-      <div className="stack admin-action-body">
-        <Options name="second_reviewer" label="Người duyệt cấp 2" blank="Chỉ duyệt một cấp" data={reviewers} initial={pick(1)} />
-        <div className="proposal-review-options">{Array.from({length:maxReviewStages-2},(_,index) =>
-          <Options key={index} name="reviewer_next" label={`Người duyệt cấp ${index+3}`} blank="Không sử dụng"
-            data={reviewers} initial={pick(index+2)} />)}</div>
-        <small>Chọn theo thứ tự, mỗi cấp một người khác nhau.</small>
-      </div>
-    </details>
-    </>}
+    </section> : <ReviewerPicker reviewers={reviewers} initial={steps.filter(person=>person!==departmentLead?.id)}
+      required={required} departmentLead={departmentLead} limit={maxReviewStages} />}
     <details open={following.length > 0 || undefined}><summary>Người theo dõi{following.length > 0 ? ` (${following.length})` : ""}</summary>
       <div className="admin-action-body stack">
         <p className="muted">Có quyền xem hồ sơ và tệp sau khi gửi duyệt. Chọn tối đa 30 người không nằm trong luồng duyệt.</p>

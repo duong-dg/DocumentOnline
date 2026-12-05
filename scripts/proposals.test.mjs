@@ -46,6 +46,9 @@ test("Tách điều hướng giữa Thư viện và Tờ trình", {skip:process.
   assert.match(proposals,/Điều hướng Tờ trình/);
   assert.match(proposals,/<a(?=[^>]*href="\/to-trinh\/bao-cao")(?=[^>]*aria-current="page")[^>]*>/);
   assert.match(proposals,/Sang Thư viện/);
+  for (const view of ["people","departments","audit","branding","smtp"]) {
+    assert.match(await html("/?view="+view+"&module=proposals",cookie),/Điều hướng Tờ trình/);
+  }
   assert.doesNotMatch(proposals,/href="\/\?view=(upload|folders|access)(?:&amp;|")/);
   const library = await html("/?module=documents",cookie);
   assert.match(library,/Điều hướng Thư viện/);
@@ -116,7 +119,15 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.doesNotMatch(await html("/to-trinh/bao-cao",admin),new RegExp(code));
   await expect(await request("/api/proposals/report"),401);
   await expect(await request("/api/proposals/report?start=2026-02-30",{cookie:author}),400);
-  await expect(await request(path+"/in",{cookie:admin}),404);
+  const printedAsAdmin = await request(path+"/in",{cookie:admin});
+  await expect(printedAsAdmin,200);
+  assert.match(await printedAsAdmin.text(),/data:image\/svg\+xml;base64,/);
+  const qrVisit = await request(path);
+  await expect(qrVisit,307);
+  assert.equal(new URL(qrVisit.headers.get("location"),base).searchParams.get("next"),path);
+  const qrLogin = await post("login",{username:"admin",password,next:path});
+  await expect(qrLogin,303);
+  assert.equal(new URL(qrLogin.headers.get("location")).pathname,path);
   assert.match(own,/Mẫu mua vật tư/);
   await expect(await post("proposal-template-save",{...templateValues,template,name:"Tên mới",body:"Nội dung mẫu mới",active:"0"},admin),303);
   assert.match(await html("/to-trinh/mau",admin),/Đã ngưng dùng/);
@@ -127,7 +138,7 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.doesNotMatch(original,/Nội dung mẫu mới/);
   const file = own.match(/href="(\/api\/proposals\/\d+\/attachments\/\d+)"/)?.[1];
   assert.ok(file);
-  await expect(await request(path,{cookie:admin}),404);
+  await expect(await request(path,{cookie:admin}),200);
   await expect(await request(file,{cookie:admin}),404);
   await expect(await request(file),401);
   await expect(await post("proposal-submit",{proposal},author),303);
@@ -169,8 +180,14 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
 
   const secondName = "reviewer-"+suffix;
   const thirdName = "final-"+suffix;
-  await expect(await post("employee",{username:secondName,display:secondName,password,role:"admin"},admin),303);
-  await expect(await post("employee",{username:thirdName,display:thirdName,password,role:"admin"},admin),303);
+  await expect(await post("employee",{username:secondName,display:secondName,password,role:"employee"},admin),303);
+  await expect(await post("employee",{username:thirdName,display:thirdName,password,role:"employee"},admin),303);
+  const staffChoices = await html("/to-trinh/tao",author);
+  for (const name of [secondName,thirdName]) {
+    const employee = staffChoices.match(new RegExp(`name="watcher" value="(\\d+)"/><span>${name} · ${name}</span>`))?.[1];
+    assert.ok(employee);
+    await expect(await post("employee-permissions",{employee,role:"employee",proposal_review_policy:"1",can_review_proposals:"on"},admin),303);
+  }
   const {cookie:second} = await login(secondName);
   const {cookie:third} = await login(thirdName);
   const choices = await html("/to-trinh/tao",author);
@@ -186,7 +203,9 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const presetId = (await html("/to-trinh/tao",author)).match(new RegExp(`<option value="(\\d+)">Luồng nhiều cấp ${suffix}</option>`))?.[1];
   assert.ok(presetId);
   const routed = await html("/to-trinh/tao?template="+presetId,author);
-  assert.match(routed,new RegExp(`<option value="${secondId}" selected="">${secondName}`));
+  assert.match(routed,new RegExp(`name="second_reviewer" value="${secondId}"`));
+  assert.match(routed,new RegExp(`name="reviewer_next" value="${thirdId}"`));
+  assert.match(routed,/Đã điền người duyệt theo mẫu/);
   assert.match(routed,/Hạn xử lý theo mẫu/);
   const nextDraft = new FormData();
   nextDraft.set("title","Tờ trình ba cấp "+suffix);
@@ -330,7 +349,7 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const transferred = await post("proposal-delegate",handover,admin);
   await expect(transferred,303);
   assert.match(transferred.headers.get("location"),/delegated=1/);
-  await expect(await request(assignedPath,{cookie:admin}),404);
+  await expect(await request(assignedPath,{cookie:admin}),200);
   await expect(await request(assignedFile,{cookie:admin}),404);
   await expect(await request(assignedFile,{cookie:third}),200);
   const after = await html(assignedPath,third);
@@ -695,7 +714,7 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   await expect(await post("proposal-cancel",draftCancellation,author),303);
   assert.match(await html(privatePath,author),/Dừng chuẩn bị hồ sơ/);
   for (const cookie of [admin,outsider]) {
-    await expect(await request(privatePath,{cookie}),404);
+    await expect(await request(privatePath,{cookie}),cookie === admin ? 200 : 404);
     await expect(await request(draftAttachment,{cookie}),404);
     assert.doesNotMatch(await html("/to-trinh/bao-cao?status=cancelled",cookie),/Nháp riêng đã hủy/);
   }
@@ -849,7 +868,7 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const stalledPath = new URL(stalled.headers.get("location")).pathname;
   const stalledId = stalledPath.split("/").at(-1);
   await expect(await post("proposal-submit",{proposal:stalledId},author),303);
-  await expect(await request(stalledPath,{cookie:admin}),404);
+  await expect(await request(stalledPath,{cookie:admin}),200);
   const coordinate = {proposal:stalledId,previous:watcherId,revision:"1",delegate:thirdId,note:"Người cũ không còn quyền"};
   await expect(await post("proposal-coordinate",coordinate,outsider),403);
   await expect(await post("proposal-coordinate",coordinate,admin),400);
@@ -861,7 +880,7 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.match(coordination,new RegExp("TT-"+stalledId.padStart(6,"0")));
   assert.doesNotMatch(coordination,/Nội dung riêng khi điều phối|Bảo mật điều phối/);
   await expect(await post("proposal-coordinate",coordinate,admin),303);
-  await expect(await request(stalledPath,{cookie:admin}),404);
+  await expect(await request(stalledPath,{cookie:admin}),200);
   assert.match(await html(stalledPath,author),/Điều phối người duyệt/);
   await expect(await post("proposal-approve",{proposal:stalledId,revision:"1"},third),400);
   await expect(await post("proposal-approve",{proposal:stalledId,revision:"2"},third),303);

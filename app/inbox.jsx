@@ -55,16 +55,16 @@ export function Tasks({user,workspace}) {
     </>}
     {user.role === "admin" && <>
       <Link className="button secondary" href={moduleView("notifications",workspace)}>Gửi thông báo</Link>
-      <Link className="button secondary" href="/?view=people">Nhân viên</Link>
-      <Link className="button secondary" href="/?view=departments">Phòng ban</Link>
+      <Link className="button secondary" href={moduleView("people",workspace)}>Nhân viên</Link>
+      <Link className="button secondary" href={moduleView("departments",workspace)}>Phòng ban</Link>
       {workspace === "documents" && <>
       <Link className="button secondary" href="/?view=groups">Nhóm quyền</Link>
       <Link className="button secondary" href="/?view=access">Phân quyền</Link>
       <Link className="button secondary" href="/?view=trash">Thùng rác</Link>
       </>}
-      <Link className="button secondary" href="/?view=audit">Nhật ký</Link>
-      <Link className="button secondary" href="/?view=branding">Thương hiệu</Link>
-      <Link className="button secondary" href="/?view=smtp">Email SMTP</Link>
+      <Link className="button secondary" href={moduleView("audit",workspace)}>Nhật ký</Link>
+      <Link className="button secondary" href={moduleView("branding",workspace)}>Thương hiệu</Link>
+      <Link className="button secondary" href={moduleView("smtp",workspace)}>Email SMTP</Link>
     </>}
   </div></section>;
 }

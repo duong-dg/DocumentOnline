@@ -57,10 +57,11 @@ export async function Shell({ user, title, active="library", workspace="document
   </div>;
 }
 
-export function Login({ error, reset, canRecover }) {
+export function Login({ error, reset, canRecover, returnTo }) {
   return <Shell title="Đăng nhập" centeredBrand>{error && <p role="alert" className="message error">Đăng nhập không thành công. Kiểm tra thông tin hoặc thử lại sau.</p>}
     {reset && <p className="message success">Đã đặt lại mật khẩu. Đăng nhập bằng mật khẩu mới.</p>}
     <form action={action("login")} method="post" className="stack login-form">
+      {returnTo && <input type="hidden" name="next" value={returnTo} />}
       <label>Tên đăng nhập<input name="username" required maxLength={40} autoComplete="username" /></label>
       <label>Mật khẩu<input name="password" type="password" required maxLength={128} autoComplete="current-password" /></label>
       <button className="primary">Đăng nhập</button>

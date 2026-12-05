@@ -8,7 +8,7 @@ import { secure } from "../lib/auth.mjs";
 import { departmentPaths } from "../lib/departments.mjs";
 import AdminDialog from "./admin-dialog";
 import { AdminAction,AdminTable,DeleteCatalog,departmentOptions,field,groupsOptions,RoleSelect } from "./admin-components";
-import { moduleEnabled } from "../lib/modules.mjs";
+import { moduleEnabled, moduleView } from "../lib/modules.mjs";
 import { proposalCode, proposalReviewers, proposalSearchId } from "../lib/proposal-admin.mjs";
 
 async function people(user, params) {
@@ -170,7 +170,7 @@ const events = {
   proposal_report_export:"Xuất báo cáo tờ trình",
   proposal_attachment_download:"Tải tệp tờ trình"
 };
-async function audit(user,params) {
+async function audit(user,params,workspace) {
   const search = typeof params.proposal === "string" ? params.proposal.trim().slice(0,30) : "";
   const proposal = proposalSearchId(search);
   const onlyDownloads = params.scope === "proposal-download";
@@ -184,6 +184,7 @@ async function audit(user,params) {
     {moduleEnabled("proposals") && <section className="card admin-tools">
       <form className="filters" method="get" action="/">
         <input type="hidden" name="view" value="audit" />
+        <input type="hidden" name="module" value={workspace} />
         <select name="scope" aria-label="Loại hoạt động" defaultValue={onlyDownloads ? "proposal-download" : ""}>
           <option value="">Tất cả hoạt động</option><option value="proposal-download">Tải tệp tờ trình</option>
         </select>
@@ -191,7 +192,7 @@ async function audit(user,params) {
           <input name="proposal" type="search" placeholder="Mã tờ trình, ví dụ TT-000123" maxLength={30} defaultValue={search} />
         </label>
         <button>Lọc</button>
-        {(search || onlyDownloads) && <a className="reset" href="/?view=audit">Xóa bộ lọc</a>}
+        {(search || onlyDownloads) && <a className="reset" href={moduleView("audit",workspace)}>Xóa bộ lọc</a>}
       </form>
       {invalidCode && <p className="message error" role="alert">Mã tờ trình chưa đúng định dạng.</p>}
     </section>}
