@@ -1,8 +1,9 @@
-import { action, Checks, FileInput } from "../ui";
+import { action, FileInput } from "../ui";
 import { maxReviewStages } from "../../lib/proposals.mjs";
 import { ProposalFieldInputs } from "./custom-fields";
 import { ProposalPrioritySelect } from "./priority";
 import ReviewerPicker from "./reviewer-picker";
+import WatcherPicker from "./watcher-picker";
 
 export function ProposalRouting({reviewers,watchers,steps=[],following=[],required=true,departmentLead,lockedNames,parallelStart,parallelCount,parallelMode}) {
   const available = new Set(reviewers.map(person=>person.id));
@@ -23,7 +24,7 @@ export function ProposalRouting({reviewers,watchers,steps=[],following=[],requir
     <details open={following.length > 0 || undefined}><summary>Người theo dõi{following.length > 0 ? ` (${following.length})` : ""}</summary>
       <div className="admin-action-body stack">
         <p className="muted">Có quyền xem hồ sơ và tệp sau khi gửi duyệt. Chọn tối đa 30 người không nằm trong luồng duyệt.</p>
-        <Checks label="Người theo dõi" name="watcher" values={watchers} enabled={following} />
+        <WatcherPicker people={watchers} initial={following} />
       </div>
     </details>
   </>;
