@@ -321,7 +321,8 @@ const events = {
   employee_import:"Nhập nhân viên", branding_update:"Đổi thương hiệu", password_change:"Đổi mật khẩu tạm",
   notification_send:"Gửi thông báo", folder_delete:"Xóa thư mục", group_delete:"Xóa nhóm quyền", department_delete:"Xóa phòng ban", document_move:"Chuyển thư mục",
   profile_update:"Cập nhật hồ sơ", avatar_update:"Đổi ảnh đại diện", employee_delete:"Xóa tài khoản", smtp_update:"Cập nhật SMTP", password_reset:"Đặt lại mật khẩu",
-  proposal_template_create:"Tạo mẫu tờ trình", proposal_template_update:"Cập nhật mẫu tờ trình", proposal_report_export:"Xuất báo cáo tờ trình",
+  proposal_template_create:"Tạo mẫu tờ trình", proposal_template_update:"Cập nhật mẫu tờ trình", proposal_template_copy:"Sao chép mẫu tờ trình",
+  proposal_report_export:"Xuất báo cáo tờ trình",
   proposal_attachment_download:"Tải tệp tờ trình"
 };
 async function audit(user,params) {

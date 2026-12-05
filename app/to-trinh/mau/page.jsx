@@ -9,14 +9,16 @@ import { proposalReviewers, proposalWatcherOptions } from "../../../lib/proposal
 import { ProposalRouting } from "../editor";
 import { maxProposalFields, proposalFieldTypes } from "../../../lib/proposal-fields.mjs";
 import { reviewConditionLabels } from "../../../lib/proposal-conditions.mjs";
+import { id } from "../../../lib/manage.mjs";
 import FieldBuilder from "./field-builder";
 
 export const dynamic = "force-dynamic";
 
-function TemplateForm({template,reviewers,watchers}) {
+function TemplateForm({template,reviewers,watchers,copy=false}) {
   return <form method="post" action={action("proposal-template-save")} className="stack">
-    {template && <input type="hidden" name="template" value={template.id} />}
-    <label>Tên mẫu<input name="name" required maxLength={120} defaultValue={template?.name} /></label>
+    {template && <input type="hidden" name={copy ? "copy_source" : "template"} value={template.id} />}
+    <label>Tên mẫu<input name="name" required maxLength={120}
+      defaultValue={copy ? "Bản sao - "+template.name.slice(0,110).toWellFormed() : template?.name} /></label>
     <label>Tiêu đề gợi ý<input name="title" maxLength={200} defaultValue={template?.title} /></label>
     <label>Nội dung mẫu<textarea name="body" required rows={8} maxLength={12000} defaultValue={template?.body} /></label>
     <FieldBuilder initial={template?.form_fields ?? []} types={proposalFieldTypes} limit={maxProposalFields}
@@ -29,8 +31,8 @@ function TemplateForm({template,reviewers,watchers}) {
       Khóa luồng duyệt theo mẫu</label>
     <p className="muted">Khi dùng người duyệt phòng ban, các cấp chọn bên dưới xử lý sau cấp phòng ban.</p>
     <ProposalRouting reviewers={reviewers} watchers={watchers} steps={template?.reviewer_ids} following={template?.watcher_ids} required={false} />
-    <label className="permission"><input name="active" type="checkbox" value="1" defaultChecked={template?.active ?? true} /> Cho phép sử dụng</label>
-    <button className="primary">Lưu mẫu</button>
+    {!copy && <label className="permission"><input name="active" type="checkbox" value="1" defaultChecked={template?.active ?? true} /> Cho phép sử dụng</label>}
+    <button className="primary">{copy ? "Lưu bản sao" : "Lưu mẫu"}</button>
   </form>;
 }
 
@@ -40,6 +42,18 @@ export default async function ProposalTemplatesPage({searchParams}) {
   if (!user || user.must_change_password) redirect("/");
   if (user.role !== "admin") notFound();
   const [templates,reviewers,watchers] = await Promise.all([proposalTemplates(true),proposalReviewers(),proposalWatcherOptions()]);
+  if (params.copy !== undefined) {
+    const source = templates.find(template=>template.id === id(params.copy));
+    if (!source) notFound();
+    return <Shell user={user} title="Sao chép mẫu tờ trình" active="proposal-templates" workspace="proposals">
+      <p className="back-link"><Link href="/to-trinh/mau">Về danh sách mẫu</Link></p>
+      <section className="card form-card stack">
+        <header><h2>{source.name}</h2>
+          <p className="muted">Kiểm tra cấu hình trước khi lưu. Mở bản sao trong danh sách để bật sử dụng khi đã sẵn sàng.</p></header>
+        <TemplateForm template={source} reviewers={reviewers} watchers={watchers} copy />
+      </section>
+    </Shell>;
+  }
   return <Shell user={user} title="Mẫu tờ trình" active="proposal-templates" workspace="proposals">
     <p className="back-link"><Link href="/to-trinh">Về danh sách tờ trình</Link></p>
     {params.saved === "1" && <p className="message success" role="status">Đã lưu mẫu.</p>}
@@ -56,6 +70,7 @@ export default async function ProposalTemplatesPage({searchParams}) {
           {template.review_hours && ` · ${template.review_hours} giờ mỗi cấp`}</small></div>
         <div className="actions">
           <Link className="button compact" href={`/to-trinh/bao-cao?template=${template.id}`}>Báo cáo theo mẫu</Link>
+          <Link className="button compact" href={`/to-trinh/mau?copy=${template.id}`}>Sao chép</Link>
           <AdminDialog label="Sửa" title="Sửa mẫu tờ trình" context={template.name}><TemplateForm template={template} reviewers={reviewers} watchers={watchers} /></AdminDialog>
         </div>
       </li>)}</ul> : <p className="empty muted">Chưa có mẫu tờ trình.</p>}

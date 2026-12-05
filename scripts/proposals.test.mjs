@@ -791,4 +791,23 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   const emptyTemplateExport = new ExcelJS.Workbook();
   await emptyTemplateExport.xlsx.load(await emptyExport.arrayBuffer());
   assert.equal(emptyTemplateExport.worksheets[0].rowCount,1);
+
+  const copyTemplatePath = "/to-trinh/mau?copy="+conditionalId;
+  await expect(await request(copyTemplatePath,{cookie:author}),404);
+  const templateCopyPage = await html(copyTemplatePath,admin);
+  assert.match(templateCopyPage,new RegExp(`name="copy_source" value="${conditionalId}"`));
+  assert.doesNotMatch(templateCopyPage,/name="template" value=/);
+  assert.doesNotMatch(templateCopyPage,/name="active"/);
+  assert.match(templateCopyPage,/Chi phí/);
+  assert.ok(templateCopyPage.includes(rule.threshold));
+  assert.match(templateCopyPage,/name="lock_review_route"[^>]*checked/);
+  const duplicateTemplate = {...conditional,name:"Mẫu sao chép "+suffix,copy_source:conditionalId};
+  await expect(await post("proposal-template-save",duplicateTemplate,author),403);
+  await expect(await post("proposal-template-save",{...duplicateTemplate,template:conditionalId},admin),400);
+  await expect(await post("proposal-template-save",duplicateTemplate,admin),303);
+  const templateAdmin = (await html("/to-trinh/mau",admin)).replaceAll("<!-- -->","");
+  assert.ok(templateAdmin.includes(duplicateTemplate.name+"</strong><small>Đã ngưng dùng"));
+  assert.ok(templateAdmin.includes(conditional.name+"</strong><small>Đang sử dụng"));
+  assert.doesNotMatch(await html("/to-trinh/tao",author),new RegExp(duplicateTemplate.name));
+  assert.match(await html("/?view=audit",admin),/<td>Sao chép mẫu tờ trình<\/td>/);
 });

@@ -16,6 +16,8 @@ Khi bật cả hai, mở **Trang tổng** từ menu để chọn phân hệ. Đ�
 
 Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản trị viên có thể bật **Cho phép duyệt tờ trình** cho từng tài khoản. Quản trị viên cũng có thể được chọn làm người duyệt. Người lập chọn từ 1 đến 8 cấp duyệt theo thứ tự. Các cấp phải là những người khác nhau và khác người lập. Người duyệt chỉ nhận hồ sơ khi đến lượt. Nếu bị trả lại hoặc thu hồi, lần gửi sau bắt đầu lại ở cấp 1. Nội dung mỗi lần gửi và lịch sử theo cấp được lưu.
 
+Trong **Quản lý mẫu**, chọn **Sao chép** để tạo mẫu mới từ nội dung, các trường và luồng duyệt của mẫu có sẵn. Bản sao được lưu ở trạng thái ngưng dùng. Mở bản sao để kiểm tra và bật sử dụng khi sẵn sàng. Thao tác sao chép được ghi trong Nhật ký.
+
 Người duyệt có thể **Trả lại để sửa** hoặc **Từ chối**. Cả hai thao tác yêu cầu lý do. Từ chối kết thúc luồng duyệt của hồ sơ, thông báo cho người lập và người theo dõi, đồng thời lưu lý do trong chi tiết và bản in. Báo cáo và Excel có trạng thái **Đã từ chối**.
 
 Người lập có thể chọn **Hủy tờ trình** đối với bản nháp, hồ sơ chờ duyệt hoặc đã trả lại khi chưa từng được cấp nào duyệt. Sau khi có cấp duyệt, quản trị viên phải cấp quyền **Cho phép hủy tờ trình của mình sau khi đã có cấp duyệt** trong **Nhân viên → Phân quyền**. Điều kiện này vẫn áp dụng nếu hồ sơ đã thu hồi rồi gửi lại. Hủy yêu cầu lý do và đóng hồ sơ để tra cứu. Nếu hồ sơ đang được chia sẻ, những người có quyền xem nhận thông báo hủy. Bản nháp bị hủy vẫn chỉ người lập xem được. Dùng **Thu hồi về bản nháp** khi cần sửa và gửi lại.
