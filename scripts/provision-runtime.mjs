@@ -26,6 +26,7 @@ try {
       GRANT UPDATE (can_edit_profile, role) ON employees TO document_runtime;
       GRANT UPDATE (can_review_proposals) ON employees TO document_runtime;
       GRANT UPDATE (can_cancel_after_approval) ON employees TO document_runtime;
+      GRANT UPDATE (allow_documents,allow_proposals) ON employees TO document_runtime;
       GRANT SELECT, INSERT ON proposals, proposal_attachments, proposal_events TO document_runtime;
       GRANT SELECT, INSERT ON proposal_comments TO document_runtime;
       GRANT SELECT, INSERT ON proposal_submission_attachments TO document_runtime;
@@ -34,8 +35,10 @@ try {
       GRANT UPDATE (form_values) ON proposals TO document_runtime;
       GRANT UPDATE (priority) ON proposals TO document_runtime;
       GRANT UPDATE (cancelled_from) ON proposals TO document_runtime;
+      GRANT UPDATE (review_conditions,department_reviewer_id) ON proposals TO document_runtime;
       GRANT SELECT, INSERT, DELETE ON proposal_reviewers, proposal_watchers TO document_runtime;
       GRANT UPDATE (employee_id) ON proposal_reviewers TO document_runtime;
+      GRANT UPDATE (approved_revision) ON proposal_reviewers TO document_runtime;
       GRANT DELETE ON proposal_attachments TO document_runtime;
       GRANT UPDATE (removed_at) ON proposal_attachments TO document_runtime;
       GRANT SELECT, INSERT ON proposal_templates TO document_runtime;
@@ -43,6 +46,7 @@ try {
       GRANT UPDATE (form_fields,form_version) ON proposal_templates TO document_runtime;
       GRANT UPDATE (use_department_reviewer,lock_review_route) ON proposal_templates TO document_runtime;
       GRANT UPDATE (review_conditions) ON proposal_templates TO document_runtime;
+      GRANT UPDATE (parallel_count,parallel_mode) ON proposal_templates TO document_runtime;
       GRANT UPDATE ON branding_settings, employee_imports TO document_runtime;
       GRANT UPDATE (name) ON folders TO document_runtime;
       GRANT UPDATE (name, parent_id) ON departments TO document_runtime;

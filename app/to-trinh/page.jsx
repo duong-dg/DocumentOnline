@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { day, Shell } from "../ui";
 import { rows, viewer } from "../../lib/current";
-import { moduleEnabled } from "../../lib/modules.mjs";
+import { canUseModule, moduleEnabled } from "../../lib/modules.mjs";
 import { proposalCode, proposalSearchId, proposalStatuses } from "../../lib/proposals.mjs";
 import { searchQuery, searchText } from "../../lib/search.mjs";
 import { validProposalPriority } from "../../lib/proposal-priority.mjs";
@@ -18,6 +18,7 @@ export default async function ProposalsPage({searchParams}) {
   if (!moduleEnabled("proposals")) notFound();
   const [user,params] = await Promise.all([viewer(),searchParams]);
   if (!user || user.must_change_password) redirect("/");
+  if (!canUseModule(user,"proposals")) notFound();
   const tab = ["duyet","da-xu-ly","theo-doi"].includes(params.tab) ? params.tab : "cua-toi";
   const reviewing = tab === "duyet";
   const watching = tab === "theo-doi";
@@ -30,12 +31,16 @@ export default async function ProposalsPage({searchParams}) {
   const page = typeof params.page === "string" && /^[1-9]\d{0,3}$/.test(params.page) ? Number(params.page) : 1;
   const [records,[queue],templates] = await Promise.all([rows(`WITH term AS (SELECT ${searchText("$4::text")} AS needle)
     SELECT p.id,p.title,p.status,p.priority,p.template_name,p.updated_at,p.review_stage,p.review_due_at,
-    p.status='submitted' AND p.review_due_at<now() AS overdue,e.display_name AS person,
-    (SELECT count(*)::int FROM proposal_reviewers r WHERE r.proposal_id=p.id) AS stage_count
-    FROM proposals p JOIN proposal_reviewers active_reviewer ON active_reviewer.proposal_id=p.id AND active_reviewer.stage=p.review_stage
-    JOIN employees e ON e.id=CASE WHEN $2='cua-toi' THEN active_reviewer.employee_id ELSE p.author_id END
+    p.status='submitted' AND p.review_due_at<now() AS overdue,
+    CASE WHEN $2='cua-toi' THEN stage_people.names ELSE author.display_name END AS person,
+    (SELECT max(r.stage)::int FROM proposal_reviewers r WHERE r.proposal_id=p.id) AS stage_count
+    FROM proposals p JOIN employees author ON author.id=p.author_id
+    CROSS JOIN LATERAL (SELECT string_agg(e.display_name,', ' ORDER BY e.display_name,e.id) AS names,
+      bool_or(r.employee_id=$1 AND r.approved_revision IS DISTINCT FROM p.review_revision) AS awaiting
+      FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
+      WHERE r.proposal_id=p.id AND r.stage=p.review_stage) stage_people
     CROSS JOIN term
-    WHERE (CASE $2 WHEN 'duyet' THEN active_reviewer.employee_id=$1 AND p.status='submitted'
+    WHERE (CASE $2 WHEN 'duyet' THEN stage_people.awaiting AND p.status='submitted'
       WHEN 'da-xu-ly' THEN EXISTS(SELECT 1 FROM proposal_events h
         WHERE h.proposal_id=p.id AND h.actor_id=$1 AND h.event IN ('approved','returned','rejected'))
       WHEN 'theo-doi' THEN EXISTS(SELECT 1 FROM proposal_watchers w WHERE w.proposal_id=p.id AND w.employee_id=$1)
@@ -52,7 +57,8 @@ export default async function ProposalsPage({searchParams}) {
     LIMIT 31 OFFSET $3`,[user.id,tab,(page-1)*30,keyword,status,proposalSearchId(keyword),overdue,priority,template]),
   rows(`SELECT count(*)::int AS pending, count(*) FILTER (WHERE p.review_due_at<now())::int AS overdue
     FROM proposal_reviewers r JOIN proposals p ON p.id=r.proposal_id AND p.review_stage=r.stage
-    WHERE r.employee_id=$1 AND p.status='submitted' AND can_view_proposal($1,p.id)`,[user.id]),visibleProposalTemplateOptions(user)]);
+    WHERE r.employee_id=$1 AND p.status='submitted' AND r.approved_revision IS DISTINCT FROM p.review_revision
+      AND can_view_proposal($1,p.id)`,[user.id]),visibleProposalTemplateOptions(user)]);
   const href = (view,number,filter=true) => {
     const query = new URLSearchParams();
     if (view !== "cua-toi") query.set("tab",view);

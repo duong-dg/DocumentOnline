@@ -3,13 +3,14 @@ import { notFound, redirect } from "next/navigation";
 import { action, day, fileAddress, FileInput, FileLinks, Shell, size } from "../../ui";
 import { canUpload, rows, viewer } from "../../../lib/current";
 import { id } from "../../../lib/manage.mjs";
-import { documentsPath, moduleEnabled } from "../../../lib/modules.mjs";
+import { documentsPath, canUseModule, moduleEnabled } from "../../../lib/modules.mjs";
 
 export const dynamic = "force-dynamic";
 export default async function DocumentPage({ params }) {
   if (!moduleEnabled("documents")) notFound();
   const user = await viewer();
   if (!user || user.must_change_password) redirect("/");
+  if (!canUseModule(user,"documents")) notFound();
   const docId = id((await params).id);
   if (!docId) notFound();
   const admin = user.role === "admin";

@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { action, Shell } from "../../ui";
 import AdminDialog from "../../admin-dialog";
 import { viewer } from "../../../lib/current";
-import { moduleEnabled } from "../../../lib/modules.mjs";
+import { canUseModule, moduleEnabled } from "../../../lib/modules.mjs";
 import { proposalTemplates } from "../../../lib/proposal-templates.mjs";
 import { proposalReviewers, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { ProposalRouting } from "../editor";
@@ -31,6 +31,19 @@ function TemplateForm({template,reviewers,watchers,copy=false}) {
       Khóa luồng duyệt theo mẫu</label>
     <p className="muted">Khi dùng người duyệt phòng ban, các cấp chọn bên dưới xử lý sau cấp phòng ban.</p>
     <ProposalRouting reviewers={reviewers} watchers={watchers} steps={template?.reviewer_ids} following={template?.watcher_ids} required={false} />
+    <details className="admin-action" open={Boolean(template?.parallel_count) || undefined}>
+      <summary>Duyệt song song</summary>
+      <div className="admin-action-body stack">
+        <p className="muted">Bật khóa luồng để gộp những người cuối trong danh sách duyệt cố định vào cùng một cấp. Cấp theo điều kiện vẫn xử lý sau đó.</p>
+        <label>Số người trong cấp song song<select name="parallel_count" defaultValue={template?.parallel_count ?? 0}>
+          <option value="0">Duyệt tuần tự</option>
+          {[2,3,4,5,6,7,8].map(count=><option key={count} value={count}>{count} người</option>)}
+        </select></label>
+        <label>Điều kiện qua cấp<select name="parallel_mode" defaultValue={template?.parallel_mode ?? "all"}>
+          <option value="all">Tất cả đồng ý</option><option value="any">Một người đồng ý</option>
+        </select></label>
+      </div>
+    </details>
     {!copy && <label className="permission"><input name="active" type="checkbox" value="1" defaultChecked={template?.active ?? true} /> Cho phép sử dụng</label>}
     <button className="primary">{copy ? "Lưu bản sao" : "Lưu mẫu"}</button>
   </form>;
@@ -40,6 +53,7 @@ export default async function ProposalTemplatesPage({searchParams}) {
   if (!moduleEnabled("proposals")) notFound();
   const [user,params] = await Promise.all([viewer(),searchParams]);
   if (!user || user.must_change_password) redirect("/");
+  if (!canUseModule(user,"proposals")) notFound();
   if (user.role !== "admin") notFound();
   const [templates,reviewers,watchers] = await Promise.all([proposalTemplates(true),proposalReviewers(),proposalWatcherOptions()]);
   if (params.copy !== undefined) {
@@ -67,6 +81,7 @@ export default async function ProposalTemplatesPage({searchParams}) {
           {template.use_department_reviewer && " · Duyệt theo phòng ban"}
           {template.lock_review_route && " · Luồng bắt buộc"}
           {template.review_conditions.length > 0 && ` · ${template.review_conditions.length} cấp theo điều kiện`}
+          {template.parallel_count > 0 && ` · Duyệt song song ${template.parallel_count} người`}
           {template.review_hours && ` · ${template.review_hours} giờ mỗi cấp`}</small></div>
         <div className="actions">
           <Link className="button compact" href={`/to-trinh/bao-cao?template=${template.id}`}>Báo cáo theo mẫu</Link>

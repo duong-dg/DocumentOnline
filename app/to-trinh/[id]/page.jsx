@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { action, day, FileInput, Options, Shell, size } from "../../ui";
 import { rows, viewer } from "../../../lib/current";
 import { id } from "../../../lib/manage.mjs";
-import { moduleEnabled } from "../../../lib/modules.mjs";
+import { canUseModule, moduleEnabled } from "../../../lib/modules.mjs";
 import { canCancelProposal, hasProposalApproval, proposalCode, proposalEvents, proposalReviewers, proposalStatuses, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { previewImageTypes } from "../../../lib/upload-image.mjs";
 import { ProposalEditor } from "../editor";
@@ -20,21 +20,24 @@ function ReviewProgress({item,route,reviewing}) {
   return <section className="card proposal-progress" aria-labelledby="proposal-route">
     <h2 id="proposal-route">Luồng duyệt</h2>
     {item.review_route_locked && <small>Luồng duyệt bắt buộc theo mẫu</small>}
+    {item.parallel_count > 0 && <small>Cấp {item.parallel_start} duyệt song song · {item.parallel_mode === "any" ? "Một người đồng ý" : "Tất cả đồng ý"}</small>}
     <ol>
       {route.map(step=>{
-        const active = item.status === "submitted" && step.stage === item.review_stage;
-        const complete = item.status === "approved" || (item.status !== "draft" && step.stage < item.review_stage);
+        const passed = item.status === "approved" || (item.status !== "draft" && step.stage < item.review_stage);
+        const acted = step.approved_revision === (item.status === "cancelled" ? item.review_revision-1 : item.review_revision) && item.status !== "draft";
+        const complete = acted || (passed && step.stage !== item.parallel_start);
+        const active = item.status === "submitted" && step.stage === item.review_stage && !acted;
         const stopped = step.stage === item.review_stage && ["returned","rejected","cancelled"].includes(item.status);
         const state = active ? "current" : complete ? "complete" : stopped ? item.status : "waiting";
         const source = item.department_reviewer_id === step.id ? "Theo phòng ban" :
           item.review_conditions.some(rule=>rule.reviewer === step.id) ? "Theo điều kiện" : null;
-        return <li key={step.stage} className={"review-step step-"+state} aria-current={active ? "step" : undefined}>
+        return <li key={step.id} className={"review-step step-"+state} aria-current={active ? "step" : undefined}>
           <span className="review-step-number" aria-hidden="true">{step.stage}</span>
           <div className="review-step-main">
             <small>Cấp {step.stage}{source && ` · ${source}`}</small>
             <strong>{step.display_name}</strong>
             <span className="review-step-status">{active ? reviewing ? "Đến lượt bạn" : "Đang chờ duyệt" :
-              complete ? "Đã duyệt" : item.status === "cancelled" ? "Dừng xử lý" : stopped ? item.status === "rejected" ? "Đã từ chối" : "Đã trả lại" :
+              complete ? "Đã duyệt" : passed ? "Đã qua cấp" : item.status === "cancelled" ? "Dừng xử lý" : stopped ? item.status === "rejected" ? "Đã từ chối" : "Đã trả lại" :
               item.status === "rejected" ? "Dừng ở cấp trước" : "Chưa đến lượt"}</span>
           </div>
         </li>;
@@ -52,6 +55,7 @@ export default async function ProposalPage({params,searchParams}) {
   if (!moduleEnabled("proposals")) notFound();
   const [user,path,filters] = await Promise.all([viewer(),params,searchParams]);
   if (!user || user.must_change_password) redirect("/");
+  if (!canUseModule(user,"proposals")) notFound();
   const proposalId = id(path.id);
   if (!proposalId) notFound();
   const [item] = await rows(`SELECT p.*,p.updated_at::text AS version,p.review_due_at<now() AS overdue,
@@ -66,14 +70,15 @@ export default async function ProposalPage({params,searchParams}) {
     rows(`SELECT id,file_name,media_type,octet_length(file_content) AS bytes FROM proposal_attachments
       WHERE proposal_id=$1 AND removed_at IS NULL AND can_view_proposal($2,proposal_id) ORDER BY id`,[proposalId,user.id]),
     proposalHistory(proposalId,user.id),
-    rows(`SELECT e.id,e.display_name,r.stage FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
-      WHERE r.proposal_id=$1 AND can_view_proposal($2,r.proposal_id) ORDER BY r.stage`,[proposalId,user.id]),
+    rows(`SELECT e.id,e.display_name,r.stage,r.approved_revision FROM proposal_reviewers r JOIN employees e ON e.id=r.employee_id
+      WHERE r.proposal_id=$1 AND can_view_proposal($2,r.proposal_id) ORDER BY r.stage,e.id`,[proposalId,user.id]),
     rows(`SELECT e.id,e.display_name FROM proposal_watchers w JOIN employees e ON e.id=w.employee_id
       WHERE w.proposal_id=$1 AND can_view_proposal($2,w.proposal_id) ORDER BY e.display_name,e.id`,[proposalId,user.id]),
     editable ? proposalReviewers(user) : [],
     editable ? proposalWatcherOptions(user) : []
   ]);
-  const reviewing = item.status === "submitted" && route[item.review_stage-1]?.id === user.id;
+  const reviewing = item.status === "submitted" && route.some(step=>step.stage === item.review_stage && step.id === user.id && step.approved_revision !== item.review_revision);
+  const stageCount = route.at(-1)?.stage ?? 0;
   const closed = ["rejected","cancelled"].includes(item.status) ? events.find(event=>event.event === item.status) : null;
   const assigned = new Set([item.author_id,...route.map(person=>person.id),...following.map(person=>person.id)]);
   const fixedStage = item.review_route_locked || (item.review_stage === 1 && item.department_reviewer_id !== null);
@@ -102,7 +107,7 @@ export default async function ProposalPage({params,searchParams}) {
           </div>
         </div>
         <span className={`proposal-status status-${item.status}`}>{
-            item.status === "submitted" && route.length > 1 ? `Chờ duyệt cấp ${item.review_stage}/${route.length}` : proposalStatuses[item.status]
+            item.status === "submitted" && stageCount > 1 ? `Chờ duyệt cấp ${item.review_stage}/${stageCount}` : proposalStatuses[item.status]
         }</span>
       </header>
       <ReviewProgress item={item} route={route} reviewing={reviewing} />
@@ -208,6 +213,7 @@ export default async function ProposalPage({params,searchParams}) {
           <strong>{event.review_stage ? `${proposalEvents[event.event]} cấp ${event.review_stage}` : proposalEvents[event.event]}</strong>
           <small>{event.display_name} · {day(event.occurred_at)}</small>
           {event.delegate && <small>Người nhận · {event.delegate}</small>}
+          {event.previous_reviewer && <small>Người được thay · {event.previous_reviewer}</small>}
           {event.note && <p className="proposal-copy">{event.note}</p>}
           {event.submission_title && <details><summary>Nội dung lúc gửi</summary>
             <strong>{event.submission_title}</strong><p className="proposal-copy">{event.submission_body}</p>

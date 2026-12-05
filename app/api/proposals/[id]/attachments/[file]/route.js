@@ -1,6 +1,6 @@
 import { viewer, rows } from "../../../../../../lib/current";
 import { id } from "../../../../../../lib/manage.mjs";
-import { moduleEnabled } from "../../../../../../lib/modules.mjs";
+import { canUseModule, moduleEnabled } from "../../../../../../lib/modules.mjs";
 import { previewImageTypes } from "../../../../../../lib/upload-image.mjs";
 
 const headers = {
@@ -16,6 +16,7 @@ async function attachmentResponse(request,params,includeContent) {
   const user = await viewer();
   if (!user) return new Response("Cần đăng nhập.",{status:401,headers});
   if (user.must_change_password) return new Response("Cần đổi mật khẩu tạm.",{status:403,headers});
+  if (!canUseModule(user,"proposals")) return missing();
   const path = await params;
   const proposal = id(path.id);
   const file = id(path.file);

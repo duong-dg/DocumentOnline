@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { documentsPath, enabledModules } from "../lib/modules.mjs";
+import { documentsPath, userModules } from "../lib/modules.mjs";
 import { NavIcon } from "./navigation";
 
-export default function ModulePortal() {
+export default function ModulePortal({user}) {
   const modules = {
     documents:{name:"Thư viện tài liệu",icon:"library",href:documentsPath(),summary:"Tra cứu và mở tài liệu bạn được cấp quyền xem."},
     proposals:{name:"Tờ trình",icon:"proposals",href:"/to-trinh",summary:"Lập đề xuất, xử lý lượt duyệt và theo dõi tiến độ."}
@@ -11,8 +11,9 @@ export default function ModulePortal() {
     <header className="module-portal-banner">
       <h2 id="select-module">Chọn phân hệ</h2>
     </header>
+    {!userModules(user).length && <p className="empty muted">Tài khoản chưa được cấp quyền vào phân hệ nào.</p>}
     <ul className="module-grid">
-      {enabledModules().map(key=>{
+      {userModules(user).map(key=>{
         const item = modules[key];
         return <li key={key}>
           <Link href={item.href} className={`module-card module-card-${key}`}>

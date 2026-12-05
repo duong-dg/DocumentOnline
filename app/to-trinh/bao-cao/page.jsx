@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { day, Shell } from "../../ui";
 import { viewer } from "../../../lib/current";
-import { moduleEnabled } from "../../../lib/modules.mjs";
+import { canUseModule, moduleEnabled } from "../../../lib/modules.mjs";
 import { proposalCode, proposalStatuses } from "../../../lib/proposals.mjs";
 import { proposalReportFilters, proposalReportParams, reportExportLimit, reportPageSize, reportRows, reportSummary } from "../../../lib/proposal-report.mjs";
 import { ProposalPriorityBadge, ProposalPrioritySelect } from "../priority";
@@ -20,6 +20,7 @@ export default async function ProposalReportPage({searchParams}) {
   if (!moduleEnabled("proposals")) notFound();
   const [user,params] = await Promise.all([viewer(),searchParams]);
   if (!user || user.must_change_password) redirect("/");
+  if (!canUseModule(user,"proposals")) notFound();
   const filters = proposalReportFilters(params);
   const [templates,summary,records] = await Promise.all([
     visibleProposalTemplateOptions(user),

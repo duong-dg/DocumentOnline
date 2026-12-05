@@ -54,7 +54,7 @@ function DeleteCatalog({kind,record,label,blocked,visible=false}) {
 async function people(user, params) {
   const [employees, departments, groups] = await Promise.all([
     rows(`${departmentPaths} SELECT e.id, e.username, e.display_name, e.role, e.active, e.department_id, e.email, e.can_edit_profile,e.can_review_proposals,
-      e.can_cancel_after_approval,md5(e.avatar) AS avatar_version,d.path AS department,
+      e.can_cancel_after_approval,e.allow_documents,e.allow_proposals,md5(e.avatar) AS avatar_version,d.path AS department,
       ARRAY(SELECT group_id FROM group_members WHERE employee_id=e.id) AS groups
       FROM employees e LEFT JOIN department_paths d ON d.id=e.department_id WHERE e.deleted_at IS NULL ORDER BY e.username`),
     departmentOptions(), groupsOptions()
@@ -105,6 +105,11 @@ async function people(user, params) {
               <Options name="department" label="Phòng ban" blank="Chưa gán" data={departments} initial={employee.department_id} />
               {moduleEnabled("documents") && <Checks label="Nhóm quyền" name="group" values={groups} enabled={employee.groups} />}
               <label className="permission"><input type="checkbox" name="can_edit_profile" defaultChecked={employee.can_edit_profile} /> Cho phép tự đổi tên hiển thị</label>
+              {employee.role !== "admin" && <fieldset className="check-set">
+                <legend>Quyền vào phân hệ</legend><input type="hidden" name="module_access_policy" value="1" />
+                {moduleEnabled("documents") && <label className="permission"><input type="checkbox" name="allow_documents" defaultChecked={employee.allow_documents} /> Thư viện tài liệu</label>}
+                {moduleEnabled("proposals") && <label className="permission"><input type="checkbox" name="allow_proposals" defaultChecked={employee.allow_proposals} /> Tờ trình</label>}
+              </fieldset>}
               {moduleEnabled("proposals") && employee.role !== "admin" && <>
                 <input type="hidden" name="proposal_review_policy" value="1" />
                 <label className="permission"><input type="checkbox" name="can_review_proposals" defaultChecked={employee.can_review_proposals} /> Cho phép duyệt tờ trình</label>

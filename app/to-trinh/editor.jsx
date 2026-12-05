@@ -3,7 +3,7 @@ import { maxReviewStages } from "../../lib/proposals.mjs";
 import { ProposalFieldInputs } from "./custom-fields";
 import { ProposalPrioritySelect } from "./priority";
 
-export function ProposalRouting({reviewers,watchers,steps=[],following=[],required=true,departmentLead,lockedNames}) {
+export function ProposalRouting({reviewers,watchers,steps=[],following=[],required=true,departmentLead,lockedNames,parallelStart,parallelCount,parallelMode}) {
   const available = new Set(reviewers.map(person=>person.id));
   const viewable = new Set(watchers.map(person=>person.id));
   const pick = stage => available.has(steps[stage]) ? steps[stage] : "";
@@ -14,7 +14,11 @@ export function ProposalRouting({reviewers,watchers,steps=[],following=[],requir
       "Luồng đã khóa có tài khoản không còn khả dụng. Liên hệ quản trị viên." :
       "Một số tài khoản đã lưu không còn khả dụng. Hãy kiểm tra và chọn lại trước khi lưu."}</p>}
     {lockedNames ? <section aria-label="Luồng duyệt bắt buộc"><strong>Luồng duyệt bắt buộc</strong>
-      <ol>{lockedNames.map((name,index)=><li key={steps[index]}>{name}</li>)}</ol></section> : <>
+      <ol>{lockedNames.map((name,index)=><li key={steps[index]}>{name}
+        {parallelStart && index>=parallelStart-1 && index<parallelStart+parallelCount-1 && " · Duyệt song song"}
+      </li>)}</ol>
+      {parallelCount > 0 && <small>{parallelMode === "any" ? "Một người đồng ý để qua cấp song song." : "Tất cả phải đồng ý để qua cấp song song."}</small>}
+    </section> : <>
     {departmentLead ? <p><strong>Cấp 1 theo phòng ban</strong> · {departmentLead.name}
       <input type="hidden" name="reviewer" value={departmentLead.id} /></p> :
       <Options name="reviewer" label="Người duyệt cấp 1" blank={required ? "Chọn người duyệt" : "Người lập tự chọn"} data={reviewers}
@@ -59,6 +63,8 @@ export function ProposalEditor({ reviewers, watchers, proposal, template, copy, 
     <section className="stack proposal-editor-section">
       <h2>Luồng duyệt và theo dõi</h2>
       <ProposalRouting reviewers={reviewers} watchers={watchers} departmentLead={departmentLead} lockedNames={lockedNames}
+        parallelStart={proposal?.parallel_start ?? (template?.parallel_count ? (departmentLead ? 1 : 0)+template.reviewer_ids.length-template.parallel_count+1 : null)}
+        parallelCount={proposal?.parallel_count ?? template?.parallel_count} parallelMode={proposal?.parallel_mode ?? template?.parallel_mode}
         steps={proposal ? route.map(step=>step.id) : [...(departmentLead ? [departmentLead.id] : []),...(template?.reviewer_ids ?? [])]}
         following={proposal ? following : template?.watcher_ids} />
       {(proposal?.review_conditions ?? template?.review_conditions)?.length > 0 && <p className="muted">

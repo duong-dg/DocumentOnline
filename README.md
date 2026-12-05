@@ -14,9 +14,15 @@ Thêm hai biến vào `.env` của từng đơn vị rồi chạy các bước c
 
 Khi bật cả hai, mở **Trang tổng** từ menu để chọn phân hệ. Đặt `DEFAULT_MODULE=portal` để mở trang này ngay sau khi đăng nhập. Mỗi phân hệ có menu riêng và nút **Về Trang tổng**. Khi chỉ bật một phân hệ, đăng nhập xong sẽ mở thẳng phân hệ đó. Hai bên dùng cùng tài khoản và hộp thông báo trên một tên miền.
 
+Trong **Nhân viên → Phân quyền → Quyền vào phân hệ**, chọn Thư viện và Tờ trình theo từng tài khoản. Tài khoản cũ giữ quyền vào các phân hệ đang bật sau nâng cấp. Tài khoản quản trị giữ quyền vào các phân hệ đang bật để quản lý. Quyền vào phân hệ áp dụng cùng với quyền xem từng hồ sơ hoặc tài liệu.
+
 Tờ trình ở `/to-trinh`. Trong **Nhân viên → Phân quyền**, quản trị viên có thể bật **Cho phép duyệt tờ trình** cho từng tài khoản. Quản trị viên cũng có thể được chọn làm người duyệt. Người lập chọn từ 1 đến 8 cấp duyệt theo thứ tự. Các cấp phải là những người khác nhau và khác người lập. Người duyệt chỉ nhận hồ sơ khi đến lượt. Nếu bị trả lại hoặc thu hồi, lần gửi sau bắt đầu lại ở cấp 1. Nội dung mỗi lần gửi và lịch sử theo cấp được lưu.
 
 Trong **Quản lý mẫu**, chọn **Sao chép** để tạo mẫu mới từ nội dung, các trường và luồng duyệt của mẫu có sẵn. Bản sao được lưu ở trạng thái ngưng dùng. Mở bản sao để kiểm tra và bật sử dụng khi sẵn sàng. Thao tác sao chép được ghi trong Nhật ký.
+
+Trong mẫu đã khóa luồng, mục **Duyệt song song** gộp một nhóm người cuối trong danh sách duyệt cố định vào cùng cấp. Chọn yêu cầu **Tất cả đồng ý** hoặc **Một người đồng ý**. Trong lúc cấp đang mở, người đến lượt có thể trả lại hoặc từ chối để dừng lượt duyệt. Các cấp theo điều kiện xử lý sau cấp cố định.
+
+**Tờ trình → Điều phối** dành cho quản trị viên. Trang này liệt kê mã hồ sơ, cấp và người duyệt không khả dụng ở cấp hiện tại hoặc sắp tới. Thay người duyệt cần lý do và được ghi vào lịch sử hồ sơ. Quyền điều phối không cấp quyền đọc nội dung hoặc tệp của tờ trình.
 
 Người duyệt có thể **Trả lại để sửa** hoặc **Từ chối**. Cả hai thao tác yêu cầu lý do. Từ chối kết thúc luồng duyệt của hồ sơ, thông báo cho người lập và người theo dõi, đồng thời lưu lý do trong chi tiết và bản in. Báo cáo và Excel có trạng thái **Đã từ chối**.
 

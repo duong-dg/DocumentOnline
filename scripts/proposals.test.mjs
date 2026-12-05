@@ -810,4 +810,63 @@ test("Tờ trình: nháp riêng tư, tệp riêng, trả lại, gửi lại và 
   assert.ok(templateAdmin.includes(conditional.name+"</strong><small>Đang sử dụng"));
   assert.doesNotMatch(await html("/to-trinh/tao",author),new RegExp(duplicateTemplate.name));
   assert.match(await html("/?view=audit",admin),/<td>Sao chép mẫu tờ trình<\/td>/);
+
+  for (const mode of ["all","any"]) {
+    const parallel = {...mandatory,name:"Song song "+mode+" "+suffix,use_department_reviewer:"0",
+      reviewer,second_reviewer:secondId,parallel_count:"2",parallel_mode:mode};
+    await expect(await post("proposal-template-save",{...parallel,lock_review_route:"0"},admin),400);
+    await expect(await post("proposal-template-save",parallel,admin),303);
+    const parallelId = option(await html("/to-trinh/tao",author),parallel.name);
+    const planned = await post("proposal-create",{template:parallelId,template_form_version:"0",title:parallel.name,body:"Chờ duyệt song song"},author);
+    await expect(planned,303);
+    const parallelPath = new URL(planned.headers.get("location")).pathname;
+    const parallelTarget = {proposal:parallelPath.split("/").at(-1)};
+    await expect(await post("proposal-submit",parallelTarget,author),303);
+    assert.match(await html(parallelPath,second),/Đến lượt bạn/);
+    await expect(await post("proposal-approve",{...parallelTarget,revision:"1"},admin),303);
+    await expect(await post("proposal-approve",{...parallelTarget,revision:"1"},admin),400);
+    const afterFirst = await html(parallelPath,author);
+    if (mode === "all") {
+      assert.match(afterFirst,/status-submitted/);
+      assert.doesNotMatch(await html("/to-trinh?tab=duyet&q="+encodeURIComponent(parallel.name),admin),new RegExp(parallel.name+"</a>"));
+      await expect(await post("proposal-approve",{...parallelTarget,revision:"1"},second),303);
+    } else {
+      await expect(await post("proposal-approve",{...parallelTarget,revision:"1"},second),400);
+    }
+    assert.match(await html(parallelPath,author),/status-approved/);
+  }
+
+  const coordinator = "/to-trinh/dieu-phoi";
+  const accessPolicy = {employee:watcherId,role:"employee",module_access_policy:"1",allow_documents:"on",
+    proposal_review_policy:"1",can_review_proposals:"on"};
+  await expect(await post("employee-permissions",{...accessPolicy,allow_proposals:"on"},admin),303);
+  const stalledTemplate = {...mandatory,name:"Mẫu kiểm tra điều phối "+suffix,use_department_reviewer:"0",reviewer:watcherId};
+  await expect(await post("proposal-template-save",stalledTemplate,admin),303);
+  const stalledTemplateId = option(await html("/to-trinh/tao",author),stalledTemplate.name);
+  const stalled = await post("proposal-create",{template:stalledTemplateId,template_form_version:"0",title:"Nội dung riêng khi điều phối",
+    body:"Bảo mật điều phối"},author);
+  await expect(stalled,303);
+  const stalledPath = new URL(stalled.headers.get("location")).pathname;
+  const stalledId = stalledPath.split("/").at(-1);
+  await expect(await post("proposal-submit",{proposal:stalledId},author),303);
+  await expect(await request(stalledPath,{cookie:admin}),404);
+  const coordinate = {proposal:stalledId,previous:watcherId,revision:"1",delegate:thirdId,note:"Người cũ không còn quyền"};
+  await expect(await post("proposal-coordinate",coordinate,outsider),403);
+  await expect(await post("proposal-coordinate",coordinate,admin),400);
+  await expect(await post("employee-permissions",accessPolicy,admin),303);
+  await expect(await request(stalledPath,{cookie:outsider}),404);
+  await expect(await request("/api/proposals/report",{cookie:outsider}),404);
+  await expect(await request(coordinator,{cookie:author}),404);
+  const coordination = await html(coordinator,admin);
+  assert.match(coordination,new RegExp("TT-"+stalledId.padStart(6,"0")));
+  assert.doesNotMatch(coordination,/Nội dung riêng khi điều phối|Bảo mật điều phối/);
+  await expect(await post("proposal-coordinate",coordinate,admin),303);
+  await expect(await request(stalledPath,{cookie:admin}),404);
+  assert.match(await html(stalledPath,author),/Điều phối người duyệt/);
+  await expect(await post("proposal-approve",{proposal:stalledId,revision:"1"},third),400);
+  await expect(await post("proposal-approve",{proposal:stalledId,revision:"2"},third),303);
+  const proposalOnly = {employee:watcherId,role:"employee",module_access_policy:"1",allow_proposals:"on"};
+  await expect(await post("employee-permissions",proposalOnly,admin),303);
+  await expect(await request("/?view=folders",{cookie:outsider}),404);
+  assert.equal((await login(outsiderName)).location,"/to-trinh");
 });

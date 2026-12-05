@@ -1,7 +1,7 @@
 import { audit, transaction } from "../../../../../lib/db.mjs";
 import { cookieName, sessionUser } from "../../../../../lib/auth.mjs";
 import { id } from "../../../../../lib/manage.mjs";
-import { moduleEnabled } from "../../../../../lib/modules.mjs";
+import { canUseModule, moduleEnabled } from "../../../../../lib/modules.mjs";
 
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY" };
 
@@ -11,6 +11,7 @@ export async function GET(request, { params }) {
   const user = await sessionUser(request.cookies.get(cookieName())?.value);
   if (!user) return new Response("Cần đăng nhập.", { status: 401, headers });
   if (user.must_change_password) return new Response("Cần đổi mật khẩu tạm.", { status: 403, headers });
+  if (!canUseModule(user,"documents")) return new Response("Không tìm thấy tệp.",{status:404,headers});
   const version = request.nextUrl.searchParams.get("v");
   if (!doc || (version !== null && (!/^[1-9][0-9]{0,8}$/.test(version)))) {
     return new Response("Không tìm thấy tệp.", { status: 404, headers });

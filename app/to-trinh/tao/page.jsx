@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Shell } from "../../ui";
 import { viewer } from "../../../lib/current";
-import { moduleEnabled } from "../../../lib/modules.mjs";
+import { canUseModule, moduleEnabled } from "../../../lib/modules.mjs";
 import { proposalCode, proposalCopySource, proposalReviewers, proposalWatcherOptions } from "../../../lib/proposals.mjs";
 import { proposalTemplates } from "../../../lib/proposal-templates.mjs";
 import { reusableProposalValues } from "../../../lib/proposal-fields.mjs";
@@ -17,6 +17,7 @@ export default async function NewProposalPage({searchParams}) {
   if (!moduleEnabled("proposals")) notFound();
   const [user,params] = await Promise.all([viewer(),searchParams]);
   if (!user || user.must_change_password) redirect("/");
+  if (!canUseModule(user,"proposals")) notFound();
   const copyId = id(params.copy);
   if (params.copy !== undefined && !copyId) notFound();
   const [reviewers,watchers,templates,copy] = await Promise.all([

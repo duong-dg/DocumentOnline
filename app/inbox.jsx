@@ -57,7 +57,7 @@ export function Tasks({user,workspace}) {
       <Link className="button secondary" href={moduleView("notifications",workspace)}>Gửi thông báo</Link>
       <Link className="button secondary" href="/?view=people">Nhân viên</Link>
       <Link className="button secondary" href="/?view=departments">Phòng ban</Link>
-      {!proposals && <>
+      {workspace === "documents" && <>
       <Link className="button secondary" href="/?view=groups">Nhóm quyền</Link>
       <Link className="button secondary" href="/?view=access">Phân quyền</Link>
       <Link className="button secondary" href="/?view=trash">Thùng rác</Link>

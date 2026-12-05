@@ -11,7 +11,7 @@ import { id } from "../lib/manage.mjs";
 import { folderPaths, libraryFolders, uploadFolders } from "../lib/folders.mjs";
 import FolderStrip from "./folder-strip";
 import ModulePortal from "./module-portal";
-import { documentsPath, documentViews, hasModulePortal, homePath, moduleEnabled, portalPath, workspaceModule } from "../lib/modules.mjs";
+import { canUseModule, documentsPath, documentViews, homePath, portalPath, userModules, workspaceModule } from "../lib/modules.mjs";
 import { searchQuery, searchText } from "../lib/search.mjs";
 
 export const dynamic = "force-dynamic";
@@ -34,20 +34,20 @@ export default async function Page({ searchParams }) {
       <label>Nhập lại mật khẩu<input name="repeat" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
       <button className="primary">Lưu mật khẩu</button>
     </form></Shell>;
-  const landing = homePath();
+  const landing = homePath(user);
   const moduleEntry = !view && !parameters.folder && !parameters.q && parameters.module !== "documents";
   if (view === "modules" || (moduleEntry && landing === portalPath)) {
-    if (!hasModulePortal()) redirect(landing);
-    return <Shell user={user} title="Trang tổng" active="modules" workspace="portal"><ModulePortal /></Shell>;
+    if (userModules(user).length === 1) redirect(landing);
+    return <Shell user={user} title="Trang tổng" active="modules" workspace="portal"><ModulePortal user={user} /></Shell>;
   }
-  const workspace = workspaceModule(parameters.module);
+  const workspace = workspaceModule(parameters.module,user);
   if (view === "notifications") return <Shell user={user} title="Thông báo" active={view} workspace={workspace}><Notifications user={user} parameters={parameters} workspace={workspace} /></Shell>;
   if (view === "tasks") {
     if (workspace === "portal") redirect(portalPath);
     return <Shell user={user} title="Menu" active={view} workspace={workspace}><Tasks user={user} workspace={workspace} /></Shell>;
   }
   if (view === "account") return <Shell user={user} title="Tài khoản" active={view} workspace={workspace}><Account user={user} parameters={parameters} workspace={workspace} /></Shell>;
-  if (documentViews.has(view) && !moduleEnabled("documents")) notFound();
+  if (documentViews.has(view) && !canUseModule(user,"documents")) notFound();
   if ((user.role === "admin" && Object.hasOwn(adminPages, view)) || (view === "folders" && canUpload(user))) {
     return <Shell user={user} title={titles[view]} active={view} workspace={documentViews.has(view) ? "documents" : workspace}>{await adminPages[view](user,parameters)}</Shell>;
   }
@@ -66,8 +66,8 @@ export default async function Page({ searchParams }) {
         </div>
       </form></section></Shell>;
   }
-  if (!moduleEnabled("documents") || (moduleEntry && landing === "/to-trinh")) {
-    redirect("/to-trinh");
+  if (!canUseModule(user,"documents") || (moduleEntry && landing === "/to-trinh")) {
+    redirect(landing);
   }
   const search = searchQuery(parameters.q);
   const folder = id(scalar(parameters.folder));

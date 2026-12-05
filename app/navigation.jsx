@@ -19,6 +19,7 @@ const paths = {
   "proposal-review":"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2",
   "proposal-report":"M4 4v16h16 M8 15v-3m4 3V8m4 7v-5",
   "proposal-templates":"M4 5h16v14H4z M8 9h8m-8 4h5",
+  "proposal-coordination":"M5 4h6v6H5z M13 14h6v6h-6z M8 10v7h5m3-3V7h-5",
   switch:"M4 8h15l-4-4m5 12H5l4 4",
   modules:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"
 };
@@ -34,7 +35,7 @@ export function NavIcon({view}) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[view]} /></svg>;
 }
 
-export function Navigation({role,active,unread,workspace}) {
+export function Navigation({user,role,active,unread,workspace}) {
   const proposals = workspace === "proposals";
   const portal = workspace === "portal";
   const heading = portal ? "Trang tổng" : proposals ? "Tờ trình" : "Thư viện";
@@ -51,6 +52,7 @@ export function Navigation({role,active,unread,workspace}) {
     {portal ? navLink(["modules","Trang tổng",portalPath]) : proposals ? <>
       {proposalItems.map(navLink)}
       {role === "admin" && navLink(["proposal-templates","Quản lý mẫu","/to-trinh/mau"])}
+      {role === "admin" && navLink(["proposal-coordination","Điều phối","/to-trinh/dieu-phoi"])}
     </> : <>
       {navLink(["library","Thư viện",documentsPath()])}
       {role !== "employee" && navLink(["upload","Tải tài liệu lên"])}
@@ -59,7 +61,7 @@ export function Navigation({role,active,unread,workspace}) {
     </>}
     {navLink(["notifications","Thông báo",moduleView("notifications",workspace)])}
     {role === "admin" && group("Quản trị chung",proposals || portal ? admin.filter(([view])=>view!=="groups") : admin)}
-    {!portal && hasModulePortal() && <>
+    {!portal && hasModulePortal(user) && <>
       <Link className="navigation-link navigation-portal" href={portalPath} prefetch={false}>
         <NavIcon view="modules" /><span>Về Trang tổng</span>
       </Link>

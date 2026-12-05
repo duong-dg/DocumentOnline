@@ -1,7 +1,7 @@
 import { viewer } from "../../../../lib/current";
 import { query } from "../../../../lib/db.mjs";
 import { workbook } from "../../../../lib/employees.mjs";
-import { moduleEnabled } from "../../../../lib/modules.mjs";
+import { canUseModule, moduleEnabled } from "../../../../lib/modules.mjs";
 import { proposalCode, proposalStatuses } from "../../../../lib/proposals.mjs";
 import { proposalPriorities } from "../../../../lib/proposal-priority.mjs";
 import { standaloneProposalLabel } from "../../../../lib/proposal-filters.mjs";
@@ -17,6 +17,7 @@ export async function GET(request) {
   const user = await viewer();
   if (!user) return fail(401,"Cần đăng nhập.");
   if (user.must_change_password) return fail(403,"Cần đổi mật khẩu tạm.");
+  if (!canUseModule(user,"proposals")) return fail(404,"Không tìm thấy báo cáo.");
   const filters = proposalReportFilters(Object.fromEntries(request.nextUrl.searchParams));
   if (filters.error) return fail(400,filters.error);
   if (exportsInProgress >= 2) return fail(503,"Đang xuất một số báo cáo. Hãy thử lại sau.");

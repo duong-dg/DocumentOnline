@@ -35,13 +35,13 @@ export async function Shell({ user, title, active="library", workspace="document
       <header className="page-heading"><h1>{title}</h1></header>{children}
     </div></main></div>;
   const unread = await unreadNotices(user.id);
-  const selected = workspaceModule(workspace);
+  const selected = workspaceModule(workspace,user);
   const proposals = selected === "proposals";
   const portal = selected === "portal";
   const moduleHome = portal ? portalPath : proposals ? "/to-trinh" : documentsPath();
   const notificationsUrl = moduleView("notifications",selected);
   const accountUrl = moduleView("account",selected);
-  const navigation = <Navigation role={user.role} active={active} unread={unread.count} workspace={selected} />;
+  const navigation = <Navigation user={user} role={user.role} active={active} unread={unread.count} workspace={selected} />;
   const account = <Link className="profile-link" href={accountUrl} prefetch={false}>
     <Avatar user={user} /><strong>{user.display_name}</strong></Link>;
   return <div className="app">
