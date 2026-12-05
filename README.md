@@ -45,9 +45,11 @@ Khi gia hạn, thay file giấy phép rồi tạo lại container `app` và work
 
 Bản cài thường bật Giao việc bằng `ENABLED_MODULES=tasks` hoặc thêm `tasks` vào danh sách hiện có. Đặt `DEFAULT_MODULE=portal` để chọn phân hệ sau đăng nhập, hoặc `DEFAULT_MODULE=tasks` nếu Giao việc là màn hình chính. Bản thương mại dùng gói `tasks` hoặc `suite` và giấy phép có quyền `tasks`. Giấy phép Suite đã phát hành trước khi có Giao việc vẫn mở các phân hệ ghi trong giấy phép.
 
-Quản trị viên cấp **Giao việc** tại **Quản trị chung → Nhân viên → Phân quyền** cho người cần nhận việc. Bật **Cho phép giao việc cho người khác** cho người được tạo việc. Người giao và người thực hiện xem được công việc của mình. Người thực hiện chuyển trạng thái **Chờ làm → Đang làm → Hoàn thành**. Hệ thống gửi thông báo khi nhận việc và khi công việc hoàn thành.
+Quản trị viên cấp **Giao việc** tại **Quản trị chung → Nhân viên → Phân quyền** cho người cần nhận việc. Bật **Cho phép giao việc cho người khác** cho người được tạo việc. Người thực hiện chính chuyển trạng thái **Chờ làm → Đang làm → Hoàn thành**. Hệ thống gửi thông báo khi nhận việc và khi công việc hoàn thành.
 
 Người giao và người thực hiện có thể trao đổi trong từng việc. Người giao có quyền giao việc có thể đổi hạn hoặc bàn giao việc đang mở. Sau bàn giao, người mới nhận được thông báo và xem được nội dung trao đổi để tiếp tục, còn tài khoản cũ mất quyền nếu không phải người giao. Người thực hiện có thể ghi kết quả khi hoàn thành. Lịch sử lưu người thao tác và thời điểm đổi hạn, bàn giao hoặc chuyển trạng thái.
+
+Khi giao theo phòng ban, chọn một người thực hiện chính thuộc phòng ban đó hoặc phòng ban trực thuộc. Quyền xem công việc chỉ cấp cho người giao, người thực hiện và người phối hợp được thêm. Người phối hợp thấy việc ở mục **Phối hợp**, có thể trao đổi và nhận thông báo. Người giao có thể bật quyền để người thực hiện chính thêm người phối hợp hoặc bàn giao cho người khác. Quyền đổi hạn, đổi phòng ban và bỏ người phối hợp thuộc về người giao.
 
 Từ tờ trình đã duyệt, người có quyền giao việc có thể chọn **Giao thực hiện**. Liên kết tờ trình chỉ hiện khi tài khoản cũng có quyền xem hồ sơ đó.
 

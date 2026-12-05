@@ -76,7 +76,7 @@ test("Giao việc có phân quyền riêng, thông báo và chuyển tiến đ�
   const notice = await html("/?view=notifications&module=tasks",maker);
   assert.equal((notice.match(/<strong>Có trao đổi mới trong công việc<\/strong>/g) ?? []).length,1);
   const edit = {task:linkedTask,revision:"0",assignee:outsider,due_on:"2027-01-10"};
-  await expect(await post("work-task-edit",worker,edit),403);
+  await expect(await post("work-task-edit",worker,edit),404);
   await expect(await post("work-task-edit",admin,edit),404);
   await expect(await post("work-task-edit",maker,edit),303);
   await expect(await post("work-task-edit",maker,{...edit,due_on:"2027-01-12"}),400);
@@ -111,4 +111,61 @@ test("Giao việc có phân quyền riêng, thông báo và chuyển tiến đ�
   await expect(await request(path,worker),404);
   assert.doesNotMatch(mobileBar(await html("/to-trinh",worker)),/href="\/giao-viec"/);
   assert.doesNotMatch(await html("/?view=notifications",worker),/Bạn được giao việc mới/);
+});
+
+test("Giao theo phòng ban, phối hợp và bàn giao giữ đúng phạm vi",async()=>{
+  const admin = await login("admin");
+  const suffix = randomBytes(4).toString("hex");
+  const deptName="Vận hành "+suffix;
+  const childName="Tổ trực "+suffix;
+  const departmentOption = async name => (await html("/giao-viec/tao",admin))
+    .match(new RegExp(`<option value="(\\d+)">${name}</option>`))?.[1];
+  await expect(await post("department",admin,{name:deptName}),303);
+  const department=await departmentOption(deptName);
+  assert.ok(department);
+  await expect(await post("department",admin,{name:childName,parent:department}),303);
+  const child=await departmentOption(deptName+" / "+childName);
+  assert.ok(child);
+  const names=["team-maker","team-lead","team-next","team-helper"].map(prefix=>prefix+"-"+suffix);
+  for (const username of names) await expect(await post("employee",admin,{username,display:username,password,role:"employee"}),303);
+  const choices = await html("/to-trinh/tao",admin);
+  const [creator,assignee,replacement,helper]=names.map(username=>
+    choices.match(new RegExp(`name="watcher" value="(\\d+)"/><span>${username} · ${username}<`))?.[1]);
+  assert.ok(creator && assignee && replacement && helper);
+  for (const [employee,group,grant] of [[creator,"",true],[assignee,child,false],[replacement,department,false],[helper,"",false]]) {
+    await expect(await post("employee-permissions",admin,{employee,role:"employee",department:group,
+      task_access_policy:"1",allow_tasks:"on",...(grant ? {can_assign_tasks:"on"} : {})}),303);
+  }
+  const [maker,lead,next,partner] = await Promise.all(names.map(login));
+  const input = {title:"Kiểm tra giao theo phòng ban "+suffix,department,due_on:"2027-02-10",
+    request_key:randomUUID(),allow_delegation:"on"};
+  await expect(await post("work-task-create",maker,{...input,assignee:helper}),400);
+  const created=await post("work-task-create",maker,{...input,assignee});
+  await expect(created,303);
+  const path=location(created);
+  const task=path.split("/").at(-1);
+  assert.match(await html(path,lead),new RegExp(deptName));
+  await expect(await request(path,next),404);
+  await expect(await request(path,partner),404);
+  const invite={task,revision:"0",collaborator:helper};
+  await expect(await post("work-task-team",next,invite),404);
+  await expect(await post("work-task-team",lead,invite),303);
+  await expect(await post("work-task-team",lead,invite),400);
+  await expect(await post("work-task-team",lead,{task,revision:"1"}),400);
+  assert.match(await html("/giao-viec?view=collaboration",partner),new RegExp(input.title));
+  assert.match(await html("/?view=notifications&module=tasks",partner),/Bạn được thêm vào công việc để phối hợp/);
+  await expect(await post("work-task-status",partner,{task,status:"in_progress"}),404);
+  await expect(await post("work-task-comment",partner,{task,comment:"Đã phối hợp chuẩn bị",request_key:randomUUID()}),303);
+  assert.match(await html(path,lead),/Đã phối hợp chuẩn bị/);
+  await expect(await post("work-task-edit",lead,{task,revision:"1",assignee:replacement,due_on:"2027-02-11"}),400);
+  await expect(await post("work-task-edit",lead,{task,revision:"1",assignee:helper}),400);
+  await expect(await post("work-task-edit",lead,{task,revision:"1",assignee:replacement}),303);
+  await expect(await request(path,lead),404);
+  await expect(await request(path,next),200);
+  await expect(await request(path,partner),200);
+  assert.match(await html("/?view=notifications&module=tasks",maker),/Công việc đã được bàn giao/);
+  await expect(await post("work-task-team",maker,{task,revision:"2"}),303);
+  await expect(await request(path,partner),404);
+  await expect(await post("work-task-status",next,{task,status:"in_progress"}),303);
+  await expect(await post("work-task-status",next,{task,status:"completed"}),303);
 });
