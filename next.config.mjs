@@ -11,9 +11,14 @@ export default {
       source: "/:path*",
       headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },
-        { key: "X-Frame-Options", value: "DENY" },
-        { key: "Content-Security-Policy", value: "base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'" },
         { key: "Referrer-Policy", value: "same-origin" }
+      ]
+    }, {
+      // The attachment handler selects its own frame policy after checking file access.
+      source: "/((?!api/proposals/[^/]+/attachments/[^/]+(?:/|$)).*)",
+      headers: [
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Content-Security-Policy", value: "base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'" }
       ]
     }];
   }

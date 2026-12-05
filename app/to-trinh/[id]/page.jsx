@@ -12,6 +12,7 @@ import { ProposalPriorityBadge } from "../priority";
 import { reminderAvailable } from "../../../lib/proposal-reminders.mjs";
 import { proposalHistory } from "../../../lib/proposal-history.mjs";
 import Discussion from "./discussion";
+import PdfPreview from "./pdf-preview";
 import AdminDialog from "../../admin-dialog";
 
 export const dynamic = "force-dynamic";
@@ -200,6 +201,7 @@ export default async function ProposalPage({params,searchParams}) {
             <a href={url}>{file.file_name}</a><small>{size(file.bytes)}</small>
             {editable && <form method="post" action={action("proposal-remove-file")}>{reference}
               <input type="hidden" name="attachment" value={file.id} /><button className="compact" aria-label={"Gỡ " + file.file_name}>Gỡ</button></form>}
+            {file.media_type === "application/pdf" && <PdfPreview url={url} name={file.file_name} />}
           </li>})}</ul> : <p className="muted">Chưa có tệp đính kèm.</p>}
           {editable && files.length < 10 && <details className="admin-action"><summary>Thêm tệp</summary>
             <form method="post" action={action("proposal-attach")} encType="multipart/form-data" className="stack admin-action-body">
